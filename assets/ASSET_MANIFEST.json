@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "logicalTileSize": 16,
   "tileSizeStatus": "provisional",
   "assets": [
@@ -94,6 +94,110 @@
       "count": 8,
       "status": "visual_review_passed_pending_processing_and_import",
       "note": "normalize connector ports and anchors"
+    },
+    {
+      "id": "C01",
+      "path": "characters/character_astronaut_idle.png",
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        24
+      ],
+      "sizeStatus": "provisional",
+      "directionOrder": [
+        "front",
+        "left",
+        "right",
+        "back"
+      ],
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "C02",
+      "path": "characters/character_astronaut_walk.png",
+      "count": 16,
+      "logicalFrameSize": [
+        16,
+        24
+      ],
+      "sizeStatus": "provisional",
+      "directionOrder": [
+        "front",
+        "left",
+        "right",
+        "back"
+      ],
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "C03",
+      "path": "animals/animal_mars_pig_idle.png",
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "directionOrder": [
+        "front",
+        "left",
+        "right",
+        "back"
+      ],
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "C04",
+      "path": "animals/animal_mars_pig_walk.png",
+      "count": 16,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "directionOrder": [
+        "front",
+        "left",
+        "right",
+        "back"
+      ],
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "C05",
+      "implementation": "procedural_palette_swap",
+      "status": "approved_design_pending_implementation"
+    },
+    {
+      "id": "C06",
+      "path": "robots/robot_nano_idle.png",
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "directionOrder": [
+        "front",
+        "left",
+        "right",
+        "back"
+      ],
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "C07",
+      "implementation": "procedural_animation_and_cargo_overlay",
+      "status": "approved_design_pending_implementation"
+    },
+    {
+      "id": "C08",
+      "status": "deferred_for_mvp"
     }
   ]
 }
