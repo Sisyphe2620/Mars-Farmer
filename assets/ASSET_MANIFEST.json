@@ -1,32 +1,99 @@
 {
-  "version": 1,
+  "version": 2,
   "logicalTileSize": 16,
   "tileSizeStatus": "provisional",
   "assets": [
     {
       "id": "A01",
-      "path": "terrain/terrain_mars_ground.png",
-      "status": "pending_import_and_review"
+      "implementation": "procedural",
+      "status": "approved_design_pending_implementation",
+      "referenceOnly": true,
+      "referenceName": "terrain_mars_ground.png"
     },
     {
       "id": "A02",
-      "path": "terrain/terrain_mars_paths.png",
-      "status": "pending_import_and_review"
+      "implementation": "procedural",
+      "status": "approved_design_pending_implementation",
+      "referenceOnly": true,
+      "referenceName": "terrain_mars_paths.png"
     },
     {
       "id": "A03",
       "path": "terrain/terrain_mars_rocks.png",
-      "status": "pending_import_and_review"
+      "status": "visual_review_passed_pending_processing_and_import",
+      "implementation": "sprite"
     },
     {
       "id": "A04",
       "path": "terrain/terrain_mars_details.png",
-      "status": "pending_import_and_review"
+      "status": "visual_review_passed_pending_processing_and_import",
+      "implementation": "sprite",
+      "revision": "V2"
     },
     {
       "id": "A05",
       "path": "terrain/background_mars_horizon.png",
-      "status": "pending_import_and_review"
+      "status": "visual_review_passed_pending_processing_and_import",
+      "implementation": "sprite"
+    },
+    {
+      "id": "B01",
+      "path": "buildings/building_habitat.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "B02",
+      "path": "buildings/building_greenhouse.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import",
+      "note": "separate base, crops and glass/frame layers"
+    },
+    {
+      "id": "B03",
+      "path": "buildings/building_solar_panels.png",
+      "implementation": "sprite",
+      "count": 4,
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "B04",
+      "path": "buildings/building_water_station.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "B05",
+      "path": "buildings/building_pig_barn.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import",
+      "note": "Mars Pig; two antennae retained"
+    },
+    {
+      "id": "B06",
+      "path": "buildings/building_robot_station.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "B07",
+      "path": "buildings/building_warehouse.png",
+      "implementation": "sprite",
+      "count": 3,
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "B08",
+      "path": "buildings/building_connectors.png",
+      "implementation": "sprite",
+      "count": 8,
+      "status": "visual_review_passed_pending_processing_and_import",
+      "note": "normalize connector ports and anchors"
     }
   ]
 }

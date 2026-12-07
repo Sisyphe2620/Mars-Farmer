@@ -18,3 +18,6 @@ Create 12 isolated Martian red rock formations in 4 columns by 3 rows: tiny rock
 Create 12 isolated terrain decorations, 4x3 grid: four impact craters, four irregular cracks, four pebble groups/surface markings. Match simple dark red elliptical craters of original. Muted red/brown, very limited detail, fixed 3/4 view. No black outlines around markings; blend with #A83E28. Generous spacing, pure magenta #FF00FF background.
 ## A05 — background_mars_horizon.png
 Create a wide panoramic 4:1 background strip matching original horizon. Dark burgundy space, few tiny stars, small distant blue-green Earth, two low Martian mountain silhouettes in dark rusty red. Quiet, minimal, large flat areas. No buildings, characters, foreground rocks, text, UI or gradients. Separate Earth and mountains visually for future parallax.
+
+## 实现决定
+A01、A02 已改为程序生成，以上两项 Prompt 仅用于视觉参考，不再要求重新生成。A04 采用修改版 V2。
