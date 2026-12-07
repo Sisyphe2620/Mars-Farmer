@@ -27,34 +27,50 @@ globalThis.MarsTerraformingV10Config = {
   "levels": [
     {
       "id": "sector-01",
-      "name": "一号拓荒区",
+      "name": "火箭像素矿区",
       "rows": [
-        "bbbbbbb",
-        "bgggggb",
-        "bgrrrgb",
-        "bgrbrgb",
-        "bgrrrgb",
-        "bgggggb",
-        "bbbbbbb"
+        ".........rrr.........",
+        "........rrrrr........",
+        ".......rrrrrrr.......",
+        "......bbbbbbbbb......",
+        "......bbbgggbbb......",
+        "......bbgggggbb......",
+        "......bbgggggbb......",
+        "......bbbgggbbb......",
+        "......bbbbbbbbb......",
+        "......bbbbbbbbb......",
+        ".....rrbbbbbbbrr.....",
+        "...rrrrbbbbbbbrrrr...",
+        ".rrrrrrbbbbbbbrrrrrr.",
+        "rrrrrrrrrrrrrrrrrrrrr",
+        ".......rgggggr......."
       ],
       "queues": [
         [
           "b6",
+          "b9",
+          "b7",
           "b8",
+          "b10",
           "b6",
-          "b5"
+          "b9",
+          "b7",
+          "b6"
         ],
         [
-          "g4",
-          "r2",
-          "g4",
-          "r2",
-          "g4"
+          "g6",
+          "g9",
+          "g6"
         ],
         [
-          "r2",
-          "g4",
-          "r2"
+          "r6",
+          "r9",
+          "r7",
+          "r8",
+          "r10",
+          "r6",
+          "r9",
+          "r7"
         ]
       ]
     },
