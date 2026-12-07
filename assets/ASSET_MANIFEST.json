@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "logicalTileSize": 16,
   "tileSizeStatus": "provisional",
   "assets": [
@@ -198,6 +198,80 @@
     {
       "id": "C08",
       "status": "deferred_for_mvp"
+    },
+    {
+      "id": "D01",
+      "path": "crops/crop_growth.png",
+      "crop": "potato",
+      "row": 0,
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "D02",
+      "path": "crops/crop_growth.png",
+      "crop": "wheat",
+      "row": 1,
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "D03",
+      "path": "crops/crop_growth.png",
+      "crop": "tomato",
+      "row": 2,
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "D04",
+      "path": "crops/crop_growth.png",
+      "crop": "purple_mushroom",
+      "row": 3,
+      "count": 4,
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "D05",
+      "path": "crops/crop_harvest_items.png",
+      "count": 4,
+      "order": [
+        "potato",
+        "wheat",
+        "tomato",
+        "purple_mushroom"
+      ],
+      "logicalFrameSize": [
+        16,
+        16
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import"
     }
   ]
 }
