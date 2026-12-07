@@ -117,5 +117,13 @@ globalThis.MarsTerraformingV10Config = {
     "maxLegMs": 2200,
     "launchGapMs": 175,
     "pickupMs": 220
+  },
+  "speedCost": 10,
+  "flyMotion": {
+    "entryMs": 450,
+    "legMinMs": 110,
+    "legMaxMs": 320,
+    "pickupMs": 100,
+    "exitMs": 400
   }
 };
