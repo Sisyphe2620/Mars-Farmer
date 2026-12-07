@@ -47,30 +47,30 @@ globalThis.MarsTerraformingV10Config = {
       ],
       "queues": [
         [
-          "b6",
-          "b9",
-          "b7",
-          "b8",
+          "r7",
           "b10",
-          "b6",
+          "b8",
+          "r10",
+          "g9",
           "b9",
-          "b7",
-          "b6"
+          "b9"
         ],
         [
-          "g6",
-          "g9",
+          "r6",
+          "b6",
+          "r8",
+          "b6",
+          "b6",
+          "b7",
           "g6"
         ],
         [
           "r6",
+          "g6",
           "r9",
+          "b7",
           "r7",
-          "r8",
-          "r10",
-          "r6",
-          "r9",
-          "r7"
+          "r9"
         ]
       ]
     },
@@ -91,24 +91,31 @@ globalThis.MarsTerraformingV10Config = {
       "queues": [
         [
           "r7",
+          "r3",
+          "g1",
           "r7",
-          "r7",
-          "r7",
-          "r7",
-          "r7",
-          "r3"
+          "g5"
         ],
         [
+          "r7",
+          "r7",
           "g5",
-          "g5",
-          "g5",
-          "g1"
-        ],
-        [
-          "b4",
           "b4"
+        ],
+        [
+          "r7",
+          "r7",
+          "b4",
+          "g5"
         ]
       ]
     }
-  ]
+  ],
+  "haul": {
+    "pixelsPerSecond": 125,
+    "minLegMs": 650,
+    "maxLegMs": 2200,
+    "launchGapMs": 175,
+    "pickupMs": 220
+  }
 };
