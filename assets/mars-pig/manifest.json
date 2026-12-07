@@ -1,0 +1,95 @@
+{
+  "version": "0.11.0",
+  "source": "approved Mars Pig Return concept, extracted and downsampled",
+  "atlas": "ui-v011.png",
+  "width": 128,
+  "height": 133,
+  "logicalLayout": "fixed header/footer, variable arena height",
+  "sprites": "reuse C03/C04/C01 in base atlas",
+  "slices": {
+    "horizon": [
+      0,
+      0,
+      128,
+      18
+    ],
+    "hud": [
+      0,
+      18,
+      128,
+      22
+    ],
+    "top": [
+      0,
+      40,
+      128,
+      10
+    ],
+    "bottom": [
+      0,
+      50,
+      128,
+      13
+    ],
+    "console": [
+      0,
+      63,
+      128,
+      46
+    ],
+    "left": [
+      0,
+      109,
+      13,
+      12
+    ],
+    "right": [
+      13,
+      109,
+      13,
+      12
+    ],
+    "life": [
+      26,
+      109,
+      8,
+      8
+    ],
+    "lost": [
+      34,
+      109,
+      8,
+      8
+    ],
+    "crt": [
+      42,
+      109,
+      27,
+      24
+    ],
+    "rotate": [
+      69,
+      109,
+      14,
+      14
+    ],
+    "teleport": [
+      83,
+      109,
+      16,
+      14
+    ],
+    "shuffle": [
+      99,
+      109,
+      13,
+      14
+    ],
+    "coin": [
+      112,
+      109,
+      8,
+      6
+    ]
+  }
+}
