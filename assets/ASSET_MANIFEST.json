@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "logicalTileSize": 16,
   "tileSizeStatus": "provisional",
   "assets": [
@@ -272,6 +272,55 @@
       "sizeStatus": "provisional",
       "implementation": "sprite",
       "status": "visual_review_passed_pending_processing_and_import"
+    },
+    {
+      "id": "E01",
+      "path": "minerals/mineral_cube_base.png",
+      "count": 3,
+      "logicalFrameSize": [
+        8,
+        8
+      ],
+      "sizeStatus": "provisional",
+      "implementation": "sprite",
+      "status": "visual_review_passed_pending_processing_and_import",
+      "note": "first cube standard, other two cosmetic variations only"
+    },
+    {
+      "id": "E02",
+      "implementation": "procedural_palette_swap",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "E03",
+      "implementation": "procedural_grid_layout",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "E04",
+      "implementation": "procedural_dispatch_ui",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "E05",
+      "implementation": "procedural_fixed_paths",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "E06",
+      "implementation": "procedural_animation",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "F01",
+      "implementation": "procedural_basic_ui",
+      "status": "planned_pending_implementation"
+    },
+    {
+      "id": "E07",
+      "implementation": "reuse",
+      "sourceAsset": "B06",
+      "status": "planned_pending_implementation"
     }
   ]
 }
