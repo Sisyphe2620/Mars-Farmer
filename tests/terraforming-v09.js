@@ -1,3 +1,5 @@
+require("../data/terraforming-v09.js");
+require("../src/terraforming/model.js");
 function runTerraformingTests(cfg,make){
  const m=make(cfg),seen=new Set(),paths={won:null,lost:null};let wins=0,losses=0,edges=0;
  function check(b,msg){if(!b)throw Error(msg)}
