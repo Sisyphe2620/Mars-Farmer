@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "logicalTileSize": 16,
+  "tileSizeStatus": "provisional",
+  "assets": [
+    {
+      "id": "A01",
+      "path": "terrain/terrain_mars_ground.png",
+      "status": "pending_import_and_review"
+    },
+    {
+      "id": "A02",
+      "path": "terrain/terrain_mars_paths.png",
+      "status": "pending_import_and_review"
+    },
+    {
+      "id": "A03",
+      "path": "terrain/terrain_mars_rocks.png",
+      "status": "pending_import_and_review"
+    },
+    {
+      "id": "A04",
+      "path": "terrain/terrain_mars_details.png",
+      "status": "pending_import_and_review"
+    },
+    {
+      "id": "A05",
+      "path": "terrain/background_mars_horizon.png",
+      "status": "pending_import_and_review"
+    }
+  ]
+}

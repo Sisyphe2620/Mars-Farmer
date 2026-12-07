@@ -1,0 +1,15 @@
+{
+  "status": "provisional",
+  "pigPuzzle": {
+    "slots": 7,
+    "matchCount": 3
+  },
+  "terraforming": {
+    "timed": false,
+    "initialMineralColors": 3
+  },
+  "farm": {
+    "wither": false
+  },
+  "globalPermanentFailure": false
+}
