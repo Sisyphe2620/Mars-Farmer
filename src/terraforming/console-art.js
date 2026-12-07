@@ -38,6 +38,15 @@ const css=`
 @keyframes tf-roll{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}@keyframes tf-dust{0%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(-7px)}}@keyframes tf-flash{50%{opacity:.2}}
 @media(min-height:800px){#tf-dialog .tf-stage{min-height:360px}#tf-dialog .tf-slot{min-height:52px}#tf-dialog .tf-team{min-height:36px}#tf-dialog .tf-actions{min-height:90px}}
 @media(max-height:670px){#tf-dialog .tf-stage{min-height:205px;padding:26px 24px 20px}#tf-dialog .tf-board{width:min(100%,260px)}#tf-dialog .tf-team{min-height:25px}#tf-dialog .tf-team img{width:20px;height:20px}#tf-dialog .tf-slot{min-height:36px}#tf-dialog .tf-actions{min-height:65px}#tf-dialog .tf-actions .tf-skill{min-height:45px;height:48px}}
+
+#tf-dialog .tf-col .tf-team{background:transparent;border:0;box-shadow:none;padding:0;overflow:visible;position:relative;min-height:30px;filter:none}
+#tf-dialog .tf-col .tf-team .tf-team-content{height:100%;min-height:30px;border:2px solid #b69a9c;border-color:inherit;border:2px solid var(--team,#856f7b);background:var(--team,#453342);box-shadow:inset 0 2px #ffffff32,inset 0 -2px #291f3266;border-radius:3px;color:#fff6d9;position:relative}
+#tf-dialog .tf-col .tf-team:disabled .tf-team-content{filter:brightness(.82)}
+#tf-dialog .tf-col .tf-team[data-select=true] .tf-team-content{filter:none;border-color:#d9f6ab}
+#tf-dialog .tf-col .tf-team[data-sig=empty]{border:1px solid #856f7b;background:#3b303b;color:#bfa99c}
+@media(min-height:800px){#tf-dialog .tf-col .tf-team,#tf-dialog .tf-col .tf-team .tf-team-content{min-height:36px}}
+@media(max-height:670px){#tf-dialog .tf-col .tf-team,#tf-dialog .tf-col .tf-team .tf-team-content{min-height:25px}}
+
 @media(prefers-reduced-motion:reduce){#tf-dialog .tf-robot-body,#tf-dialog .tf-dust,#tf-dialog .tf-grab{animation:none}}
 `;
 function drawCRT(canvas,t){const ctx=canvas.getContext("2d");if(!ctx)return;const W=96,H=64;ctx.clearRect(0,0,W,H);ctx.fillStyle="#11261d";ctx.fillRect(0,0,W,H);ctx.fillStyle="#1c3828";for(let x=0;x<W;x+=8)ctx.fillRect(x,0,1,H);for(let y=0;y<H;y+=8)ctx.fillRect(0,y,W,1);const a=t*.0012,co=Math.cos(a),si=Math.sin(a);const p=([x,y,z])=>[Math.round(45+(x*co-z*si)*1.35),Math.round(27+y+(x*si+z*co)*.35)];function line(v,w){let [x,y]=p(v),[xx,yy]=p(w),dx=Math.abs(xx-x),dy=-Math.abs(yy-y),sx=x<xx?1:-1,sy=y<yy?1:-1,e=dx+dy;while(true){ctx.fillRect(x,y,1,1);if(x===xx&&y===yy)break;const d=2*e;if(d>=dy){e+=dy;x+=sx}if(d<=dx){e+=dx;y+=sy}}}function box(x,y,z,w,h,d){const v=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]];for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])line(v[i],v[j])}ctx.fillStyle="#8de66e";box(-13,-13,-9,20,19,18);box(7,0,-9,10,6,18);box(-12,6,-11,27,5,4);box(-12,6,7,27,5,4);box(-10,-10,-10,12,7,1);ctx.fillStyle="#4caa58";ctx.fillRect(7,51,32,3);ctx.fillRect(7,57,19,2);for(let i=0;i<5;i++){const h=4+Math.round((Math.sin(t/400+i)+1)*4);ctx.fillRect(65+i*5,59-h,3,h)}}
