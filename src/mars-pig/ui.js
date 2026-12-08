@@ -1,4 +1,4 @@
-/* V0.11.9 Mars Pig; independent concurrent moves and optical CRT alignment. */
+/* V0.11.10 Mars Pig; flying claw rescue with deferred skill commit. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -25,6 +25,8 @@ dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="
 document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
+let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
+const RESCUE_MS=1200;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -232,7 +234,7 @@ function resultPanel(){
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
  crtLabel("火星猪回栏 第"+String(s.level+1).padStart(2,"0")+"关",60,55,91,10);
- const total=C.levels[s.level].count,done=total-s.pigs.length-Array.from(motions.values()).filter(v=>v.kind==="exit"||v.kind==="teleport").length;
+ const total=C.levels[s.level].count,done=total-s.pigs.length-Array.from(motions.values()).filter(v=>v.kind==="exit").length;
  crtLabel("已回栏 "+done+"/"+total,139,55,55,10);
  for(let i=0;i<3;i++)lifeIcon(185+i*21,57,i<s.lives);
  const y=layout.consoleY;crtPig(54,y+44,now);
@@ -240,23 +242,59 @@ function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204
 }
 function eased(t){return 1-Math.pow(1-t,3)}
 function progress(f,now){return Math.min(1,Math.max(0,(now-f.start)/f.duration))}
+// Reuse the existing mining robot body, with the same cropped wheel section and thruster palette.
+function rescueDrone(x,y,now){
+ const m=M.C06_00;
+ if(m&&atlas.complete&&atlas.naturalWidth)pixelImage(atlas,m.x,m.y,m.w,Math.floor(m.h*.78),x-13,y-12,26,20);
+ else{rect(x-10,y-9,20,16,"#49383d");rect(x-9,y-8,18,12,"#b4a28e");rect(x-5,y-4,10,7,"#5c4c48");rect(x-3,y-2,2,2,"#d6e5c4");rect(x+2,y-2,2,2,"#d6e5c4")}
+ for(const q of [-10,5]){rect(x+q,y+6,6,6,"#49383d");rect(x+q+1,y+6,4,3,"#a89983");rect(x+q+1,y+10,4,2,"#779b78");rect(x+q+2,y+12,2,2+Math.floor(now/65)%2,"#bbeb8e")}
+ rect(x-3,y+7,6,3,"#8caab1");rect(x-3,y+10,6,2,"#49383d");
+}
+function rescuePose(f,now){
+ const t=progress(f,now),a=pos(f.p),size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98))),hoverY=a.y-size*.5-33;
+ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t;
+ const enter=smooth(t/.20),extend=smooth((t-.27)/.17),close=smooth((t-.44)/.11),lift=smooth((t-.55)/.17),leave=smooth((t-.72)/.28);
+ const x=mix(mix(252,a.x,enter),Math.min(222,a.x+35),leave),y=mix(mix(66,hoverY,enter)-lift*19,28-size,leave);
+ const hookY=t<=.55?mix(y+14,a.y-2,extend):y+(a.y-2-hoverY);
+ // Once lifted, the pig stays attached to the claw, even on the outbound leg.
+ const pigY=lift>0?hookY+2:a.y, pigX=lift>0?x:a.x;
+ return {t,x,y,hookY,open:mix(6,size*.47,extend)*(1-close)+size*.34*close,pigX,pigY,size,grab:close,lift};
+}
+function drawRescue(f,now){
+ const a=pos(f.p),v=rescuePose(f,now),{x,y,hookY,open,size}=v;
+ const metal="#a89983",dark="#49383d",light="#d8bfa2";
+ if(v.lift===0)pig(f.p,a.x,a.y,1,-1,1-.08*Math.sin(v.grab*Math.PI),1+.07*Math.sin(v.grab*Math.PI));
+ else{const sw=Math.max(2,size*.58*(1-v.lift*.6));rect(a.x-sw/2,a.y+size*.29,sw,2,"#713027");sprite(spriteId(f.p),v.pigX,v.pigY,size,1,1)}
+ // Telescoping shaft and two mechanical fingers, opening on descent and closing on the pig.
+ if(v.t>=.20){
+ const hinge=hookY-5;
+ rect(x-2,y+10,4,Math.max(2,hinge-y-9),dark);rect(x-1,y+11,2,Math.max(1,hinge-y-10),metal);
+ rect(x-4,hinge-2,8,4,dark);rect(x-3,hinge-1,6,2,light);
+ for(const side of [-1,1]){
+  const elbow=x+side*open,tip=x+side*Math.max(2,open-4);
+  line(x+side*3,hinge,elbow,hinge+3,dark);line(elbow,hinge+3,elbow,hookY+4,dark);line(elbow,hookY+4,tip,hookY+6,dark);
+  line(x+side*3,hinge-1,elbow,hinge+2,metal);line(elbow-side,hinge+3,elbow-side,hookY+3,light);line(elbow,hookY+3,tip,hookY+5,metal);
+ }
+ }
+ rescueDrone(x,y,now);
+}
 function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,now):0;
  const exits=[];let gateOpen=0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
- for(const p of s.pigs){if(motions.has(p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
+ for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id)continue;const a=pos(p);let sx=1,sy=1,jitter=0;
  for(const f of motions.values()){const t=progress(f,now);if(f.kind==="collision"&&p.id===f.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}}
  if((fx?.kind==="lost"&&fx.victims.includes(p.id)&&t>.55)||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
- else if(fx.kind==="teleport"){alpha=1-t;sy=1+.4*t;rect(a.x-11,a.y-13,22,1,"#9ce773");rect(a.x-8,a.y+14,16,1,"#9ce773")}
  else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
  if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
  ctx.restore();
  if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
+ if(rescue){ctx.save();ctx.beginPath();ctx.rect(26,80,204,layout.mid+20);ctx.clip();drawRescue(rescue,now);ctx.restore()}
  if(result&&!fx)resultPanel()}
 function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")}
 function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
@@ -264,7 +302,7 @@ function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
  b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;
 }
 function controls(){if(!layout)return;const live=new Set();
- for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell;live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx)}
+ for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell;live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx||!!rescue)}
  ["rotate","teleport","shuffle"].forEach((k,i)=>{live.add(k);button(k,["转向","传送","重排"][i]+" 剩余"+s.skills[k]+"次",109+i*45,layout.consoleY+28,41,44,()=>skill(k),busy||s.phase!=="play"||!s.skills[k],mode===k)});
  for(const [key,b] of hitButtons)if(!live.has(key)){b.remove();hitButtons.delete(key)}
  $("mp-back").disabled=busy;$("mp-retry").disabled=busy;$("mp-next").disabled=busy;$("mp-next").hidden=s.phase!=="won"||s.level>=C.levels.length-1;info()}
@@ -272,18 +310,21 @@ function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){
  raf=0;let changed=false;
  for(const [id,f] of motions)if(progress(f,now)>=1){motions.delete(id);changed=true}
+ if(rescue&&progress(rescue,now)>=1){const r=model.act(s,rescue.p.id,"teleport");rescue=null;notice=r?"飞行机器人已将火星猪安全带回栏。":"抓取取消，技能未消耗。";changed=true}
  if(fx&&progress(fx,now)>=1){fx=null;changed=true}
- if(!motions.size&&!fx&&s.phase!=="play"&&!result)outcome();
- busy=motions.size>0||!!fx;
+ if(!motions.size&&!fx&&!rescue&&s.phase!=="play"&&!result)outcome();
+ busy=motions.size>0||!!fx||!!rescue;
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
 function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,start:performance.now(),duration:1300}}
-function choose(id){if(fx||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
+function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
+ if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
+ const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
  mode="move";if(r.kind==="rotate"){notice="已转向。";paint();controls();return}
- notice=r.kind==="collision"?"碰撞！扣除一枚生命。":r.kind==="teleport"?"已传送回栏。":"正在回栏！";const route=r.kind==="exit"?exitRoute(p):null;
+ notice=r.kind==="collision"?"碰撞！扣除一枚生命。":"正在回栏！";const route=r.kind==="exit"?exitRoute(p):null;
  // Commit the board move in click order, then animate each pig independently.
- motions.set(id,{kind:r.kind,p,steps:r.steps||0,hit:r.hit,route,start:performance.now(),duration:r.kind==="collision"?530:r.kind==="teleport"?400:Math.max(650,Math.round(route.total*6+180))});
+ motions.set(id,{kind:r.kind,p,steps:r.steps||0,hit:r.hit,route,start:performance.now(),duration:r.kind==="collision"?530:Math.max(650,Math.round(route.total*6+180))});
  busy=true;paint();controls();schedule();
 }
 function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle"){if(model.shuffle(s)){mode="move";notice="已重排，剩余猪群可解。";paint();controls()}return}mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
