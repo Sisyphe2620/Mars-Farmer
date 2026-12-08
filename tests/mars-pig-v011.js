@@ -21,7 +21,7 @@ const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage")
 function el(tag="div"){return {tag,id:"",children:[],style:{},attrs:{},hidden:false,disabled:false,open:false,setAttribute(k,v){this.attrs[k]=v;if(k==="open")this.open=true},removeAttribute(k){delete this.attrs[k];if(k==="open")this.open=false},append(...items){this.children.push(...items);for(const e of items){e.parent=this;if(e.id)ids[e.id]=e}},remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this)},replaceChildren(){this.children=[]},addEventListener(k,f){this["on"+k]=f},showModal(){this.open=true},close(){this.open=false},getContext(){return ctx},set innerHTML(t){for(const m of t.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const a=el(m[1]);a.id=m[2];ids[a.id]=a}},get innerHTML(){return ""}}}
 const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};ids["mp-open"]=el("button");
 const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f}};
-const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:32,h:32};for(let i=0;i<4;i++)M["C03_0"+i]={x:0,y:0,w:32,h:32};M.C01_00={x:0,y:0,w:32,h:48};M.C06_00={x:0,y:0,w:32,h:32};
+const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:32,h:32};for(let i=0;i<4;i++)M["C03_0"+i]={x:i*32,y:32,w:32,h:32};M.C01_00={x:0,y:0,w:32,h:48};M.C06_00={x:0,y:0,w:32,h:32};
 const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventListener(k,f){events["base-"+k]=f}},objectAt=()=>["B05_01"];
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
 const perf={now:()=>clock},requestAnimationFrame=f=>{queue.push(f);return queue.length};
@@ -34,8 +34,23 @@ for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,80
 const s=model.create(),order=model.solve(s);const second=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(order[1]+1)+" 朝"));click("火星猪 "+(order[0]+1)+" 朝");assert(!second.disabled&&hit().includes(second),"next pig retains active touch target");assert(queue.length===1,"single animation loop");click("火星猪 "+(order[1]+1)+" 朝");assert(queue.length===1&&hit().length===31,"two departures before animation completion");clock+=50;queue.shift()(clock);for(const id of order.slice(2))click("火星猪 "+(id+1)+" 朝");assert(hit().length===3&&queue.length===1&&!store["mars-pig-v011"],"30 concurrent exits; reward deferred");flush();assert(JSON.parse(store["mars-pig-v011"]).herd===15&&!get("mp-next").hidden,"win reward");
 get("mp-next").onclick();assert(hit().length===33,"next level");
 const t=model.create(1),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);for(let i=0;i<3;i++){click("火星猪 "+(p.id+1)+" 朝");const b=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(p.id+1)+" 朝"));assert(b.disabled,"same moving pig locked");if(i<2)assert(hit().some(b=>b.attrs["aria-label"].startsWith("火星猪 ")&&!b.disabled),"other pigs remain available");flush()}assert(JSON.parse(store["mars-pig-v011"]).herd===12,"loss");
-get("mp-retry").onclick();click("重排");assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).disabled,"shuffle");
+get("mp-retry").onclick();
+const trial=model.create(1),safe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="rotate");
+assert(safe,"safe rotation target");
+const expected=[1,3,0,2][safe.dir],name="火星猪 "+(safe.id+1)+" 朝",dirs=["下","左","右","上"];
+click("转向");click("转向");assert(hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("1次"),"cancel turn free");
+click("转向");let startDraw=draws.length;click(name);assert(hit().length===33&&hit().every(b=>b.disabled)&&get("mp-retry").disabled,"turn locks while all pigs retained");
+assert(draws.slice(startDraw).some(a=>a[1]===safe.dir*32&&a[2]===32),"old facing at animation start");
+assert(hit().find(b=>b.attrs["aria-label"].startsWith(name)).attrs["aria-label"]===name+dirs[expected],"model direction changed");
+clock+=240;queue.shift()(clock);assert(queue.length===1&&hit().every(b=>b.disabled),"turn active halfway");
+clock+=239;queue.shift()(clock);assert(queue.length===1&&get("mp-retry").disabled,"turn active at 479ms");
+clock+=1;startDraw=draws.length;queue.shift()(clock);assert(!queue.length&&!get("mp-retry").disabled,"turn releases at 480ms");
+assert(draws.slice(startDraw).some(a=>a[1]===expected*32&&a[2]===32),"new facing drawn");
+assert(hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("0次"),"turn consumed once");
+get("mp-retry").onclick();const unsafe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="unsafe");
+if(unsafe){click("转向");click("火星猪 "+(unsafe.id+1)+" 朝");assert(!queue.length&&!get("mp-retry").disabled&&hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("1次"),"unsafe rotation rejected without animation or consumption");click("转向")}
+click("重排");assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).disabled,"shuffle");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:25,drawCalls:draws.length};}
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:34,drawCalls:draws.length};}
 console.log({cleared,moves,collisions,shuffles,...run(model,fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8"))});
