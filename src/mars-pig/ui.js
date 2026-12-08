@@ -1,8 +1,8 @@
-/* V0.12.3 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.4 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.3";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.4";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -133,8 +133,8 @@ function recolorPigPixel(r,g,b,variant){
  return palette[best];
 }
 const longPigRLE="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";
-function decodeLongPigIndices(encoded){
- const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",pixels=new Uint8Array(160*128);
+function decodeLongPigIndices(encoded,length=160*128){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",pixels=new Uint8Array(length);
  let n=0,b=0,pos=0;
  for(const c of encoded){if(c==="=")break;const digit=alphabet.indexOf(c);if(digit<0)throw Error("invalid pig asset");b=b*64+digit;n+=6;if(n>=8){n-=8;const v=(b>>n)&255;b&=(1<<n)-1;const run=Math.floor(v/10)+1,k=v%10;if(pos+run>pixels.length)throw Error("pig asset overflow");pixels.fill(k,pos,pos+run);pos+=run}}
  if(pos!==pixels.length)throw Error("pig asset incomplete");return pixels;
@@ -158,6 +158,43 @@ function longPigAtlas(variant){
 function pigSprite(p,frame,x,y,size,sx=1,sy=1){
  const {w,h}=model.footprint(p),dw=size*w*sx,dh=size*h*sy;
  pixelImage(longPigAtlas(p.variant),32*(frame<0?0:1+frame%4),32*p.dir,16*w,16*h,x-dw/2,y-dh/2,dw,dh);
+}
+// Four new running poses per direction, same footprint and palette.
+const runPigRLE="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";
+const runPigIndices=decodeLongPigIndices(runPigRLE,8192),runPigCache=new Map();
+function runPigAtlas(variant){
+ const key=pigPalettes[variant]?variant:"normal";
+ if(!runPigCache.has(key)){
+  const c=document.createElement("canvas");c.width=c.height=128;c.marsLongPig=true;c.marsRunPig=true;
+  const g=c.getContext("2d"),img=g.createImageData(128,128),data=img.data,palette=pigPalettes[key]||sourcePigPalette;
+  data.fill(0);
+  for(let dir=0;dir<4;dir++){
+   const w=dir===1||dir===2?32:16,h=512/w;
+   for(let f=0;f<4;f++)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const k=runPigIndices[(dir*4+f)*512+y*w+x];if(!k)continue;
+    const at=((dir*32+y)*128+f*32+x)*4,rgb=palette[k-1];
+    data[at]=rgb[0];data[at+1]=rgb[1];data[at+2]=rgb[2];data[at+3]=255;
+   }
+  }
+  g.putImageData(img,0,0);runPigCache.set(key,c);
+ }
+ return runPigCache.get(key);
+}
+// 100ms anticipation, two footfalls per 280ms cycle, damped landing.
+function runPose(elapsed,duration,dir,cell){
+ const t=Math.max(0,Math.min(duration,elapsed)),clamp=v=>Math.max(0,Math.min(1,v));
+ const start=clamp(t/100),end=clamp((duration-t)/115),strength=Math.min(start,end);
+ const phase=((Math.max(0,t-65)%280)/280),bounce=Math.abs(Math.sin(phase*Math.PI*2));
+ const squish=Math.sin((1-start)*Math.PI)*.11+(1-bounce)*.055*strength;
+ const stretch=bounce*.075*strength;
+ const horizontal=dir===1||dir===2,axis=1+stretch-squish,cross=1-stretch*.65+squish*.8;
+ return {frame:Math.floor(phase*4)%4,hop:Math.round(Math.min(2.8,cell*.17)*bounce*strength),sx:horizontal?axis:cross,sy:horizontal?cross:axis};
+}
+function drawRunningPig(p,x,y,elapsed,duration){
+ const size=pigSize(),{w,h}=model.footprint(p),v=runPose(elapsed,duration,p.dir,layout.cell);
+ pigShadow(p,x,y,size);
+ const dw=size*w*v.sx,dh=size*h*v.sy;
+ pixelImage(runPigAtlas(p.variant),v.frame*32,p.dir*32,w*16,h*16,x-dw/2,y-v.hop-dh/2,dw,dh);
 }
 function pigShadow(p,x,y,size){const {w,h}=model.footprint(p);rect(x-size*w*.29,y+size*h*.29,size*w*.58,Math.max(2,size*.09),"#713027")}
 function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=pigSize()*scale;ctx.save();ctx.globalAlpha=alpha;pigShadow(p,x,y,size);pigSprite(p,frame,x,y,size,sx,sy);ctx.restore()}
@@ -627,16 +664,16 @@ function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
  else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+layout.cell*model.footprint(p).w/2),by=a.y+dy*(dist+layout.cell*model.footprint(p).h/2);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
- if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
+ if(fx.kind!=="exit"){if(t<.42)drawRunningPig(p,a.x+dx*d,a.y+dy*d,now-fx.start,fx.duration*.42);else pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}}
  if(fx?.kind==="rotate")drawTurn(fx,t);
  if(fx?.kind==="shuffle")drawShuffle(fx,t);
  if(fx?.kind==="lost")drawLoss(fx,t);
  ctx.restore();
  if(result?.kind==="won"){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();drawWin(fx?.kind==="won"?t:1);ctx.restore()}
- if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
+ if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)drawRunningPig({...f.p,dir:exit.dir},exit.x,exit.y,now-f.start,f.duration*.93);ctx.restore()}
  if(rescue){ctx.save();ctx.beginPath();ctx.rect(26,80,204,layout.mid+20);ctx.clip();drawRescue(rescue,now);ctx.restore()}
  if(result&&!fx)resultPanel()}
-function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")+" · "+BUILD+" · 长身图集20帧"}
+function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")+" · "+BUILD+" · 长身图集20帧+跑步16帧"}
 function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
  let b=hitButtons.get(key);if(!b){b=document.createElement("button");b.type="button";hitButtons.set(key,b);hit.append(b)}
  b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;

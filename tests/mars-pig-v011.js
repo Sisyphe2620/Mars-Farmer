@@ -34,7 +34,7 @@ function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");c
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.3")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.4")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -154,6 +154,17 @@ const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("const 
 const swap=new Function(paletteSource+"return recolorPigPixel")();
 const assetSource=ui.slice(ui.indexOf("const longPigRLE="),ui.indexOf("function longPigAtlas("));
 const pixels=new Function(assetSource+"return longPigIndices")();
+const runEncoded=ui.match(/const runPigRLE="([^"]+)"/)[1];
+const decodeRun=new Function(ui.slice(ui.indexOf("function decodeLongPigIndices"),ui.indexOf("const longPigIndices="))+"return decodeLongPigIndices")();
+const running=decodeRun(runEncoded,8192);
+const runCounts=Array.from({length:16},(_,i)=>running.slice(i*512,(i+1)*512).filter(x=>x>0).length);
+assert.equal(runCounts.join(","),"304,308,305,303,304,304,306,303,301,301,304,307,306,306,303,306");
+const runPose=new Function(ui.slice(ui.indexOf("function runPose("),ui.indexOf("function drawRunningPig("))+"return runPose")();
+for(let dir=0;dir<4;dir++){
+ const poses=Array.from({length:101},(_,i)=>runPose(i*10,1000,dir,15));
+ assert.equal(poses[0].hop,0);assert.equal(poses.at(-1).hop,0);assert(poses.some(p=>p.hop>=2));assert(poses.some(p=>p.sx<.95||p.sy<.95));assert.equal(new Set(poses.map(p=>p.frame)).size,4);
+ assert(poses.every(p=>p.sx>=.85&&p.sx<=1.15&&p.sy>=.85&&p.sy<=1.15));
+}
 assert.equal(pixels.length,20480);assert.equal(pixels.filter(x=>x!==0).length,6115);
 const directionCounts=[0,0,0,0];for(let d=0;d<4;d++)for(let y=0;y<32;y++)for(let x=0;x<160;x++)if(pixels[(d*32+y)*160+x])directionCounts[d]++;
 assert.equal(directionCounts.join(","),"1396,1541,1510,1668");
