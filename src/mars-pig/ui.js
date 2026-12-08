@@ -1,4 +1,4 @@
-/* V0.11.7 Mars Pig; remove atlas artifacts and repair skill bezel. */
+/* V0.11.8 Mars Pig; dense herd and custom CRT bitmap lettering. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -25,7 +25,7 @@ dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="
 document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
-function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(38,Math.floor(162/s.cols),Math.floor((mid-36)/s.rows)));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
+function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
 function resize(){if(!dialog.open)return;if(busy){pendingResize=true;return}pendingResize=false;layout=geom();
  const cssW=canvas.clientWidth||Math.min(window.innerWidth||390,440),cssH=cssW*layout.H/W;
@@ -44,6 +44,53 @@ function pixelImage(img,a,b,c,d,x,y,w,h){
 function pos(p){return {x:layout.x0+(p.x+.5)*layout.cell,y:layout.y0+(p.y+.5)*layout.cell}}
 function rect(x,y,w,h,color){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=color;ctx.fillRect(dx(x),dy(y),Math.max(0,dx(x+w)-dx(x)),Math.max(0,dy(y+h)-dy(y)));ctx.restore()}
 function label(t,x,y,size=9,color=GREEN,align="center"){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font="600 "+Math.max(1,Math.round(size*canvas.width/W))+"px system-ui,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,dx(x),dy(y));ctx.restore()}
+// Compact original stroke-built bitmap glyphs for the HUD. No system font or antialiasing.
+const CRT_STROKES={
+ "火":[[5,0,5,5,4,7,0,10],[5,5,7,8,10,10],[2,2,1,5],[9,2,7,5]],
+ "星":[[2,0,8,0,8,4,2,4,2,0],[2,2,8,2],[2,5,1,7],[2,6,9,6],[5,5,5,10],[2,8,9,8],[0,10,10,10]],
+ "猪":[[0,0,3,3,3,8,2,10,0,10],[3,0,1,3,0,4],[3,4,0,7],[5,1,9,1],[7,0,7,4],[4,3,10,3],[10,0,7,4,4,6],[6,5,10,5,10,10,6,10,6,5],[6,7,10,7]],
+ "回":[[0,0,10,0,10,10,0,10,0,0],[3,3,7,3,7,7,3,7,3,3]],
+ "栏":[[2,0,2,10],[0,3,4,3],[2,4,0,8],[2,5,4,7],[5,0,6,2],[9,0,8,2],[5,3,10,3],[5,6,10,6],[4,10,10,10]],
+ "第":[[2,0,0,3],[2,1,4,1],[3,1,4,2],[7,0,5,3],[7,1,10,1],[8,1,9,2],[1,4,9,4,9,6,2,6,1,8,10,8,9,10,7,10],[5,3,5,10],[5,8,3,9,0,10]],
+ "关":[[2,0,4,2],[8,0,6,2],[1,3,9,3],[0,6,10,6],[5,3,5,6,3,8,0,10],[5,6,7,8,10,10]],
+ "已":[[1,1,9,1,9,5,2,5],[1,4,1,9,2,10,9,10,10,9,10,7]]
+};
+const CRT_NUM={
+ "0":["01110","10001","10001","10001","10001","10001","01110"],
+ "1":["00100","01100","00100","00100","00100","00100","01110"],
+ "2":["01110","10001","00001","00110","01000","10000","11111"],
+ "3":["11110","00001","00001","01110","00001","00001","11110"],
+ "4":["00010","00110","01010","10010","11111","00010","00010"],
+ "5":["11111","10000","10000","11110","00001","00001","11110"],
+ "6":["01110","10000","10000","11110","10001","10001","01110"],
+ "7":["11111","00001","00010","00100","01000","01000","01000"],
+ "8":["01110","10001","10001","01110","10001","10001","01110"],
+ "9":["01110","10001","10001","01111","00001","00001","01110"],
+ "/":["00001","00001","00010","00100","01000","10000","10000"]
+};
+const CRT_GLYPHS={};
+for(const [ch,strokes] of Object.entries(CRT_STROKES)){
+ const rows=Array.from({length:11},()=>Array(11).fill(0));
+ for(const stroke of strokes)for(let i=2;i<stroke.length;i+=2){
+  let x=stroke[i-2],y=stroke[i-1];const X=stroke[i],Y=stroke[i+1],a=Math.abs(X-x),b=-Math.abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1;let e=a+b;
+  for(;;){rows[y][x]=1;if(x===X&&y===Y)break;const t=e*2;if(t>=b){e+=b;x+=sx}if(t<=a){e+=a;y+=sy}}
+ }
+ CRT_GLYPHS[ch]={w:11,h:11,rows};
+}
+for(const [ch,rows] of Object.entries(CRT_NUM))CRT_GLYPHS[ch]={w:5,h:7,rows:rows.map(r=>Array.from(r,Number))};
+function crtLabel(t,x,y,maxW,size=10,align="center"){
+ const glyphs=Array.from(t,ch=>ch===" "?{w:3,h:11,rows:[]}:CRT_GLYPHS[ch]);
+ if(glyphs.some(g=>!g)){label(t,x,y,size,GREEN,align);return}
+ const widths=glyphs.map(g=>g.w*(g.h===7?1.45:1)+1),units=widths.reduce((a,b)=>a+b,0)-1;
+ const k=Math.min(size/11,maxW/units),w=units*k,left=align==="right"?x-w:x-w/2;
+ for(const shadow of [true,false]){
+  let cursor=left;for(let i=0;i<glyphs.length;i++){
+   const g=glyphs[i],d=k*(g.h===7?1.45:1),top=y-g.h*d/2;
+   for(let j=0;j<g.rows.length;j++){const row=g.rows[j];for(let a=0;a<row.length;){if(!row[a]){a++;continue}let b=a+1;while(row[b])b++;rect(cursor+a*d+(shadow?k*.65:0),top+j*d+(shadow?k:0),(b-a)*d,d,shadow?"#38602f":GREEN);a=b}}
+   cursor+=widths[i]*k;
+  }
+ }
+}
 let cleanedSkin=null;
 function cleanSkin(){
  if(cleanedSkin)return cleanedSkin;
@@ -65,7 +112,7 @@ function sprite(id,x,y,size,sx=1,sy=1){const m=M[id];if(!m||!atlas.complete||!at
  if(sx===1&&sy===1){const scale=canvas.width/W,desired=w*scale,step=Math.max(1,Math.round(desired/m.w)),snapped=m.w*step;if(Math.abs(snapped-desired)<=desired*.15){w=snapped/scale;h=m.h*step/(canvas.height/layout.H)}}
  pixelImage(atlas,m.x,m.y,m.w,m.h,x-w/2,y-h/2,w,h)}
 function spriteId(p,frame=-1){return frame<0?"C03_"+String(p.dir).padStart(2,"0"):"C04_"+String(p.dir*4+frame%4).padStart(2,"0")}
-function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=Math.max(9,Math.min(25,Math.floor(layout.cell*.71)))*scale;ctx.save();ctx.globalAlpha=alpha;rect(x-size*.29,y+size*.29,size*.58,Math.max(2,size*.09),"#713027");sprite(spriteId(p,frame),x,y,size,sx,sy);ctx.restore()}
+function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)))*scale;ctx.save();ctx.globalAlpha=alpha;rect(x-size*.29,y+size*.29,size*.58,Math.max(2,size*.09),"#713027");sprite(spriteId(p,frame),x,y,size,sx,sy);ctx.restore()}
 function rail(id,x){let rest=layout.mid,y=100;while(rest>0){const h=Math.min(rest,24);piece(id,x,y,26,h,h/2);y+=h;rest-=h}}
 
 // Draw stable 1-logical-pixel CRT artwork, independent of the original raster arrows.
@@ -176,12 +223,12 @@ function resultPanel(){
 }
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
- label("火星猪回栏  第"+String(s.level+1).padStart(2,"0")+"关",60,57,8.5,GREEN);
+ crtLabel("火星猪回栏 第"+String(s.level+1).padStart(2,"0")+"关",60,57,91,10);
  const total=C.levels[s.level].count,done=total-s.pigs.length-(fx&&["exit","teleport"].includes(fx.kind)?1:0);
- label("已回栏 "+done+"/"+total,139,57,8.5,GREEN);
+ crtLabel("已回栏 "+done+"/"+total,139,57,55,10);
  for(let i=0;i<3;i++)lifeIcon(185+i*21,57,i<s.lives);
  const y=layout.consoleY;crtPig(51,y+41,now);
- const ks=["rotate","teleport","shuffle"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+37,24,24);ctx.restore();label(String(s.skills[k]),cx+14,y+63,7,GREEN,"right");if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
+ const ks=["rotate","teleport","shuffle"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+37,24,24);ctx.restore();crtLabel(String(s.skills[k]),cx+14,y+63,12,7.5,"right");if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
 }
 function eased(t){return 1-Math.pow(1-t,3)}
 function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Math.max(0,(now-fx.start)/fx.duration)):0;
@@ -195,7 +242,7 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Ma
  if(moving){const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
  else if(fx.kind==="teleport"){alpha=1-t;sy=1+.4*t;rect(a.x-11,a.y-13,22,1,"#9ce773");rect(a.x-8,a.y+14,16,1,"#9ce773")}
- else{const dist=Math.max(3,(fx.steps-.78)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
+ else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
  if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
