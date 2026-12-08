@@ -5,14 +5,14 @@ const model=require("../src/mars-pig/model.js");
 const assert=require("node:assert/strict");
 let cleared=0,moves=0,collisions=0,shuffles=0;
 for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
- const s=model.create(l,seed),solution=model.solve(s);assert.equal(solution?.length,s.pigs.length);
+ const s=model.create(l,seed),solution=model.solve(s);assert(s.pigs.every(p=>model.fits(p,s.pigs,s.cols,s.rows)));assert.equal(new Set(s.pigs.flatMap(p=>model.cells(p).map(c=>c.join(",")))).size,60);assert.equal(solution?.length,s.pigs.length);
  for(const id of solution){assert.equal(model.act(s,id).kind,"exit");moves++}
  assert.equal(s.phase,"won");assert.equal(s.lives,3);assert.equal(model.settle(s,12,()=>.2).herd,15);cleared++;
  const t=model.create(l,seed),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);
  if(p){for(let i=0;i<3;i++){assert.equal(model.act(t,p.id).kind,"collision");collisions++}assert.equal(t.phase,"lost");assert.equal(model.settle(t,1,()=>.9).herd,0);assert.equal(model.act(t,p.id),null)}
- const u=model.create(l,seed);assert(model.shuffle(u));assert(model.solve(u));assert(!model.shuffle(u));shuffles++;
+ const u=model.create(l,seed);assert(model.shuffle(u));assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert(!model.shuffle(u));shuffles++;
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
- const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert.equal(u.skills.rotate,0)}
+ const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert.equal(u.skills.rotate,0)}
 }
 function run(model,ui,initialHerd=null,roll=null){
 const raw=model;model={...raw,settle:(s,h)=>raw.settle(s,h,()=>roll===null?(s.phase==="won"?.2:.9):roll)};
@@ -32,9 +32,9 @@ new Function("globalThis","document","window","Image","M","atlas","cv","objectAt
 const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const b=hit().find(b=>b.attrs["aria-label"].startsWith(prefix));assert(b&&!b.disabled,"click "+prefix);b.onclick()}
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
-for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
+for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.11.21"),"visible runtime build");
+ assert(get("mp-note").textContent.includes("V0.12.0"),"visible runtime build");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -143,6 +143,12 @@ assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-lab
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
 get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:78,drawCalls:draws.length};}
+// One transverse domino blocks two separate lanes, and the whole body must clear.
+const cross={cols:5,rows:6,pigs:[{id:0,x:1,y:1,dir:1},{id:1,x:1,y:3,dir:3},{id:2,x:2,y:3,dir:3}]};
+for(const p of cross.pigs.slice(1)){const r=model.path(p,cross.pigs,cross.cols,cross.rows);assert.equal(r.hit.id,0);assert.equal(r.steps,2);assert.equal(model.path(p,cross.pigs.slice(1),5,6).hit,null)}
+assert.equal(model.path({id:1,x:1,y:3,dir:3},[],5,6).steps,5);
+const rotated={level:0,cols:4,rows:4,pigs:[{id:0,x:0,y:0,dir:2}],lives:3,phase:"play",skills:{rotate:1},turn:0};
+assert.equal(model.act(rotated,0,"rotate").kind,"rotate");assert.equal(model.footprint(rotated.pigs[0]).h,2);assert(model.fits(rotated.pigs[0],rotated.pigs,4,4));
 const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
 const selectionSrc=ui.slice(ui.indexOf("function selectLossVictims("),ui.indexOf("// Use existing four-direction walking sprites"));
 const select=new Function(selectionSrc+"return selectLossVictims")();
@@ -167,11 +173,11 @@ for(const r of [0,.34,.8]){
  for(const e of events){const ms=e.impact*3200;assert.equal(impacts.impactShake([e],ms-1).x,0);assert.equal(impacts.impactShake([e],ms).x,9);assert.equal(impacts.impactShake([e],ms+320).x,0)}
 }
 assert.equal(new Set(impacts.CRATER_ROWS.map(rows=>rows.join("|"))).size,3);
-const winCounts=Array(6).fill(0),lossCounts=Array(3).fill(0);
+const winCounts=Array(6).fill(0),lossCounts=Array(3).fill(0),probBoard={...model.create(),phase:"lost"};
 for(let j=0;j<10000;j++){
  const r=(j+.5)/10000;
  const won=model.settle({phase:"won",lives:2},12,()=>r);
- const lost=model.settle({...model.create(),phase:"lost"},12,()=>r);
+ const lost=model.settle(probBoard,12,()=>r);
  winCounts[won.delta-1]++;lossCounts[lost.lossCount-1]++;
  assert.equal(model.settle({phase:"won",lives:3},12,()=>r).delta,won.delta+1);
 }
