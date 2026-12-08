@@ -1,4 +1,4 @@
-/* V0.11.4 Mars Pig; suppress pointer tap overlay. */
+/* V0.11.5 Mars Pig; centered skill icons and single-tone irregular ground. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -83,8 +83,8 @@ function ground(){
    return x>=29+a[j%a.length]+inset&&x<227-b[j%b.length]-inset&&y>=top+d[i%d.length]+inset&&y<bottom-e[i%e.length]-inset;
   }
   for(let y=top;y<bottom;y++){let start=29,prev=0;
-   for(let x=29;x<=227;x++){const v=x===227?0:inside(x,y,3)?2:inside(x,y,0)?1:0;
-    if(v!==prev){if(prev)runs.push([start,y,x-start,1,prev===1?"#7e3427":"#913d2a"]);start=x;prev=v}
+   for(let x=29;x<=227;x++){const v=x===227?0:inside(x,y,3)?1:0;
+    if(v!==prev){if(prev)runs.push([start,y,x-start,1,"#913d2a"]);start=x;prev=v}
    }
   }
   groundCache={bottom,runs};
@@ -131,10 +131,18 @@ function transparentSkill(id,x,y,w,h){
   const [a,b,c,d]=slices[id],cv=document.createElement("canvas");cv.width=c*atlasScale;cv.height=d*atlasScale;
   const g=cv.getContext("2d");g.drawImage(skin,a*atlasScale,b*atlasScale,cv.width,cv.height,0,0,cv.width,cv.height);
   const img=g.getImageData(0,0,cv.width,cv.height),p=img.data;
-  for(let i=0;i<p.length;i+=4)if(p[i+1]<85||p[i+1]<p[i]*1.08||p[i+1]<p[i+2]*1.15)p[i+3]=0;
-  g.putImageData(img,0,0);skillArt.set(id,cv);
+  let l=cv.width,t=cv.height,r=-1,bottom=-1;
+  for(let i=0;i<p.length;i+=4){
+   if(!p[i+3]||p[i+1]<105||p[i+1]<p[i]*1.08||p[i+1]<p[i+2]*1.15){p[i+3]=0;continue}
+   const px=(i/4)%cv.width,py=Math.floor(i/4/cv.width);
+   l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);bottom=Math.max(bottom,py);
+  }
+  g.putImageData(img,0,0);
+  skillArt.set(id,{cv,l,t,w:r-l+1,h:bottom-t+1});
  }
- const cv=skillArt.get(id);pixelImage(cv,0,0,cv.width,cv.height,x,y,w,h);
+ const a=skillArt.get(id);if(a.w<=0||a.h<=0)return;
+ const scale=Math.min(w/a.w,h/a.h),dw=a.w*scale,dh=a.h*scale;
+ pixelImage(a.cv,a.l,a.t,a.w,a.h,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
 }
 function lowerLamps(){
  // Replace the original cropped corners with the complete top-corner lamp sprites.
@@ -160,7 +168,7 @@ function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");if(skin.complet
  label("已回栏 "+done+"/"+total,139,57,8.5,GREEN);
  for(let i=0;i<3;i++)lifeIcon(185+i*21,57,i<s.lives);
  const y=layout.consoleY;crtPig(51,y+41,now);
- const ks=["rotate","teleport","shuffle"],names=["转向","传送","重排"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+33,24,24);ctx.restore();label(names[i]+" ×"+s.skills[k],cx,y+64,7,GREEN);if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
+ const ks=["rotate","teleport","shuffle"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+37,24,24);ctx.restore();label(String(s.skills[k]),cx+14,y+63,7,GREEN,"right");if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
 }
 function eased(t){return 1-Math.pow(1-t,3)}
 function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Math.max(0,(now-fx.start)/fx.duration)):0;
