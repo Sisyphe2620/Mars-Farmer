@@ -1,8 +1,8 @@
-/* V0.13.0 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.13.1 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.13.0";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.13.1";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -646,7 +646,41 @@ function drawLoss(f,t){
   drawEjecta(a,e,v);
  }
 }
+// Cosmetic-only scheduler. Independent PRNG; never consume gameplay randomness.
+function createIdleMotion(seed){
+ let r=seed>>>0,board=null,next=Infinity,active=new Map(),previous=new Set();
+ const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};
+ function reset(){board=null;next=Infinity;active.clear();previous.clear()}
+ function update(state,now,enabled){
+  if(!enabled){reset();return active}
+  if(board!==state){reset();board=state;next=now+750+rand()*700}
+  for(const [id,a] of active)if(now>=a.start+a.duration)active.delete(id);
+  if(now>=next&&state.pigs.length){
+   // Small batches, individually staggered; no movement of logical coordinates.
+   const cap=Math.max(1,Math.min(6,Math.ceil(state.pigs.length*.05)));
+   const count=Math.min(state.pigs.length,1+Math.floor(rand()*cap));
+   let pool=state.pigs.filter(p=>!previous.has(p.id));if(pool.length<count)pool=state.pigs.slice();
+   const chosen=new Set();let end=now;
+   for(let j=0;j<count;j++){
+    const pig=pool.splice(Math.floor(rand()*pool.length),1)[0];
+    const start=now+j*100+Math.floor(rand()*95),duration=850+Math.floor(rand()*170);
+    active.set(pig.id,{start,duration,kind:rand()<.65?"step":"wiggle"});chosen.add(pig.id);end=Math.max(end,start+duration);
+   }
+   previous=chosen;next=end+450+rand()*1200;
+  }
+  return active;
+ }
+ return {update,reset};
+}
+function idlePose(action,now){
+ const elapsed=now-action.start;if(elapsed<0||elapsed>=action.duration)return null;
+ const t=elapsed/action.duration,envelope=Math.sin(Math.PI*t),pulse=Math.abs(Math.sin(t*Math.PI*3))*envelope;
+ // Only shrink slightly within the original cell, with a fixed ground shadow.
+ return {frame:action.kind==="step"?Math.floor(elapsed/170)%4:-1,sx:1-.035*pulse,sy:1-.09*pulse};
+}
+const idleMotion=createIdleMotion((Date.now()^0x5e71a9b3)>>>0);
 function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=fx?progress(fx,now):0;
+ const idle=idleMotion.update(s,now,dialog.open&&s.phase==="play"&&!busy&&!fx&&!rescue&&!motions.size);
  const exits=[];let gateOpen=fx?.kind==="won"?winGate(t):0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  // Clear the fixed viewport, then draw every layer and clip in the same displaced coordinate system.
@@ -673,7 +707,8 @@ function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=
   pigSprite(panic.p,panic.frame,a.x+panic.jitter,a.y-panic.hop,size,panic.sx+.06*flinch,panic.sy-.10*flinch);
   continue;
  }
- pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
+ const pose=idle.has(p.id)?idlePose(idle.get(p.id),now):null;
+ if(pose)pig(p,a.x,a.y,1,pose.frame,pose.sx,pose.sy);else pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
  else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+layout.cell*model.footprint(p).w/2),by=a.y+dy*(dist+layout.cell*model.footprint(p).h/2);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
@@ -729,9 +764,9 @@ function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle
 function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice=C.levels[level].test?"深度阻挡测试：不规则布局，寻找安全出口。":"点击火星猪，沿头部朝向安全回栏。";resize()}
 function density(){if(busy)return;if(!C.levels[s.level].test){normalSnapshot={s,mode,result,notice,herd};herd=C.startHerd;start(C.normalLevels)}else if(s.level+1<C.levels.length){herd=C.startHerd;start(s.level+1)}else if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null;resize()}}
 function open(){if(dialog.open)return;if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");resize()}
-function close(){if(busy)return;if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null}if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
+function close(){if(busy)return;idleMotion.reset();if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null}if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
 $("mp-back").onclick=close;$("mp-retry").onclick=()=>start(s.level);$("mp-next").onclick=()=>{if(s.phase==="won"&&s.level+1<C.normalLevels)start(s.level+1)};$("mp-density").onclick=density;
-dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault()});window.addEventListener("resize",resize);
+dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();else idleMotion.reset()});window.addEventListener("resize",resize);
 // One bounded idle timer; animation loop already drives the CRT while busy.
 if(typeof window.setInterval==="function")window.setInterval(()=>{if(dialog.open&&!busy&&layout)paint()},170);
 skin.onload=()=>{if(dialog.open)paint()};skin.onerror=()=>{notice="控制台素材未加载，请刷新。";info()};

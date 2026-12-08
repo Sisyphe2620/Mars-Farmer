@@ -14,7 +14,7 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
  const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert.equal(u.skills.rotate,0)}
 }
-function run(model,ui,initialHerd=null,roll=null,dense=false){
+function run(model,ui,initialHerd=null,roll=null,dense=false,idleCheck=false){
 const raw=model;model={...raw,settle:(s,h)=>raw.settle(s,h,()=>roll===null?(s.phase==="won"?.2:.9):roll)};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
@@ -33,6 +33,31 @@ const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const 
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
+if(idleCheck){
+ const summary=[];
+ for(const count of [30,112]){
+  if(count===112)for(let k=0;k<4;k++)get("mp-density").onclick();
+  const snapshot=()=>JSON.stringify(hit().map(b=>[b.attrs["aria-label"],b.style.cssText,b.disabled]));
+  const before=snapshot(),saved=store["mars-pig-v011"];let peak=0,animated=0,quiet=0;const changed=new Set();
+  for(let k=0;k<120;k++){
+   const at=draws.length;clock+=170;events.idle();
+   const sprites=draws.slice(at).filter(a=>a[0].marsLongPig);
+   assert(sprites.length===count,"idle preserves pig count");
+   let moving=0;
+   for(let j=0;j<sprites.length;j++)if(sprites[j][1]>0){moving++;changed.add(j)}
+   peak=Math.max(peak,moving);if(moving)animated++;else quiet++;
+   assert(moving<=Math.min(6,Math.ceil(count*.05)),"bounded idle sprites");
+   assert(snapshot()===before&&!queue.length&&store["mars-pig-v011"]===saved,"idle leaves inputs, logic, storage and animation queue unchanged");
+  }
+  assert(animated>0&&quiet>0&&changed.size>1,"varied intermittent idle");
+  summary.push({count,peak,animated,quiet,distinct:changed.size});
+ }
+ const b=raw.create(5),ready=b.pigs.find(p=>!raw.path(p,b.pigs,b.cols,b.rows).hit);
+ click("火星猪 "+(ready.id+1)+" 朝");assert(queue.length===1,"idle never delays click");
+ const at=draws.length;clock+=170;events.idle();assert(draws.length===at,"busy timer does not repaint");flush();
+ get("mp-back").onclick();const closed=draws.length;clock+=170;events.idle();assert(draws.length===closed,"closed timer does not repaint");
+ return summary;
+}
 if(dense){
  const saved=store["mars-pig-v011"], counts=[40,50,60,112];
  for(let l=2;l<model.config.levels.length;l++){
@@ -64,7 +89,7 @@ if(dense){
  return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.13.0")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.13.1")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -270,4 +295,4 @@ for(let l=2;l<model.config.levels.length;l++){
  assert(avg.multi>=model.config.levels[l].count*.18);
  difficultySamples.push({count:model.config.levels[l].count,...avg});
 }
-console.log({difficultySamples,density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
+console.log({idle:run(model,ui,null,null,false,true),difficultySamples,density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
