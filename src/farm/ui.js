@@ -1,4 +1,4 @@
-/* V0.14.1 farm UI and road task adapter. */
+/* V0.14.2 farm UI and road task adapter. */
 window.createMarsFarmUI=function farmUI(A,C,M){
  const {cv,c,plots,player,draw,pixelRect,movingShadow,W,H,roadNav,seedIcon}=A,$=id=>document.getElementById(id);
  const panel=$("farm-panel"),hint=$("farm-hint"),notice=$("farm-notice"),seed=$("farm-seed"),open=$("farm-open"),batchBtn=$("farm-batch"),confirm=$("farm-confirm"),cancel=$("farm-cancel"),toggle=$("farm-guide"),stats=$("farm-stock");
@@ -26,7 +26,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
-  typeHint(s.guide?g.msg:"自由经营 · 点击农田可进行当前适用作业");
+  typeHint(s.guide?g.msg:"引导已关闭。我会继续监测农场，有需要时可以随时查看引导。");
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
   readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;
@@ -41,7 +41,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   notice.textContent=(busy?(active?labels[active.op]+(active.phase==="deliver"?" → 仓库":""):"准备作业")+" · 待处理 "+queue.length:batch?"已选 "+selected.length+" 格"+(js.length?" · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / "):""):"")+((busy||batch)&&message?" · ":"")+message+(storageOK?"":" · 本地存档不可用");
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);
  }
- open.onclick=()=>{if(s.opened)return;s.opened=true;save();setMessage("种子箱：基因改造品种，可在经处理及环境调节的火星农业环境中生长。")};
+ open.onclick=()=>{if(s.opened)return;s.opened=true;save();setMessage("种子箱已开启。")};
  toggle.onclick=()=>{s.guide=!s.guide;review=s.guide;save();refresh(true)};
  seed.onchange=()=>refresh(true);
  batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
