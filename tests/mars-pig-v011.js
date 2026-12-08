@@ -34,7 +34,7 @@ function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");c
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.4")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.5")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -141,7 +141,7 @@ clock+=1;startDraw=draws.length;queue.shift()(clock);
 assert(!queue.length&&!get("mp-retry").disabled&&boardPigDraws().length===30,"shuffle finishes at 1100ms with all pigs");
 assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-label"].includes("0次"),"shuffle consumed once");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
-click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
+click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1693;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2893ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
 get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:78,drawCalls:draws.length};}
 // One transverse domino blocks two separate lanes, and the whole body must clear.
 const cross={cols:5,rows:6,pigs:[{id:0,x:1,y:1,dir:1},{id:1,x:1,y:3,dir:3},{id:2,x:2,y:3,dir:3}]};
@@ -154,6 +154,13 @@ const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("const 
 const swap=new Function(paletteSource+"return recolorPigPixel")();
 const assetSource=ui.slice(ui.indexOf("const longPigRLE="),ui.indexOf("function longPigAtlas("));
 const pixels=new Function(assetSource+"return longPigIndices")();
+const rescueTiming=new Function(ui.slice(ui.indexOf("const RESCUE_BASE_MS="),ui.indexOf("\n}",ui.indexOf("function rescueTime("))+2)+"return {rescueTime,RESCUE_MS,RESCUE_ENTER_MS,RESCUE_GRAB_MS,RESCUE_LEAVE_MS}")();
+const {rescueTime,RESCUE_MS,RESCUE_ENTER_MS,RESCUE_GRAB_MS,RESCUE_LEAVE_MS}=rescueTiming;
+const near=(a,b)=>assert(Math.abs(a-b)<1e-8);
+near(RESCUE_ENTER_MS*.7,480);near(RESCUE_GRAB_MS,1248);near(RESCUE_LEAVE_MS*.7,672);
+near(rescueTime(0),0);near(rescueTime(RESCUE_ENTER_MS/2),.10);near(rescueTime(RESCUE_ENTER_MS),.20);
+for(const phase of [.27,.44,.55,.72])near(rescueTime(RESCUE_ENTER_MS+(phase-.20)*2400),phase);
+near(rescueTime(RESCUE_ENTER_MS+RESCUE_GRAB_MS+RESCUE_LEAVE_MS/2),.86);near(rescueTime(RESCUE_MS),1);
 const runEncoded=ui.match(/const runPigRLE="([^"]+)"/)[1];
 const decodeRun=new Function(ui.slice(ui.indexOf("function decodeLongPigIndices"),ui.indexOf("const longPigIndices="))+"return decodeLongPigIndices")();
 const running=decodeRun(runEncoded,8192);

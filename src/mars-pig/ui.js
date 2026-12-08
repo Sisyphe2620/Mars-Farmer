@@ -1,8 +1,8 @@
-/* V0.12.4 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.5 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.4";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.5";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -27,7 +27,19 @@ const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getCo
 const motions=new Map(), hitButtons=new Map();
 let shakeX=0,shakeY=0; // physical backing-store pixels, never CSS dialog transforms
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
-const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600, LOSS_MS=3200;
+// Retain the original choreography clock; only flight legs run at 70% speed.
+const RESCUE_BASE_MS=2400, RESCUE_FLIGHT_SPEED=.7;
+const RESCUE_ENTER_MS=RESCUE_BASE_MS*.20/RESCUE_FLIGHT_SPEED;
+const RESCUE_GRAB_MS=RESCUE_BASE_MS*(.72-.20);
+const RESCUE_LEAVE_MS=RESCUE_BASE_MS*.28/RESCUE_FLIGHT_SPEED;
+const RESCUE_MS=RESCUE_ENTER_MS+RESCUE_GRAB_MS+RESCUE_LEAVE_MS;
+const TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600, LOSS_MS=3200;
+function rescueTime(elapsed){
+ const e=Math.max(0,Math.min(RESCUE_MS,elapsed));
+ if(e<RESCUE_ENTER_MS)return e*RESCUE_FLIGHT_SPEED/RESCUE_BASE_MS;
+ if(e<RESCUE_ENTER_MS+RESCUE_GRAB_MS)return .20+(e-RESCUE_ENTER_MS)/RESCUE_BASE_MS;
+ return Math.min(1,.72+(e-RESCUE_ENTER_MS-RESCUE_GRAB_MS)*RESCUE_FLIGHT_SPEED/RESCUE_BASE_MS);
+}
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -340,7 +352,7 @@ function rescueDrone(x,y,now){
  rect(x-3,y+7,6,3,"#8caab1");rect(x-3,y+10,6,2,"#49383d");
 }
 function rescuePose(f,now){
- const t=progress(f,now),a=pos(f.p),size=pigSize(),hoverY=a.y-size*model.footprint(f.p).h*.5-33;
+ const t=rescueTime(now-f.start),a=pos(f.p),size=pigSize(),hoverY=a.y-size*model.footprint(f.p).h*.5-33;
  const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t;
  const enter=smooth(t/.20),extend=smooth((t-.27)/.17),close=smooth((t-.44)/.11),lift=smooth((t-.55)/.17),leave=smooth((t-.72)/.28);
  const x=mix(mix(252,a.x,enter),Math.min(222,a.x+35),leave),y=mix(mix(66,hoverY,enter)-lift*19,28-size,leave);
