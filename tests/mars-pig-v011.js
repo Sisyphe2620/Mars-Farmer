@@ -49,8 +49,23 @@ assert(draws.slice(startDraw).some(a=>a[1]===expected*32&&a[2]===32),"new facing
 assert(hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("0次"),"turn consumed once");
 get("mp-retry").onclick();const unsafe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="unsafe");
 if(unsafe){click("转向");click("火星猪 "+(unsafe.id+1)+" 朝");assert(!queue.length&&!get("mp-retry").disabled&&hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("1次"),"unsafe rotation rejected without animation or consumption");click("转向")}
-click("重排");assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).disabled,"shuffle");
+const oldBoard=model.create(1),newBoard=model.create(1);assert(model.shuffle(newBoard)&&model.solve(newBoard),"expected shuffled board");
+const oldTargets=new Map(hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪")).map(b=>[b.attrs["aria-label"].split(" 朝")[0],b.style.cssText]));
+const boardPigDraws=()=>draws.slice(startDraw).filter(a=>a[0]===atlas);
+startDraw=draws.length;click("重排");
+assert(hit().length===33&&hit().every(b=>b.disabled)&&get("mp-retry").disabled,"shuffle locks all input and retains herd");
+assert(boardPigDraws().length===30,"all 30 original pigs drawn exactly once");
+const oldRects=boardPigDraws().map(a=>a.slice(5).join(",")).sort().join(";");
+for(const q of newBoard.pigs){const b=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(q.id+1)+" 朝"));assert(b.attrs["aria-label"]==="火星猪 "+(q.id+1)+" 朝"+dirs[q.dir],"shuffle final facing")}
+assert(hit().some(b=>oldTargets.has(b.attrs["aria-label"].split(" 朝")[0])&&oldTargets.get(b.attrs["aria-label"].split(" 朝")[0])!==b.style.cssText),"targets moved to new cells");
+clock+=550;startDraw=draws.length;queue.shift()(clock);
+assert(boardPigDraws().length===30&&boardPigDraws().map(a=>a.slice(5).join(",")).sort().join(";")!==oldRects,"all pigs visible and moving halfway");
+assert(hit().every(b=>b.disabled)&&queue.length===1,"shuffle active halfway");
+clock+=549;queue.shift()(clock);assert(get("mp-retry").disabled&&queue.length===1,"shuffle active at 1099ms");
+clock+=1;startDraw=draws.length;queue.shift()(clock);
+assert(!queue.length&&!get("mp-retry").disabled&&boardPigDraws().length===30,"shuffle finishes at 1100ms with all pigs");
+assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-label"].includes("0次"),"shuffle consumed once");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:34,drawCalls:draws.length};}
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:44,drawCalls:draws.length};}
 console.log({cleared,moves,collisions,shuffles,...run(model,fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8"))});
