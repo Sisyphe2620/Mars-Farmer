@@ -1,8 +1,8 @@
-/* Mars Pig puzzle V0.13.0. Rectangular two-cell footprints. */
+/* Mars Pig puzzle V0.13.2. Rectangular two-cell footprints. */
 (function(root){
 "use strict";
 const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,normalLevels:2,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721},{cols:10,rows:9,count:40,seed:6191,test:true},{cols:10,rows:11,count:50,seed:8411,test:true},{cols:12,rows:11,count:60,seed:11213,test:true},{cols:12,rows:20,count:112,seed:11219,test:true,compact:true}]});
-const vectors=[[0,1],[-1,0],[1,0],[0,-1]], clockwise=[1,3,0,2];
+const vectors=[[0,1],[-1,0],[1,0],[0,-1]];
 function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function footprint(p){return p.dir===1||p.dir===2?{w:2,h:1}:{w:1,h:2}}
 function cells(p){const {w,h}=footprint(p),out=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)out.push([p.x+x,p.y+y]);return out}
@@ -150,26 +150,19 @@ function create(level=0,seedOffset=0){
   const shuffled=shuffleArray(pigs.slice(),rng(def.seed+seedOffset+199)),n=Math.round(def.count*.1);
   for(let i=0;i<n*2;i++)shuffled[i].variant=i<n?"jelly":"chocolate";
  }
- return {level,cols:def.cols,rows:def.rows,pigs,lives:config.lives,phase:"play",skills:{rotate:1,teleport:1,shuffle:1},turn:0};
+ return {level,cols:def.cols,rows:def.rows,pigs,lives:config.lives,phase:"play",skills:{hint:1,teleport:1,shuffle:1},turn:0};
 }
 function solve(s){const pigs=s.pigs.slice(),order=[];while(pigs.length){const map=occupancy(pigs),i=pigs.findIndex(p=>!path(p,pigs,s.cols,s.rows,map).hit);if(i<0)return null;order.push(pigs[i].id);pigs.splice(i,1)}return order}
 function finish(s){if(!s.pigs.length)s.phase="won";else if(s.lives<=0)s.phase="lost";return s}
-function rotation(s,p){
- const dir=clockwise[p.dir],{w,h}=footprint({...p,dir}),old=cells(p),options=[];
- // Pivot around either of the two old cells, preferring the head cell.
- if(p.dir===0||p.dir===2)old.reverse();
- for(const [x,y] of old){
-  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
-   const q={...p,x:x-xx,y:y-yy,dir};
-   if(options.some(a=>a.x===q.x&&a.y===q.y))continue;options.push(q);
-  }
- }
- for(const q of options)if(fits(q,s.pigs,s.cols,s.rows)&&solve({...s,pigs:s.pigs.map(a=>a.id===p.id?q:a)}))return q;
- return null;
+// Find a currently clear route without changing the board or its turn counter.
+function hint(s){
+ if(s.phase!=="play"||!s.skills.hint)return null;
+ const map=occupancy(s.pigs),p=s.pigs.find(p=>!path(p,s.pigs,s.cols,s.rows,map).hit);
+ if(!p)return null;
+ s.skills.hint--;return p.id;
 }
 function act(s,id,mode="move"){
  if(s.phase!=="play")return null;const p=s.pigs.find(p=>p.id===id);if(!p)return null;
- if(mode==="rotate"){if(!s.skills.rotate)return null;const q=rotation(s,p);if(!q)return {kind:"unsafe"};Object.assign(p,q);s.skills.rotate--;s.turn++;return {kind:"rotate"}}
  if(mode==="teleport"){if(!s.skills.teleport)return null;s.skills.teleport--;s.pigs=s.pigs.filter(q=>q.id!==id);s.turn++;finish(s);return {kind:"teleport"}}
  if(mode!=="move")return null;const route=path(p,s.pigs,s.cols,s.rows);s.turn++;
  if(route.hit){s.lives=Math.max(0,s.lives-1);finish(s);return {kind:"collision",hit:route.hit.id,steps:route.steps}}
@@ -194,5 +187,5 @@ function settle(s,herd,random=Math.random){
  }
  return {herd,delta:0,lossCount:0,base:0,bonus:0};
 }
-const api={difficulty,config,vectors,footprint,cells,fits,create,path,solve,act,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
+const api={difficulty,config,vectors,footprint,cells,fits,create,path,solve,act,hint,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
 })(globalThis);

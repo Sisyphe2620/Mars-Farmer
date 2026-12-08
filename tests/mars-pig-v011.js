@@ -12,13 +12,13 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
  if(p){for(let i=0;i<3;i++){assert.equal(model.act(t,p.id).kind,"collision");collisions++}assert.equal(t.phase,"lost");assert.equal(model.settle(t,1,()=>.9).herd,0);assert.equal(model.act(t,p.id),null)}
  const u=model.create(l,seed);assert(model.shuffle(u));assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert(!model.shuffle(u));shuffles++;
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
- const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert.equal(u.skills.rotate,0)}
+ const before=JSON.stringify(u.pigs),turn=u.turn,lives=u.lives,id=model.hint(u);assert(id!==null);assert(!model.path(u.pigs.find(p=>p.id===id),u.pigs,u.cols,u.rows).hit);assert.equal(JSON.stringify(u.pigs),before);assert.equal(u.turn,turn);assert.equal(u.lives,lives);assert.equal(u.skills.hint,0);assert.equal(model.hint(u),null);assert(model.solve(u));
 }
 function run(model,ui,initialHerd=null,roll=null,dense=false,idleCheck=false){
 const raw=model;model={...raw,settle:(s,h)=>raw.settle(s,h,()=>roll===null?(s.phase==="won"?.2:.9):roll)};
 const assert=(v,m)=>{if(!v)throw Error(m)};
-const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
-const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="setTransform"){t.matrix=a;if(a[0]!==1&&a[3]!==1)clipOffsets.push(a.slice(4));}else if(k==="drawImage"){if(a.length===9&&a[1]===0&&a[2]===0&&a[3]===256&&a[4]===36)frameOffsets.push(t.matrix.slice(4));if(a[0]===atlas||a[0].marsLongPig)pigOffsets.push(t.matrix.slice(4));assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0]);labelPositions.push(a)}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
+const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],hintRects=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
+const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="setTransform"){t.matrix=a;if(a[0]!==1&&a[3]!==1)clipOffsets.push(a.slice(4));}else if(k==="drawImage"){if(a.length===9&&a[1]===0&&a[2]===0&&a[3]===256&&a[4]===36)frameOffsets.push(t.matrix.slice(4));if(a[0]===atlas||a[0].marsLongPig)pigOffsets.push(t.matrix.slice(4));assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0]);labelPositions.push(a)}else if(k==="fillRect"&&t.fillStyle==="#e3ff8b"){hintRects.push(a)}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
 function el(tag="div"){return {tag,id:"",children:[],style:{},attrs:{},hidden:false,disabled:false,open:false,setAttribute(k,v){this.attrs[k]=v;if(k==="open")this.open=true},removeAttribute(k){delete this.attrs[k];if(k==="open")this.open=false},append(...items){this.children.push(...items);for(const e of items){e.parent=this;if(e.id)ids[e.id]=e}},remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this)},replaceChildren(){this.children=[]},addEventListener(k,f){this["on"+k]=f},showModal(){this.open=true},close(){this.open=false},getContext(){return ctx},set innerHTML(t){for(const m of t.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const a=el(m[1]);a.id=m[2];ids[a.id]=a}},get innerHTML(){return ""}}}
 const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};ids["mp-open"]=el("button");
 const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f},setInterval(f){events.idle=f}};
@@ -46,10 +46,10 @@ if(idleCheck){
    let moving=0;
    for(let j=0;j<sprites.length;j++)if(sprites[j][1]>0){moving++;changed.add(j)}
    peak=Math.max(peak,moving);if(moving)animated++;else quiet++;
-   assert(moving<=Math.min(6,Math.ceil(count*.05)),"bounded idle sprites");
+   assert(moving<=Math.min(10,Math.ceil(count*.10)),"bounded idle sprites");
    assert(snapshot()===before&&!queue.length&&store["mars-pig-v011"]===saved,"idle leaves inputs, logic, storage and animation queue unchanged");
   }
-  assert(animated>0&&quiet>0&&changed.size>1,"varied intermittent idle");
+  assert(animated>=35&&quiet>0&&changed.size>1&&peak>=2,"more frequent varied intermittent idle");
   summary.push({count,peak,animated,quiet,distinct:changed.size});
  }
  const b=raw.create(5),ready=b.pigs.find(p=>!raw.path(p,b.pigs,b.cols,b.rows).hit);
@@ -89,7 +89,7 @@ if(dense){
  return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.13.1")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.13.2")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -165,21 +165,26 @@ const lossLabel=labelPositions.filter(a=>a[0]==="陨石风暴！ -3 头").at(-1)
 clock+=15000;impactStart=impactRects.length;events.idle();assert(JSON.stringify(impactRects.slice(impactStart).filter(r=>r[0]==="#542b29"))===JSON.stringify(finalCraters),"craters survive idle redraw long after effects");
 get("mp-back").onclick();impactStart=impactRects.length;ids["mp-open"].onclick();assert(JSON.stringify(impactRects.slice(impactStart).filter(r=>r[0]==="#542b29"))===JSON.stringify(finalCraters),"craters persist on same-round reopening");
 impactStart=impactRects.length;get("mp-retry").onclick();assert(impactRects.length===impactStart&&!shaking(),"retry clears craters and shake");
-const trial=model.create(1),safe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="rotate");
-assert(safe,"safe rotation target");
-const expected=[1,3,0,2][safe.dir],name="火星猪 "+(safe.id+1)+" 朝",dirs=["下","左","右","上"];
-click("转向");click("转向");assert(hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("1次"),"cancel turn free");
-click("转向");let startDraw=draws.length;click(name);assert(hit().length===33&&hit().every(b=>b.disabled)&&get("mp-retry").disabled,"turn locks while all pigs retained");
-assert(draws.slice(startDraw).some(a=>a[0].marsLongPig&&a[1]===0&&a[2]===safe.dir*32),"old facing at animation start");
-assert(hit().find(b=>b.attrs["aria-label"].startsWith(name)).attrs["aria-label"]===name+dirs[expected],"model direction changed");
-clock+=240;queue.shift()(clock);assert(queue.length===1&&hit().every(b=>b.disabled),"turn active halfway");
-clock+=239;queue.shift()(clock);assert(queue.length===1&&get("mp-retry").disabled,"turn active at 479ms");
-clock+=1;startDraw=draws.length;queue.shift()(clock);assert(!queue.length&&!get("mp-retry").disabled,"turn releases at 480ms");
-assert(draws.slice(startDraw).some(a=>a[0].marsLongPig&&a[1]===0&&a[2]===expected*32),"new facing drawn");
-assert(hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("0次"),"turn consumed once");
-get("mp-retry").onclick();const unsafe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="unsafe");
-if(unsafe){click("转向");click("火星猪 "+(unsafe.id+1)+" 朝");assert(!queue.length&&!get("mp-retry").disabled&&hit().find(b=>b.attrs["aria-label"].startsWith("转向")).attrs["aria-label"].includes("1次"),"unsafe rotation rejected without animation or consumption");click("转向")}
-const oldBoard=model.create(1),newBoard=model.create(1);assert(model.shuffle(newBoard)&&model.solve(newBoard),"expected shuffled board");
+const dirs=["下","左","右","上"];
+ {
+ const trial=model.create(1),safe=trial.pigs.find(p=>!model.path(p,trial.pigs,trial.cols,trial.rows).hit);
+ const snapshot=()=>JSON.stringify(hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪 ")).map(b=>[b.attrs["aria-label"],b.style.cssText,b.disabled]));
+ const beforeHint=snapshot(),savedHint=store["mars-pig-v011"],target=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(safe.id+1)+" 朝"));
+ const ha=hintRects.length;click("提示");
+ assert(hit().length===33&&snapshot()===beforeHint&&!queue.length&&!get("mp-retry").disabled,"hint is cosmetic and never locks input");
+ assert(hit().find(b=>b.attrs["aria-label"].startsWith("提示")).attrs["aria-label"].includes("0次"),"hint consumed once");
+ clock+=170;events.idle();
+ assert(hintRects.length>ha,"bright hint outline painted");
+ const coords=[...target.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]),canvasHint=get("mp-canvas"),x=coords[0]*canvasHint.width/100,y=coords[1]*canvasHint.height/100,w=coords[2]*canvasHint.width/100,h=coords[3]*canvasHint.height/100;
+ assert(hintRects.slice(ha).every(a=>a[0]>=x-2&&a[1]>=y-2&&a[0]+a[2]<=x+w+2&&a[1]+a[3]<=y+h+2),"hint outline stays inside safe target");
+ assert(store["mars-pig-v011"]===savedHint,"hint does not write herd storage");
+ clock+=1100;const hb=hintRects.length;events.idle();assert(hintRects.length===hb,"hint expires");
+ get("mp-retry").onclick();click("提示");
+ click("火星猪 "+(safe.id+1)+" 朝");flush();assert(hit().length===32,"hinted pig exits safely");
+ get("mp-retry").onclick();assert(hit().find(b=>b.attrs["aria-label"].startsWith("提示")).attrs["aria-label"].includes("1次"),"retry restores hint");
+ }
+ let startDraw=draws.length;
+ const oldBoard=model.create(1),newBoard=model.create(1);assert(model.shuffle(newBoard)&&model.solve(newBoard),"expected shuffled board");
 const oldTargets=new Map(hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪")).map(b=>[b.attrs["aria-label"].split(" 朝")[0],b.style.cssText]));
 const boardPigDraws=()=>draws.slice(startDraw).filter(a=>a[0].marsLongPig);
 startDraw=draws.length;click("重排");
@@ -202,8 +207,12 @@ get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].o
 const cross={cols:5,rows:6,pigs:[{id:0,x:1,y:1,dir:1},{id:1,x:1,y:3,dir:3},{id:2,x:2,y:3,dir:3}]};
 for(const p of cross.pigs.slice(1)){const r=model.path(p,cross.pigs,cross.cols,cross.rows);assert.equal(r.hit.id,0);assert.equal(r.steps,2);assert.equal(model.path(p,cross.pigs.slice(1),5,6).hit,null)}
 assert.equal(model.path({id:1,x:1,y:3,dir:3},[],5,6).steps,5);
-const rotated={level:0,cols:4,rows:4,pigs:[{id:0,x:0,y:0,dir:2}],lives:3,phase:"play",skills:{rotate:1},turn:0};
-assert.equal(model.act(rotated,0,"rotate").kind,"rotate");assert.equal(model.footprint(rotated.pigs[0]).h,2);assert(model.fits(rotated.pigs[0],rotated.pigs,4,4));
+const hintDead={cols:2,rows:2,pigs:[],phase:"lost",skills:{hint:1}};
+assert.equal(model.hint(hintDead),null);assert.equal(hintDead.skills.hint,1);
+const hintEmpty={cols:2,rows:2,pigs:[],phase:"play",skills:{hint:1}};
+assert.equal(model.hint(hintEmpty),null);assert.equal(hintEmpty.skills.hint,1);
+const hintBlocked={cols:4,rows:1,pigs:[{id:0,x:0,y:0,dir:2},{id:1,x:2,y:0,dir:1}],phase:"play",skills:{hint:1}};
+assert.equal(model.hint(hintBlocked),null);assert.equal(hintBlocked.skills.hint,1);
 const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
 const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("const longPigRLE="));
 const swap=new Function(paletteSource+"return recolorPigPixel")();
