@@ -1,8 +1,8 @@
-/* V0.12.7 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.8 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.7";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.8";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -42,7 +42,7 @@ function rescueTime(elapsed){
  return Math.min(1,.72+(e-RESCUE_ENTER_MS-RESCUE_GRAB_MS)*RESCUE_FLIGHT_SPEED/RESCUE_BASE_MS);
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
-function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(C.levels[s.level].test?182:s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(C.levels[s.level].test?1:12,Math.min(30,Math.floor((C.levels[s.level].test?180:174)/s.cols),Math.floor((mid-24)/(s.rows+(C.levels[s.level].test?0:1)))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
+function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const compact=C.levels[s.level].compact;const mid=Math.max(compact?252:C.levels[s.level].test?182:s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(C.levels[s.level].test?1:12,Math.min(30,Math.floor((C.levels[s.level].test?180:174)/s.cols),Math.floor((mid-(compact?20:24))/(s.rows+(C.levels[s.level].test?0:1)))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
 function resize(){if(!dialog.open)return;if(busy){pendingResize=true;return}pendingResize=false;layout=geom();
  const cssW=canvas.clientWidth||Math.min(window.innerWidth||390,440),cssH=cssW*layout.H/W;
@@ -259,7 +259,7 @@ function ground(){
 }
 function lamp(x,y){rect(x-4,y-4,8,13,"#563b37");rect(x-3,y-3,6,11,"#a47b5d");rect(x-3,y-4,6,6,"#7d4e30");rect(x-2,y-3,4,4,"#ffc65b");rect(x-2,y-3,2,1,"#fff0a6");rect(x-2,y+4,4,2,"#d2ad87")}
 function gate(open){const x=110,y=85,w=36;rect(x,y,w,15,"#a83e28");rect(x,y+13,w,2,"#873b29");const gap=Math.round(30*open),each=Math.ceil((30-gap)/2);for(const left of [true,false]){const xx=left?113:143-each;if(each>0){rect(xx,y+3,each,9,"#604443");rect(xx,y+4,each,2,"#d1ac87");rect(xx,y+8,each,2,"#aa805e");for(let i=xx;i<xx+each;i+=5)rect(i,y+4,1,7,"#765543")}}lamp(110,y+5);lamp(146,y+5)}
-function exitRoute(p){const a=pos(p),left=34,right=222,top=112,bottom=layout.bottomY-12,side=a.x<128?left:right,pts=[a];const add=(x,y)=>{const q=pts[pts.length-1];if(q.x!==x||q.y!==y)pts.push({x,y})};
+function exitRoute(p){const a=pos(p),compact=C.levels[s.level].compact,half=Math.ceil(layout.cell/2),left=compact?26+Math.max(half,Math.floor((layout.x0-26)/2)):34,right=compact?256-left:222,top=compact?100+Math.max(half,Math.floor((layout.y0-100)/2)):112,bottom=compact?layout.bottomY-(top-100):layout.bottomY-12,side=a.x<128?left:right,pts=[a];const add=(x,y)=>{const q=pts[pts.length-1];if(q.x!==x||q.y!==y)pts.push({x,y})};
  if(p.dir===0){add(a.x,bottom);add(side,bottom);add(side,top)}
  if(p.dir===1){add(left,a.y);add(left,top)}
  if(p.dir===2){add(right,a.y);add(right,top)}

@@ -34,8 +34,8 @@ function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");c
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(dense){
- const saved=store["mars-pig-v011"], counts=[40,50,60];
- for(let l=2;l<5;l++){
+ const saved=store["mars-pig-v011"], counts=[40,50,60,112];
+ for(let l=2;l<model.config.levels.length;l++){
   const drawAt=draws.length;get("mp-density").onclick();
   const b=raw.create(l),n=counts[l-2];assert(hit().length===n+3,"dense touch count");assert(get("mp-note").textContent.includes("密度 "+n+"头"),"dense status");
   const images=draws.slice(drawAt).filter(a=>a[0].marsLongPig);
@@ -45,7 +45,8 @@ if(dense){
    const targets=hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪 ")).map(b=>[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]));
    assert(targets.length===n,"dense target count");
    const cssWidth=Math.min(w,440),cssHeight=parseFloat(get("mp-canvas").style.height);
-   for(const [x,y,tw,th] of targets)assert(Math.min(tw*cssWidth,th*cssHeight)/100>=18.6,"readable minimum target dimension");
+   for(const [x,y,tw,th] of targets){const short=Math.min(tw*cssWidth,th*cssHeight)/100;assert(short>=(n===112?(w===320?14.8:21.2):18.6),"readable minimum target dimension: "+n+"/"+w+"/"+short);}
+   if(n===112){const xs=targets.map(a=>a[0]),ys=targets.map(a=>a[1]),right=targets.map(a=>a[0]+a[2]),bottom=targets.map(a=>a[1]+a[3]);const bw=(Math.max(...right)-Math.min(...xs))*256/100,bh=(Math.max(...bottom)-Math.min(...ys))*cssHeight/cssWidth*256/100,mid=cssHeight/cssWidth*256-218;assert(bw/204>=.70&&bh/mid>=.86,"compact board utilizes arena");assert(Math.min(...xs)*256/100>=26&&Math.max(...right)*256/100<=230.01,"compact board inside rails");}
    for(let a=0;a<targets.length;a++){const [x,y,w,h]=targets[a];assert(x>=0&&y>=0&&x+w<=100.1&&y+h<=100.1,"dense target bounds");for(let j=a+1;j<targets.length;j++){const [X,Y,W,H]=targets[j];assert(Math.min(x+w,X+W)-Math.max(x,X)<.01||Math.min(y+h,Y+H)-Math.max(y,Y)<.01,"dense target overlap")}}
   }
   const rare=b.pigs.find(p=>p.variant&&!raw.path(p,b.pigs,b.cols,b.rows).hit)||b.pigs.find(p=>!raw.path(p,b.pigs,b.cols,b.rows).hit);
@@ -60,10 +61,10 @@ if(dense){
  }
  get("mp-density").onclick();assert(hit().length===33&&get("mp-note").textContent.includes("测试存栏"),"restore normal board");
  get("mp-density").onclick();get("mp-back").onclick();ids["mp-open"].onclick();assert(hit().length===33,"return from stress mode to normal");
- return {densityChecks:3,counts};
+ return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.7")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.8")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -245,5 +246,5 @@ for(let j=0;j<10000;j++){
 assert.equal(winCounts.join(","),"1000,2000,4000,2000,800,200");
 assert.equal(lossCounts.join(","),"5000,3500,1500");
 assert.equal(model.settle({phase:"lost",pigs:[{}]},0,()=>.99).lossCount,1);
-for(let l=2;l<5;l++)for(let seed=0;seed<16;seed++){const b=model.create(l,seed),n=model.config.levels[l].count;assert.equal(b.pigs.length,n);assert.equal(new Set(b.pigs.flatMap(p=>model.cells(p).map(c=>c.join(",")))).size,n*2);assert(b.pigs.every(p=>model.fits(p,b.pigs,b.cols,b.rows)));assert.equal(model.solve(b).length,n);const before=new Map(b.pigs.map(p=>[p.id,p.variant]));assert(model.shuffle(b)&&model.solve(b));assert(b.pigs.every(p=>before.get(p.id)===p.variant));}
+for(let l=2;l<model.config.levels.length;l++)for(let seed=0;seed<16;seed++){const b=model.create(l,seed),n=model.config.levels[l].count;assert.equal(b.pigs.length,n);assert.equal(new Set(b.pigs.flatMap(p=>model.cells(p).map(c=>c.join(",")))).size,n*2);assert(b.pigs.every(p=>model.fits(p,b.pigs,b.cols,b.rows)));assert.equal(model.solve(b).length,n);const before=new Map(b.pigs.map(p=>[p.id,p.variant]));assert(model.shuffle(b)&&model.solve(b));assert(b.pigs.every(p=>before.get(p.id)===p.variant));}
 console.log({density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
