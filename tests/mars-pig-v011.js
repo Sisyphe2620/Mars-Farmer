@@ -14,7 +14,7 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
  const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert.equal(u.skills.rotate,0)}
 }
-function run(model,ui){
+function run(model,ui,initialHerd=null){
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
 const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="setTransform"){t.matrix=a;if(a[0]!==1&&a[3]!==1)clipOffsets.push(a.slice(4));}else if(k==="drawImage"){if(a.length===9&&a[1]===0&&a[2]===0&&a[3]===256&&a[4]===36)frameOffsets.push(t.matrix.slice(4));if(a[0]===atlas)pigOffsets.push(t.matrix.slice(4));assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0]);labelPositions.push(a)}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
@@ -23,6 +23,7 @@ const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};i
 const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f},setInterval(f){events.idle=f}};
 const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:32,h:32};for(let i=0;i<4;i++)M["C03_0"+i]={x:i*32,y:32,w:32,h:32};for(let i=0;i<4;i++)M["C01_0"+i]={x:i*32,y:64,w:32,h:48};for(let i=0;i<16;i++)M["C02_"+String(i).padStart(2,"0")]={x:i*32,y:112,w:32,h:48};M.C06_00={x:0,y:0,w:32,h:32};
 const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventListener(k,f){events["base-"+k]=f}},objectAt=()=>["B05_01"];
+if(initialHerd!==null)store["mars-pig-v011"]=JSON.stringify({herd:initialHerd});
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
 const perf={now:()=>clock},requestAnimationFrame=f=>{queue.push(f);return queue.length};
 const g={MarsPigModel:model},Image=function(){this.complete=true;this.naturalWidth=256;this.naturalHeight=266};
@@ -31,6 +32,19 @@ const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const 
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
+if(initialHerd!==null){
+ assert(get("mp-note").textContent.includes("V0.11.20"),"visible runtime build");
+ const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
+ for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
+ click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
+ assert(JSON.parse(store["mars-pig-v011"]).herd===0,"stock floor preserved");
+ const shakeStart=frameOffsets.length;clock+=1380;queue.shift()(clock);assert(frameOffsets.slice(shakeStart).some(a=>a[0]!==0),"zero stock still produces first shake");
+ clock+=420;queue.shift()(clock);assert(frameOffsets.at(-1)[0]!==0,"zero stock second shake");
+ clock+=420;queue.shift()(clock);assert(frameOffsets.at(-1)[0]!==0,"zero stock third shake");
+ flush();assert(labels.includes("陨石风暴！ 本局损失3头")&&labels.includes("养殖存栏：0头（扣"+initialHerd+"头）"),"separate board losses and actual stock debit");
+ const at=draws.length,craterAt=impactRects.length;events.idle();assert(draws.slice(at).filter(a=>a[0]===atlas&&(a[2]===0||a[2]===32)).length===27,"27 survivors even at depleted stock");assert(impactRects.slice(craterAt).filter(r=>r[0]==="#542b29").length>=3,"craters remain at depleted stock");
+ return {depletedStockChecks:7};
+}
 const s=model.create(),order=model.solve(s);const second=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(order[1]+1)+" 朝"));click("火星猪 "+(order[0]+1)+" 朝");assert(!second.disabled&&hit().includes(second),"next pig retains active touch target");assert(queue.length===1,"single animation loop");click("火星猪 "+(order[1]+1)+" 朝");assert(queue.length===1&&hit().length===31,"two departures before animation completion");clock+=50;queue.shift()(clock);for(const id of order.slice(2))click("火星猪 "+(id+1)+" 朝");assert(hit().length===3&&queue.length===1&&!store["mars-pig-v011"],"30 concurrent exits; reward deferred");let winGuard=0;
 while(!store["mars-pig-v011"]){assert(queue.length&&winGuard++<400,"victory eventually starts");clock+=50;queue.shift()(clock)}
 assert(JSON.parse(store["mars-pig-v011"]).herd===15,"win reward exactly once");
@@ -135,4 +149,4 @@ for(const r of [0,.34,.8]){
  for(const e of events){const ms=e.impact*3200;assert.equal(impacts.impactShake([e],ms-1).x,0);assert.equal(impacts.impactShake([e],ms).x,9);assert.equal(impacts.impactShake([e],ms+320).x,0)}
 }
 assert.equal(new Set(impacts.CRATER_ROWS.map(rows=>rows.join("|"))).size,3);
-console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,...run(model,ui)});
+console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1)});
