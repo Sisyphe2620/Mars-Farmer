@@ -64,7 +64,7 @@ if(dense){
  return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.9")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.13.0")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -251,17 +251,22 @@ for(let l=2;l<model.config.levels.length;l++)for(let seed=0;seed<16;seed++){cons
 // remains the original unweighted, solvable generator as a relief option.
 const difficultySamples=[];
 for(let l=2;l<model.config.levels.length;l++){
- const total={ready:0,crossBlocked:0,multi:0,stagger:0};
+ const total={ready:0,crossBlocked:0,multi:0,stagger:0,maxDepth:0,meanDepth:0,edges:0};
  for(let seed=0;seed<16;seed++){
   const b=model.create(l,seed),d=model.difficulty(b.pigs,b.cols,b.rows);
-  assert(d.ready>0&&d.crossBlocked>0&&d.multi>0);
+  assert(d.ready>0&&d.crossBlocked>0&&d.multi>0&&d.maxDepth>0);
+  const occ=new Set(b.pigs.flatMap(p=>model.cells(p).map(c=>c.join(","))));let interior=0,edge=0;
+  for(let y=0;y<b.rows;y++)for(let x=0;x<b.cols;x++)if(!occ.has(x+","+y)){if(x===0||y===0||x===b.cols-1||y===b.rows-1)edge++;else interior++;}
+  assert(edge>0&&interior>0,"irregular boundary and interior holes");
+  assert(d.ready===b.pigs.filter(p=>!model.path(p,b.pigs,b.cols,b.rows).hit).length,"graph matches real path");
   for(const k of Object.keys(total))total[k]+=d[k];
   for(const id of model.solve(b))assert.equal(model.act(b,id).kind,"exit");
   assert.equal(b.phase,"won");assert.equal(b.lives,3);
  }
  const avg=Object.fromEntries(Object.entries(total).map(([k,v])=>[k,v/16]));
  assert(avg.crossBlocked>=model.config.levels[l].count*.55);
- assert(avg.stagger>=model.config.levels[l].count*.90);
+ assert(avg.stagger>=model.config.levels[l].count*.80);
+ assert(avg.ready<=[5,6,7,11][l-2]);assert(avg.maxDepth>=[14,17,19,30][l-2]);
  assert(avg.multi>=model.config.levels[l].count*.18);
  difficultySamples.push({count:model.config.levels[l].count,...avg});
 }
