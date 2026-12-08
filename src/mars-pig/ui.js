@@ -1,4 +1,4 @@
-/* V0.11.13 Mars Pig; animated shuffle of remaining pigs. */
+/* V0.11.14 Mars Pig; astronaut and newborn victory sequence. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -26,7 +26,7 @@ document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
-const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100;
+const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -309,8 +309,57 @@ function drawShuffle(f,t){
  for(const v of poses)rect(v.x-size*.29,v.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
  for(const v of poses)sprite(spriteId(v.p,v.frame),v.x,v.y-v.hop,size,v.sx,v.sy);
 }
+// Celebration uses the same four-direction astronaut and Mars Pig atlas.
+function winGate(t){return Math.min(1,Math.max(0,t/.075),Math.max(0,(.64-t)/.08))}
+function winPose(t){
+ const y=100+Math.max(77,Math.min(layout.mid-52,layout.mid*.52));
+ const travel=Math.min(1,Math.max(0,t/.30));
+ const walk=travel<1;
+ const cheer=t>=.76&&t<.98?Math.sin((t-.76)/.22*Math.PI*2)**2:0;
+ return {x:128,y:65+(y-65)*travel,groundY:y,dir:walk?0:t<.74?3:0,frame:walk?Math.floor(t*WIN_MS/115)%4:-1,cheer};
+}
+function drawWin(t){
+ const a=winPose(t),size=25,actors=[];
+ const babies=Math.max(0,result.delta);
+ // Newborns emerge one by one through the gate, then toddle around the astronaut.
+ for(let i=0;i<babies;i++){
+  const delay=.31+i*.055,arrive=.68+i*.035;
+  if(t<delay)continue;
+  const v=Math.min(1,(t-delay)/(arrive-delay)),x=128+(i-(babies-1)/2)*29;
+  const side=i%2?162:94;
+  const route={pts:[{x:128,y:64},{x:128,y:116},{x:side,y:116},{x:side,y:a.groundY+35},{x,y:a.groundY+35}]};
+  route.total=route.pts.slice(1).reduce((sum,p,j)=>sum+Math.abs(p.x-route.pts[j].x)+Math.abs(p.y-route.pts[j].y),0);
+  // Avoid a zero-length final segment when a future reward configuration changes.
+  route.pts=route.pts.filter((p,j,pts)=>!j||p.x!==pts[j-1].x||p.y!==pts[j-1].y);
+  const q=v>=1?{x,y:a.groundY+35,dir:0}:routeSample(route,v);
+  const hop=v>=1&&t<1?Math.sin(Math.max(0,(t-arrive)*25))**2*2*Math.sin(Math.PI*Math.min(1,(t-arrive)/(1-arrive))):0;
+  actors.push({kind:"baby",...q,hop,frame:v<1?Math.floor((t-delay)*WIN_MS/105)%4:-1});
+ }
+ actors.push({kind:"astronaut",...a,hop:a.cheer*7});
+ actors.sort((p,q)=>p.y-q.y);
+ for(const p of actors){
+  if(p.kind==="astronaut"){
+   rect(p.x-7,p.y+size*.62,14,2,"#713027");
+   const id=p.frame<0?"C01_"+String(p.dir).padStart(2,"0"):"C02_"+String(p.dir*4+p.frame).padStart(2,"0");
+   sprite(id,p.x,p.y-p.hop,size,1+.035*p.cheer,1-.045*p.cheer);
+  }else{
+   const bs=Math.max(11,Math.min(18,Math.floor(layout.cell*.60)));
+   rect(p.x-bs*.27,p.y+bs*.29,bs*.54,2,"#713027");
+   sprite(spriteId(p,p.frame),p.x,p.y-p.hop,bs);
+  }
+ }
+ // A small pixel exclamation marks the discovery; warm stars mark the happy jump.
+ if(t>=.39&&t<.52){const y=a.y-30;rect(127,y,3,6,"#f5db83");rect(127,y+8,3,2,"#f5db83")}
+ if(t>=.76&&t<.98){
+  const v=(t-.76)/.22;
+  for(const side of [-1,1])for(let j=0;j<2;j++){
+   const x=a.x+side*(18+j*8+v*8),y=a.y-20-j*8-v*12;
+   rect(x-2,y,5,1,"#f5db83");rect(x,y-2,1,5,"#f5db83");
+  }
+ }
+}
 function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,now):0;
- const exits=[];let gateOpen=0;
+ const exits=[];let gateOpen=fx?.kind==="won"?winGate(t):0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
  for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id||fx?.kind==="shuffle"||(fx?.kind==="rotate"&&fx.p.id===p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
@@ -324,8 +373,8 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,n
  if(fx?.kind==="rotate")drawTurn(fx,t);
  if(fx?.kind==="shuffle")drawShuffle(fx,t);
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
- if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
  ctx.restore();
+ if(result?.kind==="won"){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();drawWin(fx?.kind==="won"?t:1);ctx.restore()}
  if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
  if(rescue){ctx.save();ctx.beginPath();ctx.rect(26,80,204,layout.mid+20);ctx.clip();drawRescue(rescue,now);ctx.restore()}
  if(result&&!fx)resultPanel()}
@@ -350,7 +399,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,start:performance.now(),duration:1300}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,start:performance.now(),duration:s.phase==="won"?WIN_MS:1300}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
