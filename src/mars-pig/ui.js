@@ -1,4 +1,4 @@
-/* V0.11.15 Mars Pig; three-line victory panel and meteor storm finale. */
+/* V0.11.16 Mars Pig; scattered meteor targets and herd panic animation. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -364,6 +364,36 @@ function drawWin(t){
   }
  }
 }
+// Randomized targets without replacement; prefer a spatially separated group.
+function selectLossVictims(pigs,count,random=Math.random){
+ const pool=pigs.slice(),n=Math.max(0,Math.min(count,pool.length));
+ if(!n)return [];
+ for(let j=pool.length-1;j>0;j--){const k=Math.floor(random()*(j+1));[pool[j],pool[k]]=[pool[k],pool[j]]}
+ const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+ // The current loss cap is three. Search shuffled combinations for separated targets;
+ // only relax spacing if the surviving cells cannot accommodate it.
+ function find(gap,start,chosen){
+  if(chosen.length===n)return chosen;
+  for(let j=start;j<=pool.length-(n-chosen.length);j++){
+   const p=pool[j];
+   if(chosen.every(q=>distance(p,q)>=gap)){
+    const match=find(gap,j+1,[...chosen,p]);if(match)return match;
+   }
+  }
+  return null;
+ }
+ for(const gap of [3,2,1]){const found=find(gap,0,[]);if(found)return found.map(p=>p.id)}
+ return pool.slice(0,n).map(p=>p.id);
+}
+// Use existing four-direction walking sprites at a quick, staggered cadence.
+function panicPose(p,t){
+ const ms=t*LOSS_MS,phase=p.id*73,step=Math.floor((ms+phase)/72)%4;
+ const dirs=[0,1,3,2],base=dirs.indexOf(p.dir);
+ const look=[0,1,0,3,0,2][Math.floor((ms+phase)/235)%6];
+ const strength=Math.max(0,Math.min(1,(1-t)/.13));
+ const pulse=Math.sin((ms+phase)/57),bounce=Math.abs(Math.sin((ms+phase)/46));
+ return {p:{...p,dir:dirs[(base+look)%4]},frame:step,jitter:Math.round(pulse*1.5*strength),hop:Math.round(bounce*2*strength),sx:1+.045*pulse*strength,sy:1-.05*pulse*strength};
+}
 // Meteor choreography follows the exact settled loss count; no extra damage.
 function lossEvents(victims){
  if(!victims.length)return [{id:null,impact:.48}];
@@ -375,16 +405,8 @@ function impactPoint(e){
 }
 function lossHidden(f,id,t){return f.events.some(e=>e.id===id&&t>=e.impact+.095)}
 function lossUnder(f,t){
- // Dim, pulsing warning marks rather than a full-screen flash.
  for(const e of f.events){
   const a=impactPoint(e),v=t-e.impact;
-  if(t>=.08&&v<-.035){
-   const r=8+Math.round(Math.sin(t*24)**2*3),c="#d29759";
-   for(const d of [-1,1]){
-    rect(a.x+d*r-(d>0?4:0),a.y-r,5,1,c);rect(a.x+d*r,a.y-r,1,5,c);
-    rect(a.x+d*r-(d>0?4:0),a.y+r,5,1,c);rect(a.x+d*r,a.y+r-4,1,5,c);
-   }
-  }
   if(v>=0){
    // Short-lived hard-edged dark impact patch.
    const r=Math.round(3+Math.min(1,v/.12)*5);
@@ -443,12 +465,19 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,n
  for(const f of motions.values()){const t=progress(f,now);if(f.kind==="collision"&&p.id===f.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}}
  if((fx?.kind==="lost"&&lossHidden(fx,p.id,t))||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
  if(fx?.kind==="lost"){
-  // Nearby pigs flinch briefly on impact but remain in their original cells.
+  const panic=panicPose(p,t);
+  let flinch=0;
+  // Every pig is already agitated; nearby pigs briefly recoil on top of that.
+
   for(const e of fx.events){const v=t-e.impact,b=impactPoint(e);
    if(v>=0&&v<.12&&Math.hypot(a.x-b.x,a.y-b.y)<layout.cell*2.1){
-    const q=Math.sin(v/.12*Math.PI);sx=1+.08*q;sy=1-.12*q;jitter=Math.sin(v*100)*q;
+    const q=Math.sin(v/.12*Math.PI);flinch=Math.max(flinch,q);
    }
   }
+  const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)));
+  rect(a.x-size*.29,a.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
+  sprite(spriteId(panic.p,panic.frame),a.x+panic.jitter,a.y-panic.hop,size,panic.sx+.06*flinch,panic.sy-.10*flinch);
+  continue;
  }
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
@@ -484,7 +513,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,events:s.phase==="lost"?lossEvents(result.victims):[],start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.phase==="lost"?selectLossVictims(s.pigs,Math.abs(change.delta)):[]};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,events:s.phase==="lost"?lossEvents(result.victims):[],start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
