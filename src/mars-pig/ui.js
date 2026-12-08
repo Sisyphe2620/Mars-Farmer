@@ -1,4 +1,4 @@
-/* V0.11.3 Mars Pig; CRT polish and natural arena edges. */
+/* V0.11.4 Mars Pig; suppress pointer tap overlay. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -13,6 +13,8 @@ const style=document.createElement("style");style.textContent=`
 #mp-dialog::backdrop{background:#28131ce8}#mp-dialog *{box-sizing:border-box}#mp-stage{position:relative;width:100%;isolation:isolate;line-height:0}
 #mp-dialog #mp-canvas{display:block;width:100%;height:auto;max-width:none;max-height:none;margin:0;border:0;background:#a83e28;aspect-ratio:auto;image-rendering:pixelated;pointer-events:none}
 #mp-hit{position:absolute;inset:0;pointer-events:none}#mp-hit button{position:absolute;pointer-events:auto;padding:0;margin:0;border:0;background:transparent;box-shadow:none;min-width:0;min-height:0;border-radius:0;touch-action:manipulation;font-size:0;color:transparent}
+#mp-hit button{-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;user-select:none;-webkit-user-select:none}
+#mp-hit button:not([aria-pressed=true]):active,#mp-hit button:not([aria-pressed=true]):focus:not(:focus-visible){background:transparent;box-shadow:none;outline:none}
 #mp-hit button:focus-visible{outline:2px solid #f5db83;outline-offset:0}#mp-hit button[aria-pressed=true]{outline:2px solid #a6d76b;outline-offset:-2px}
 #mp-hit button:disabled{pointer-events:none;opacity:1}
 #mp-actions{display:flex;gap:5px;padding:5px 8px 8px}#mp-actions button{flex:1;min-width:0;min-height:32px;background:#bca18f;color:#382822;font:600 12px system-ui;border:2px solid #755448}
