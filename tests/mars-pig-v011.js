@@ -51,12 +51,14 @@ get("mp-next").onclick();assert(hit().length===33,"next level");
 const t=model.create(1),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);for(let i=0;i<3;i++){click("火星猪 "+(p.id+1)+" 朝");const b=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(p.id+1)+" 朝"));assert(b.disabled,"same moving pig locked");if(i<2){assert(hit().some(b=>b.attrs["aria-label"].startsWith("火星猪 ")&&!b.disabled),"other pigs remain available");flush()}else{clock+=530;queue.shift()(clock)}}
 assert(JSON.parse(store["mars-pig-v011"]).herd===12&&get("mp-retry").disabled,"loss settles once, animation locked");
 let lossDraw=draws.length,lossLabels=labels.length;clock+=500;queue.shift()(clock);
-const lossPigs=()=>draws.slice(lossDraw).filter(a=>a[0]===atlas&&a[2]===32).length;
+const lossPigs=()=>draws.slice(lossDraw).filter(a=>a[0]===atlas&&(a[2]===0||a[2]===32)).length;
 assert(lossPigs()===30&&labels.slice(lossLabels).includes("陨石风暴警报"),"warning before any loss");
+assert(draws.slice(lossDraw).filter(a=>a[0]===atlas&&a[2]===0).length===30,"all pigs reuse walking sprites during alarm");
 assert(!labels.slice(lossLabels).some(v=>v.startsWith("陨石风暴！")),"no early loss panel");
 lossDraw=draws.length;clock+=1300;queue.shift()(clock);assert(lossPigs()===29,"only first victim gone after first impact");
 lossDraw=draws.length;clock+=400;queue.shift()(clock);assert(lossPigs()===28,"second victim gone");
 lossDraw=draws.length;clock+=400;queue.shift()(clock);assert(lossPigs()===27,"third victim gone");
+assert(draws.slice(lossDraw).filter(a=>a[0]===atlas&&a[2]===0).length===27,"all survivors still agitated");
 clock+=599;queue.shift()(clock);assert(queue.length&&get("mp-retry").disabled,"loss active at 3199ms");
 lossDraw=draws.length;lossLabels=labels.length;clock+=1;queue.shift()(clock);
 assert(!queue.length&&!get("mp-retry").disabled&&lossPigs()===27,"loss complete at 3200ms");
@@ -94,5 +96,21 @@ assert(!queue.length&&!get("mp-retry").disabled&&boardPigDraws().length===30,"sh
 assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-label"].includes("0次"),"shuffle consumed once");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:62,drawCalls:draws.length};}
-console.log({cleared,moves,collisions,shuffles,...run(model,fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8"))});
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:64,drawCalls:draws.length};}
+const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
+const selectionSrc=ui.slice(ui.indexOf("function selectLossVictims("),ui.indexOf("// Use existing four-direction walking sprites"));
+const select=new Function(selectionSrc+"return selectLossVictims")();
+let dispersionChecks=0;const seen=new Set();
+for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
+ const board=model.create(l,seed),ids=select(board.pigs,3,(()=>{let n=seed+1;return()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)})());
+ assert.equal(new Set(ids).size,3);
+ const chosen=ids.map(id=>board.pigs.find(p=>p.id===id));
+ assert(chosen.every(Boolean));
+ for(let j=0;j<chosen.length;j++)for(let k=j+1;k<chosen.length;k++)assert(Math.max(Math.abs(chosen[j].x-chosen[k].x),Math.abs(chosen[j].y-chosen[k].y))>=3);
+ seen.add(chosen.map(p=>p.x+","+p.y).sort().join(";"));dispersionChecks++;
+}
+assert(seen.size>20);
+const sparse=[{id:1,x:0,y:0},{id:2,x:1,y:0},{id:3,x:2,y:0}];
+assert.equal(new Set(select(sparse,3)).size,3);assert.equal(select(sparse,0).length,0);
+assert.equal(select(sparse,8).length,3);
+console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,...run(model,ui)});
