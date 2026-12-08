@@ -1,8 +1,8 @@
-/* V0.11.20 Mars Pig; independent meteor victims and visible runtime build. */
+/* V0.11.21 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.11.20";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.11.21";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -318,7 +318,7 @@ function drawShuffle(f,t){
  for(const v of poses)sprite(spriteId(v.p,v.frame),v.x,v.y-v.hop,size,v.sx,v.sy);
 }
 // Celebration uses the same four-direction astronaut and Mars Pig atlas.
-function winGate(t){return Math.min(1,Math.max(0,t/.075),Math.max(0,(.64-t)/.08))}
+function winGate(t){return Math.min(1,Math.max(0,t/.075),Math.max(0,(.74-t)/.08))}
 function winPose(t){
  const y=100+Math.max(77,Math.min(layout.mid-52,layout.mid*.52));
  const travel=Math.min(1,Math.max(0,t/.30));
@@ -331,9 +331,9 @@ function drawWin(t){
  const babies=Math.max(0,result.delta);
  // Newborns emerge one by one through the gate, then toddle around the astronaut.
  for(let i=0;i<babies;i++){
-  const delay=.31+i*.055,arrive=.68+i*.035;
+  const delay=.31+i*.032,arrive=.68+i*.023;
   if(t<delay)continue;
-  const v=Math.min(1,(t-delay)/(arrive-delay)),x=128+(i-(babies-1)/2)*29;
+  const v=Math.min(1,(t-delay)/(arrive-delay)),x=128+(i-(babies-1)/2)*Math.min(29,144/Math.max(1,babies-1));
   const side=i%2?162:94;
   const route={pts:[{x:128,y:64},{x:128,y:116},{x:side,y:116},{x:side,y:a.groundY+35},{x,y:a.groundY+35}]};
   route.total=route.pts.slice(1).reduce((sum,p,j)=>sum+Math.abs(p.x-route.pts[j].x)+Math.abs(p.y-route.pts[j].y),0);
@@ -613,7 +613,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.phase==="lost"?selectLossVictims(s.pigs,C.maxLoss):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,bonus:change.bonus,victims:s.phase==="lost"?selectLossVictims(s.pigs,change.lossCount):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！"+(change.bonus?"（满生命奖励 "+change.bonus+" 头）":""):"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
