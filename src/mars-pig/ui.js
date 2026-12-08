@@ -1,8 +1,8 @@
-/* V0.12.0 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.1 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.0";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.1";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -117,7 +117,39 @@ function sprite(id,x,y,size,sx=1,sy=1){const m=M[id];if(!m||!atlas.complete||!at
  pixelImage(atlas,m.x,m.y,m.w,m.h,x-w/2,y-h/2,w,h)}
 function spriteId(p,frame=-1){return frame<0?"C03_"+String(p.dir).padStart(2,"0"):"C04_"+String(p.dir*4+frame%4).padStart(2,"0")}
 function pigSize(){return Math.floor(layout.cell*.94)}
-function pigSprite(p,frame,x,y,size,sx=1,sy=1){const {w,h}=model.footprint(p);sprite(spriteId(p,frame),x,y,size,w*sx,h*sy)}
+// The approved, naturally elongated sprite sheet: 5 columns x 4 directions,
+// each in a 32-pixel tile. Farm and newborn sprites still use the old atlas.
+const longPigImage=new Image();longPigImage.marsLongPig=true;
+const variantCache=new Map();
+const pigPalettes={
+ jelly:[[52,48,33],[81,86,57],[110,121,76],[135,147,98],[155,167,116],[179,189,137],[196,205,160],[217,222,182],[235,238,211]],
+ chocolate:[[49,30,24],[81,47,34],[111,64,45],[138,81,57],[163,100,70],[181,117,83],[199,140,104],[219,168,129],[237,199,166]]
+};
+const sourcePigPalette=[[52,24,25],[92,43,43],[145,71,70],[184,101,97],[214,131,127],[237,157,150],[248,183,173],[255,216,198],[255,239,215]];
+function recolorPigPixel(r,g,b,variant){
+ const palette=pigPalettes[variant];if(!palette)return [r,g,b];
+ let best=0,dist=Infinity;
+ sourcePigPalette.forEach(([x,y,z],i)=>{const v=(r-x)**2+(g-y)**2+(b-z)**2;if(v<dist){dist=v;best=i}});
+ return palette[best];
+}
+function longPigAtlas(variant){
+ if(!pigPalettes[variant])return longPigImage;
+ if(!variantCache.has(variant)){
+  const c=document.createElement("canvas");c.width=160;c.height=128;c.marsLongPig=true;
+  const g=c.getContext("2d");g.drawImage(longPigImage,0,0);const img=g.getImageData(0,0,c.width,c.height),d=img.data;
+  for(let j=0;j<d.length;j+=4)if(d[j+3]){const v=recolorPigPixel(d[j],d[j+1],d[j+2],variant);d[j]=v[0];d[j+1]=v[1];d[j+2]=v[2]}
+  g.putImageData(img,0,0);variantCache.set(variant,c);
+ }
+ return variantCache.get(variant);
+}
+longPigImage.onload=()=>{if(dialog.open&&layout)paint()};
+longPigImage.src="data:image/png;base64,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";
+function pigSprite(p,frame,x,y,size,sx=1,sy=1){
+ const {w,h}=model.footprint(p);
+ if(!longPigImage.complete||!longPigImage.naturalWidth){sprite(spriteId(p,frame),x,y,size,w*sx,h*sy);return}
+ const dw=size*w*sx,dh=size*h*sy;
+ pixelImage(longPigAtlas(p.variant),32*(frame<0?0:1+frame%4),32*p.dir,16*w,16*h,x-dw/2,y-dh/2,dw,dh);
+}
 function pigShadow(p,x,y,size){const {w,h}=model.footprint(p);rect(x-size*w*.29,y+size*h*.29,size*w*.58,Math.max(2,size*.09),"#713027")}
 function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=pigSize()*scale;ctx.save();ctx.globalAlpha=alpha;pigShadow(p,x,y,size);pigSprite(p,frame,x,y,size,sx,sy);ctx.restore()}
 function rail(id,x){let rest=layout.mid,y=100;while(rest>0){const h=Math.min(rest,24);piece(id,x,y,26,h,h/2);y+=h;rest-=h}}
