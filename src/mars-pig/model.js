@@ -1,16 +1,89 @@
-/* Mars Pig puzzle V0.11.0. Independent deterministic rules. */
+/* Mars Pig puzzle V0.12.0. Rectangular two-cell footprints. */
 (function(root){
 "use strict";
-const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,levels:[{cols:6,rows:5,count:30,seed:731},{cols:5,rows:7,count:30,seed:2721}]});
+const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721}]});
 const vectors=[[0,1],[-1,0],[1,0],[0,-1]], clockwise=[1,3,0,2];
 function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
-function path(p,pigs,cols,rows){const [dx,dy]=vectors[p.dir];let x=p.x+dx,y=p.y+dy;while(x>=0&&x<cols&&y>=0&&y<rows){const hit=pigs.find(q=>q.id!==p.id&&q.x===x&&q.y===y);if(hit)return {hit,steps:Math.abs(x-p.x)+Math.abs(y-p.y)};x+=dx;y+=dy}return {hit:null,steps:Math.abs(x-p.x)+Math.abs(y-p.y)}}
-function assign(pigs,cols,rows,seed){const r=rng(seed),result=pigs.map(p=>({...p})),remaining=result.slice();while(remaining.length){const choices=[];for(const p of remaining)for(let d=0;d<4;d++){if(!path({...p,dir:d},remaining,cols,rows).hit)choices.push([p,d])}if(!choices.length)throw Error("invalid board");const [p,d]=choices[Math.floor(r()*choices.length)];p.dir=d;remaining.splice(remaining.indexOf(p),1)}return result}
-function create(level=0,seedOffset=0){const def=config.levels[level];if(!def)throw Error("invalid level");const r=rng(def.seed+seedOffset),cells=Array.from({length:def.cols*def.rows},(_,i)=>({x:i%def.cols,y:Math.floor(i/def.cols)}));for(let i=cells.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}const pigs=assign(cells.slice(0,def.count).map((p,id)=>({...p,id,dir:0})),def.cols,def.rows,def.seed+seedOffset+7);return {level,cols:def.cols,rows:def.rows,pigs,lives:config.lives,phase:"play",skills:{rotate:1,teleport:1,shuffle:1},turn:0}}
-function solve(s){const pigs=s.pigs.slice(),order=[];while(pigs.length){const i=pigs.findIndex(p=>!path(p,pigs,s.cols,s.rows).hit);if(i<0)return null;order.push(pigs[i].id);pigs.splice(i,1)}return order}
+function footprint(p){return p.dir===1||p.dir===2?{w:2,h:1}:{w:1,h:2}}
+function cells(p){const {w,h}=footprint(p),out=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)out.push([p.x+x,p.y+y]);return out}
+function occupancy(pigs){const map=new Map();for(const p of pigs)for(const [x,y] of cells(p))map.set(y*1024+x,p);return map}
+function fits(p,pigs,cols,rows){const map=occupancy(pigs.filter(q=>q.id!==p.id));return cells(p).every(([x,y])=>x>=0&&y>=0&&x<cols&&y<rows&&!map.has(y*1024+x))}
+function path(p,pigs,cols,rows,map=occupancy(pigs)){
+ const [dx,dy]=vectors[p.dir],{w,h}=footprint(p);
+ const limit=dx>0?cols-p.x:dx<0?p.x+w:dy>0?rows-p.y:p.y+h;
+ for(let step=1;step<=limit;step++){
+  const x=p.x+dx*step,y=p.y+dy*step;
+  // Only the moving front edge enters new cells; test both lanes when applicable.
+  const edge=dx?[ [x+(dx>0?w-1:0),y] ]:[ [x,y+(dy>0?h-1:0)] ];
+  if(dx&&h===2)edge.push([edge[0][0],y+1]);
+  if(dy&&w===2)edge.push([x+1,edge[0][1]]);
+  for(const [xx,yy] of edge){if(xx<0||yy<0||xx>=cols||yy>=rows)continue;const hit=map.get(yy*1024+xx);if(hit&&hit.id!==p.id)return {hit,steps:step}}
+ }
+ return {hit:null,steps:limit};
+}
+function shuffleArray(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Pack fixed dominoes, then peel them in a verified removal order; direction
+// may reverse along the occupied axis, never change the occupied footprint.
+function assign(pigs,cols,rows,r){
+ const result=pigs.map(p=>({...p})),remaining=result.slice();
+ while(remaining.length){
+  const map=occupancy(remaining),choices=[];
+  for(const p of remaining){const dirs=footprint(p).w===2?[1,2]:[0,3];for(const dir of dirs)if(!path({...p,dir},remaining,cols,rows,map).hit)choices.push([p,dir])}
+  if(!choices.length)return null;
+  const [p,dir]=choices[Math.floor(r()*choices.length)];p.dir=dir;remaining.splice(remaining.indexOf(p),1);
+ }
+ return result;
+}
+function pack(cols,rows,ids,seed){
+ const r=rng(seed),candidates=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(x+1<cols)candidates.push({x,y,dir:1});if(y+1<rows)candidates.push({x,y,dir:0})}
+ for(let attempt=0;attempt<160;attempt++){
+  const used=new Set(),pigs=[];
+  for(const p of shuffleArray(candidates.slice(),r)){
+   const keys=cells(p).map(([x,y])=>y*1024+x);
+   if(keys.some(k=>used.has(k)))continue;
+   keys.forEach(k=>used.add(k));pigs.push({...p,id:ids[pigs.length]});if(pigs.length===ids.length)break;
+  }
+  if(pigs.length!==ids.length)continue;
+  const assigned=assign(pigs,cols,rows,r);if(!assigned)continue;
+  // For dense initial boards require at least one pig blocking multiple others.
+  if(ids.length>=25){const blocked=new Map(),map=occupancy(assigned);for(const p of assigned){const q=path(p,assigned,cols,rows,map).hit;if(q)blocked.set(q.id,(blocked.get(q.id)||0)+1)}if(![...blocked.values()].some(n=>n>=2))continue}
+  return assigned;
+ }
+ // Always-solvable fallback: staggered horizontal strips with open exit edges.
+ const strips=[];for(let y=0;y<rows;y++)for(let x=0;x+1<cols;x+=2)strips.push({x,y,dir:1});
+ if(strips.length<ids.length)throw Error("board capacity");
+ return assign(shuffleArray(strips,r).slice(0,ids.length).map((p,i)=>({...p,id:ids[i]})),cols,rows,r);
+}
+function create(level=0,seedOffset=0){
+ const def=config.levels[level];if(!def)throw Error("invalid level");
+ const pigs=pack(def.cols,def.rows,Array.from({length:def.count},(_,i)=>i),def.seed+seedOffset);
+ return {level,cols:def.cols,rows:def.rows,pigs,lives:config.lives,phase:"play",skills:{rotate:1,teleport:1,shuffle:1},turn:0};
+}
+function solve(s){const pigs=s.pigs.slice(),order=[];while(pigs.length){const map=occupancy(pigs),i=pigs.findIndex(p=>!path(p,pigs,s.cols,s.rows,map).hit);if(i<0)return null;order.push(pigs[i].id);pigs.splice(i,1)}return order}
 function finish(s){if(!s.pigs.length)s.phase="won";else if(s.lives<=0)s.phase="lost";return s}
-function act(s,id,mode="move"){if(s.phase!=="play")return null;const p=s.pigs.find(p=>p.id===id);if(!p)return null;if(mode==="rotate"){if(!s.skills.rotate)return null;const dir=clockwise[p.dir],next=s.pigs.map(q=>q===p?{...p,dir}:q);if(!solve({...s,pigs:next}))return {kind:"unsafe"};p.dir=dir;s.skills.rotate--;s.turn++;return {kind:"rotate"}}if(mode==="teleport"){if(!s.skills.teleport)return null;s.skills.teleport--;s.pigs=s.pigs.filter(q=>q.id!==id);s.turn++;finish(s);return {kind:"teleport"}}if(mode!=="move")return null;const route=path(p,s.pigs,s.cols,s.rows);s.turn++;if(route.hit){s.lives=Math.max(0,s.lives-1);finish(s);return {kind:"collision",hit:route.hit.id,steps:route.steps}}s.pigs=s.pigs.filter(q=>q.id!==id);finish(s);return {kind:"exit",steps:route.steps}}
-function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;const r=rng(config.levels[s.level].seed+s.turn+571),cells=s.pigs.map(({x,y})=>({x,y}));for(let i=cells.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}s.pigs=assign(s.pigs.map((p,i)=>({...p,...cells[i]})),s.cols,s.rows,s.turn+91);s.skills.shuffle--;s.turn++;return true}
+function rotation(s,p){
+ const dir=clockwise[p.dir],{w,h}=footprint({...p,dir}),old=cells(p),options=[];
+ // Pivot around either of the two old cells, preferring the head cell.
+ if(p.dir===0||p.dir===2)old.reverse();
+ for(const [x,y] of old){
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
+   const q={...p,x:x-xx,y:y-yy,dir};
+   if(options.some(a=>a.x===q.x&&a.y===q.y))continue;options.push(q);
+  }
+ }
+ for(const q of options)if(fits(q,s.pigs,s.cols,s.rows)&&solve({...s,pigs:s.pigs.map(a=>a.id===p.id?q:a)}))return q;
+ return null;
+}
+function act(s,id,mode="move"){
+ if(s.phase!=="play")return null;const p=s.pigs.find(p=>p.id===id);if(!p)return null;
+ if(mode==="rotate"){if(!s.skills.rotate)return null;const q=rotation(s,p);if(!q)return {kind:"unsafe"};Object.assign(p,q);s.skills.rotate--;s.turn++;return {kind:"rotate"}}
+ if(mode==="teleport"){if(!s.skills.teleport)return null;s.skills.teleport--;s.pigs=s.pigs.filter(q=>q.id!==id);s.turn++;finish(s);return {kind:"teleport"}}
+ if(mode!=="move")return null;const route=path(p,s.pigs,s.cols,s.rows);s.turn++;
+ if(route.hit){s.lives=Math.max(0,s.lives-1);finish(s);return {kind:"collision",hit:route.hit.id,steps:route.steps}}
+ s.pigs=s.pigs.filter(q=>q.id!==id);finish(s);return {kind:"exit",steps:route.steps};
+}
+function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;s.pigs=pack(s.cols,s.rows,s.pigs.map(p=>p.id),config.levels[s.level].seed+s.turn+571);s.skills.shuffle--;s.turn++;return true}
 // A single independent draw at settlement; no streak or spending modifiers.
 function weightedCount(weights,random){
  let roll=Math.max(0,Math.min(1-Number.EPSILON,random()))*100;
@@ -29,5 +102,5 @@ function settle(s,herd,random=Math.random){
  }
  return {herd,delta:0,lossCount:0,base:0,bonus:0};
 }
-const api={config,vectors,create,path,solve,act,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
+const api={config,vectors,footprint,cells,fits,create,path,solve,act,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
 })(globalThis);
