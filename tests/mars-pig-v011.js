@@ -16,11 +16,11 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
 }
 function run(model,ui){
 const assert=(v,m)=>{if(!v)throw Error(m)};
-const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[];let clock=0;
-const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage"){assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0])}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
+const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[];let clock=0;
+const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage"){assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0]);labelPositions.push(a)}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
 function el(tag="div"){return {tag,id:"",children:[],style:{},attrs:{},hidden:false,disabled:false,open:false,setAttribute(k,v){this.attrs[k]=v;if(k==="open")this.open=true},removeAttribute(k){delete this.attrs[k];if(k==="open")this.open=false},append(...items){this.children.push(...items);for(const e of items){e.parent=this;if(e.id)ids[e.id]=e}},remove(){if(this.parent)this.parent.children=this.parent.children.filter(e=>e!==this)},replaceChildren(){this.children=[]},addEventListener(k,f){this["on"+k]=f},showModal(){this.open=true},close(){this.open=false},getContext(){return ctx},set innerHTML(t){for(const m of t.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const a=el(m[1]);a.id=m[2];ids[a.id]=a}},get innerHTML(){return ""}}}
 const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};ids["mp-open"]=el("button");
-const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f}};
+const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f},setInterval(f){events.idle=f}};
 const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:32,h:32};for(let i=0;i<4;i++)M["C03_0"+i]={x:i*32,y:32,w:32,h:32};for(let i=0;i<4;i++)M["C01_0"+i]={x:i*32,y:64,w:32,h:48};for(let i=0;i<16;i++)M["C02_"+String(i).padStart(2,"0")]={x:i*32,y:112,w:32,h:48};M.C06_00={x:0,y:0,w:32,h:32};
 const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventListener(k,f){events["base-"+k]=f}},objectAt=()=>["B05_01"];
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
@@ -73,6 +73,9 @@ assert(!queue.length&&!get("mp-retry").disabled&&lossPigs()===27,"loss complete 
 const finalCraters=impactRects.slice(impactStart).filter(r=>r[0]==="#542b29");assert(finalCraters.length>=3&&!get("mp-dialog").style.transform,"craters persist at stable result");
 impactStart=impactRects.length;events.resize();assert(JSON.stringify(impactRects.slice(impactStart).filter(r=>r[0]==="#542b29"))===JSON.stringify(finalCraters),"same crater geometry on redraw");
 assert(labels.slice(lossLabels).includes("陨石风暴！ -3 头")&&JSON.parse(store["mars-pig-v011"]).herd===12,"final loss panel and no duplicate deduction");
+const lossLabel=labelPositions.filter(a=>a[0]==="陨石风暴！ -3 头").at(-1);assert(lossLabel[2]<get("mp-canvas").width/256*100,"loss panel above playfield");
+clock+=15000;impactStart=impactRects.length;events.idle();assert(JSON.stringify(impactRects.slice(impactStart).filter(r=>r[0]==="#542b29"))===JSON.stringify(finalCraters),"craters survive idle redraw long after effects");
+get("mp-back").onclick();impactStart=impactRects.length;ids["mp-open"].onclick();assert(JSON.stringify(impactRects.slice(impactStart).filter(r=>r[0]==="#542b29"))===JSON.stringify(finalCraters),"craters persist on same-round reopening");
 impactStart=impactRects.length;get("mp-retry").onclick();assert(impactRects.length===impactStart&&!get("mp-dialog").style.transform,"retry clears craters and shake");
 const trial=model.create(1),safe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="rotate");
 assert(safe,"safe rotation target");
@@ -106,7 +109,7 @@ assert(!queue.length&&!get("mp-retry").disabled&&boardPigDraws().length===30,"sh
 assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-label"].includes("0次"),"shuffle consumed once");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:74,drawCalls:draws.length};}
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:77,drawCalls:draws.length};}
 const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
 const selectionSrc=ui.slice(ui.indexOf("function selectLossVictims("),ui.indexOf("// Use existing four-direction walking sprites"));
 const select=new Function(selectionSrc+"return selectLossVictims")();
@@ -123,12 +126,12 @@ assert(seen.size>20);
 const sparse=[{id:1,x:0,y:0},{id:2,x:1,y:0},{id:3,x:2,y:0}];
 assert.equal(new Set(select(sparse,3)).size,3);assert.equal(select(sparse,0).length,0);
 assert.equal(select(sparse,8).length,3);
-const craterSrc=ui.slice(ui.indexOf("const CRATER_ROWS="),ui.indexOf("function applyShake("));
+const craterSrc=ui.slice(ui.indexOf("const CRATER_PROFILES="),ui.indexOf("function applyShake("));
 const impacts=new Function("const LOSS_MS=3200;"+craterSrc+"return {lossEvents,impactShake,CRATER_ROWS}")();
 for(const r of [0,.34,.8]){
  const events=impacts.lossEvents([1,2,3],()=>r);
  assert.equal(new Set(events.map(e=>e.variant)).size,3);
- for(const e of events){const ms=e.impact*3200;assert.equal(impacts.impactShake([e],ms-1).x,0);assert.equal(impacts.impactShake([e],ms).x,4);assert.equal(impacts.impactShake([e],ms+256).x,0)}
+ for(const e of events){const ms=e.impact*3200;assert.equal(impacts.impactShake([e],ms-1).x,0);assert.equal(impacts.impactShake([e],ms).x,7);assert.equal(impacts.impactShake([e],ms+256).x,0)}
 }
 assert.equal(new Set(impacts.CRATER_ROWS.map(rows=>rows.join("|"))).size,3);
 console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,...run(model,ui)});
