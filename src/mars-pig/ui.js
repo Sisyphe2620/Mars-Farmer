@@ -1,4 +1,4 @@
-/* V0.11.18 Mars Pig; stronger meteor impacts and sculpted persistent craters. */
+/* V0.11.19 Mars Pig; direct physical-pixel canvas shake for mobile. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -25,6 +25,7 @@ dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="
 document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
+let shakeX=0,shakeY=0; // physical backing-store pixels, never CSS dialog transforms
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
 const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600, LOSS_MS=3200;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
@@ -41,12 +42,12 @@ function dy(v){return Math.round(v*canvas.height/layout.H)}
 // Destination endpoints are rounded together so adjacent source slices meet exactly.
 function pixelImage(img,a,b,c,d,x,y,w,h){
  const X=dx(x),Y=dy(y),R=dx(x+w),B=dy(y+h);if(R<=X||B<=Y)return;
- ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+ ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.imageSmoothingEnabled=false;
  ctx.drawImage(img,a,b,c,d,X,Y,R-X,B-Y);ctx.restore();
 }
 function pos(p){return {x:layout.x0+(p.x+.5)*layout.cell,y:layout.y0+(p.y+.5)*layout.cell}}
-function rect(x,y,w,h,color){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=color;ctx.fillRect(dx(x),dy(y),Math.max(0,dx(x+w)-dx(x)),Math.max(0,dy(y+h)-dy(y)));ctx.restore()}
-function label(t,x,y,size=9,color=GREEN,align="center"){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font="600 "+Math.max(1,Math.round(size*canvas.width/W))+"px system-ui,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,dx(x),dy(y));ctx.restore()}
+function rect(x,y,w,h,color){ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.fillStyle=color;ctx.fillRect(dx(x),dy(y),Math.max(0,dx(x+w)-dx(x)),Math.max(0,dy(y+h)-dy(y)));ctx.restore()}
+function label(t,x,y,size=9,color=GREEN,align="center"){ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.font="600 "+Math.max(1,Math.round(size*canvas.width/W))+"px system-ui,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,dx(x),dy(y));ctx.restore()}
 // Compact original stroke-built bitmap glyphs for the HUD. No system font or antialiasing.
 const CRT_STROKES={
  "火":[[5,0,5,5,4,7,0,10],[5,5,7,8,10,10],[2,2,1,5],[9,2,7,5]],
@@ -434,21 +435,18 @@ function lossEvents(victims,random=Math.random){
  return ids.map((id,i)=>({id,impact:victims.length?.43+i*.13:.48,variant:(variant+i)%CRATER_ROWS.length,seed:Math.floor(random()*65536)}));
 }
 function impactShake(events,elapsed){
- const offsets=[[7,-4],[-6,3],[5,3],[-4,-2],[3,2],[-2,-1],[1,0],[0,0]];
+ const offsets=[[9,-5],[-8,4],[7,3],[-6,-3],[4,2],[-2,-1],[1,0],[0,0]];
  let x=0,y=0;
  for(const e of events){
   const age=elapsed-e.impact*LOSS_MS;
-  if(age<0||age>=256)continue;
-  const [a,b]=offsets[Math.floor(age/32)];x=a;y=b;
+  if(age<0||age>=320)continue;
+  const [a,b]=offsets[Math.floor(age/40)];x=a;y=b;
  }
  return {x,y};
 }
 function applyShake(now){
  const a=fx?.kind==="lost"?impactShake(fx.events,now-fx.start):{x:0,y:0};
- const dpr=Math.max(1,Math.min(4,window.devicePixelRatio||1)),scale=canvas.width/W;
- const x=Math.round(a.x*scale)/dpr,y=Math.round(a.y*scale)/dpr;
- const transform=x||y?"translate("+x+"px,"+y+"px)":"";
- if((dialog.style.transform||"")!==transform)dialog.style.transform=transform;
+ shakeX=Math.round(a.x*canvas.width/W);shakeY=Math.round(a.y*canvas.height/layout.H);
 }
 function drawCrater(a,e){
  const rows=CRATER_ROWS[e.variant],unit=Math.min(1.25,layout.cell/23);
@@ -556,7 +554,10 @@ function drawLoss(f,t){
 function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=fx?progress(fx,now):0;
  const exits=[];let gateOpen=fx?.kind==="won"?winGate(t):0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
- ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
+ // Clear the fixed viewport, then draw every layer and clip in the same displaced coordinate system.
+ ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(shakeX||shakeY){ctx.fillStyle="#30232e";ctx.fillRect(0,0,canvas.width,canvas.height)}
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,shakeX,shakeY);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
  if(fx?.kind==="lost")lossUnder(fx,t);
  else if(result?.kind==="lost")lossUnder(result,1);
  for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id||fx?.kind==="shuffle"||(fx?.kind==="rotate"&&fx.p.id===p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
