@@ -27,14 +27,14 @@ const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventLi
 if(initialHerd!==null)store["mars-pig-v011"]=JSON.stringify({herd:initialHerd});
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
 const perf={now:()=>clock},requestAnimationFrame=f=>{queue.push(f);return queue.length};
-const g={MarsPigModel:model},Image=function(){this.complete=true;this.naturalWidth=256;this.naturalHeight=266};
+const g={MarsPigModel:model},Image=function(){this.complete=true;this.naturalWidth=256;this.naturalHeight=266;Object.defineProperty(this,"src",{set(v){assert(!v.startsWith("data:image/png"),"adult atlas must not depend on async Image loading")}})};
 new Function("globalThis","document","window","Image","M","atlas","cv","objectAt","localStorage","performance","requestAnimationFrame",ui)(g,document,win,Image,M,atlas,cv,objectAt,localStorage,perf,requestAnimationFrame);
 const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const b=hit().find(b=>b.attrs["aria-label"].startsWith(prefix));assert(b&&!b.disabled,"click "+prefix);b.onclick()}
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.1"),"visible runtime build");
+ assert(get("mp-note").textContent.includes("V0.12.2")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -150,8 +150,12 @@ assert.equal(model.path({id:1,x:1,y:3,dir:3},[],5,6).steps,5);
 const rotated={level:0,cols:4,rows:4,pigs:[{id:0,x:0,y:0,dir:2}],lives:3,phase:"play",skills:{rotate:1},turn:0};
 assert.equal(model.act(rotated,0,"rotate").kind,"rotate");assert.equal(model.footprint(rotated.pigs[0]).h,2);assert(model.fits(rotated.pigs[0],rotated.pigs,4,4));
 const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
-const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("function longPigAtlas("));
+const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("const longPigRLE="));
 const swap=new Function(paletteSource+"return recolorPigPixel")();
+const assetSource=ui.slice(ui.indexOf("const longPigRLE="),ui.indexOf("function longPigAtlas("));
+const pixels=new Function(assetSource+"return longPigIndices")();
+assert.equal(pixels.length,20480);assert.equal(pixels.filter(x=>x!==0).length,5323);
+for(let d=0;d<4;d++)for(let f=0;f<5;f++){let n=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++){if(!pixels[(d*32+y)*160+f*32+x])continue;assert(x<(d===1||d===2?32:16)&&y<(d===1||d===2?16:32));n++}assert(n>100)}
 assert.equal(swap(237,157,150,"jelly").join(","),"179,189,137");
 assert.equal(swap(237,157,150,"chocolate").join(","),"181,117,83");
 assert.equal(swap(237,157,150,"normal").join(","),"237,157,150");
