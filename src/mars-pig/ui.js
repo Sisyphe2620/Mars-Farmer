@@ -1,4 +1,4 @@
-/* V0.11.12 Mars Pig; animated quarter-turn skill. */
+/* V0.11.13 Mars Pig; animated shuffle of remaining pigs. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -26,7 +26,7 @@ document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
-const RESCUE_MS=2400, TURN_MS=480;
+const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -289,11 +289,31 @@ function drawTurn(f,t){
  rect(a.x-size*.29,a.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
  sprite(spriteId(p,frame),a.x,a.y-2*pivot+land*.5,size,1-.12*pivot+.025*land,1-.07*prep+.035*pivot-.07*land);
 }
+// Preserve each pig's identity and animate from its old cell to its new cell.
+function drawShuffle(f,t){
+ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
+ const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)));
+ const poses=f.moves.map(({from,to})=>{
+  const a=pos(from),b=pos(to),mx=b.x-a.x,my=b.y-a.y;
+  const delay=(from.id%5)*.018,travel=clamp((t-.15-delay)/(.64-delay)),v=smooth(travel);
+  const prep=t<.15?Math.sin(t/.15*Math.PI)*.09:0;
+  const hop=Math.sin(travel*Math.PI)*(4+(from.id%3)*2);
+  const land=t>.79?Math.sin(clamp((t-.79)/.21)*Math.PI)*.085:0;
+  const walking=travel>0&&travel<1,dir=Math.abs(mx)>=Math.abs(my)?(mx>=0?2:1):(my>=0?0:3);
+  const facing=travel===0?from.dir:travel>=.88?to.dir:mx||my?dir:from.dir;
+  // Short curved offsets make the shuffle feel like a lively scurry, not a teleport.
+  const bend=Math.sin(travel*Math.PI)*(from.id%2?1:-1)*Math.min(5,Math.hypot(mx,my)*.06);
+  const len=Math.hypot(mx,my)||1;
+  return {p:{...from,dir:facing},x:a.x+mx*v-my/len*bend,y:a.y+my*v+mx/len*bend,hop,frame:walking?Math.floor(travel*12)%4:-1,sx:1+(prep+land)*.6,sy:1-prep-land};
+ }).sort((a,b)=>a.y-b.y);
+ for(const v of poses)rect(v.x-size*.29,v.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
+ for(const v of poses)sprite(spriteId(v.p,v.frame),v.x,v.y-v.hop,size,v.sx,v.sy);
+}
 function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,now):0;
  const exits=[];let gateOpen=0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
- for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id||(fx?.kind==="rotate"&&fx.p.id===p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
+ for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id||fx?.kind==="shuffle"||(fx?.kind==="rotate"&&fx.p.id===p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
  for(const f of motions.values()){const t=progress(f,now);if(f.kind==="collision"&&p.id===f.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}}
  if((fx?.kind==="lost"&&fx.victims.includes(p.id)&&t>.55)||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
@@ -302,6 +322,7 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,n
  else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="rotate")drawTurn(fx,t);
+ if(fx?.kind==="shuffle")drawShuffle(fx,t);
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
  if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
  ctx.restore();
@@ -323,7 +344,7 @@ function tick(now){
  raf=0;let changed=false;
  for(const [id,f] of motions)if(progress(f,now)>=1){motions.delete(id);changed=true}
  if(rescue&&progress(rescue,now)>=1){const r=model.act(s,rescue.p.id,"teleport");rescue=null;notice=r?"飞行机器人已将火星猪安全带回栏。":"抓取取消，技能未消耗。";changed=true}
- if(fx&&progress(fx,now)>=1){if(fx.kind==="rotate")notice="已转向。";fx=null;changed=true}
+ if(fx&&progress(fx,now)>=1){if(fx.kind==="rotate")notice="已转向。";if(fx.kind==="shuffle")notice="已重排，剩余猪群可解。";fx=null;changed=true}
  if(!motions.size&&!fx&&!rescue&&s.phase!=="play"&&!result)outcome();
  busy=motions.size>0||!!fx||!!rescue;
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
@@ -339,7 +360,15 @@ function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;cons
  motions.set(id,{kind:r.kind,p,steps:r.steps||0,hit:r.hit,route,start:performance.now(),duration:r.kind==="collision"?530:Math.max(650,Math.round(route.total*6+180))});
  busy=true;paint();controls();schedule();
 }
-function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle"){if(model.shuffle(s)){mode="move";notice="已重排，剩余猪群可解。";paint();controls()}return}mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
+function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle"){
+ const before=new Map(s.pigs.map(p=>[p.id,{...p}]));
+ if(model.shuffle(s)){
+  mode="move";notice="火星猪正在重新排列…";
+  fx={kind:"shuffle",moves:s.pigs.map(p=>({from:before.get(p.id),to:{...p}})),start:performance.now(),duration:SHUFFLE_MS};
+  busy=true;paint();controls();schedule();
+ }
+ return
+}mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
 function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice="点击火星猪，沿头部朝向安全回栏。";resize()}
 function open(){if(dialog.open)return;if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");resize()}
 function close(){if(busy)return;if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
