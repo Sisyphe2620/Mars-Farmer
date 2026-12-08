@@ -1,7 +1,7 @@
 /* Mars Pig puzzle V0.11.0. Independent deterministic rules. */
 (function(root){
 "use strict";
-const config=Object.freeze({lives:3,startHerd:12,winBirths:3,maxLoss:3,coins:40,levels:[{cols:4,rows:5,count:12,seed:731},{cols:5,rows:7,count:30,seed:2721}]});
+const config=Object.freeze({lives:3,startHerd:12,winBirths:3,maxLoss:3,coins:40,levels:[{cols:5,rows:7,count:30,seed:731},{cols:5,rows:7,count:30,seed:2721}]});
 const vectors=[[0,1],[-1,0],[1,0],[0,-1]], clockwise=[1,3,0,2];
 function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function path(p,pigs,cols,rows){const [dx,dy]=vectors[p.dir];let x=p.x+dx,y=p.y+dy;while(x>=0&&x<cols&&y>=0&&y<rows){const hit=pigs.find(q=>q.id!==p.id&&q.x===x&&q.y===y);if(hit)return {hit,steps:Math.abs(x-p.x)+Math.abs(y-p.y)};x+=dx;y+=dy}return {hit:null,steps:Math.abs(x-p.x)+Math.abs(y-p.y)}}
