@@ -27,3 +27,6 @@
 #farm-panel .farm-cell[data-ready=true]{background:#465c36;color:#e3f5a9;border-color:#adca77;box-shadow:inset 0 2px #829b57}
 #farm-panel .farm-cell[aria-pressed=true]{outline:2px solid #f0dc91;outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){#farm-hint[data-typing="true"]:after{animation:none}}
+
+/* Sophie terminal preserves intentional dialogue line breaks. */
+#farm-panel #farm-hint{white-space:pre-line}
