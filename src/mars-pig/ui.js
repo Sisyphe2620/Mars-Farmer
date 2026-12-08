@@ -1,8 +1,8 @@
-/* V0.11.19 Mars Pig; direct physical-pixel canvas shake for mobile. */
+/* V0.11.20 Mars Pig; independent meteor victims and visible runtime build. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.11.20";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -234,8 +234,9 @@ function resultPanel(){
   label("获得新生小猪崽"+result.delta+"头",128,y+25,9,GREEN);
   label("养殖存栏："+herd+"头",128,y+38,8,GREEN);
  }else{
-  label("陨石风暴！ -"+Math.abs(result.delta)+" 头",128,y+13,9,GREEN);
-  label("养殖存栏："+herd+" 头",128,y+25,8,GREEN);
+  const hitCount=result.victims.length,charged=Math.abs(result.delta);
+  label(hitCount===charged?"陨石风暴！ -"+charged+" 头":"陨石风暴！ 本局损失"+hitCount+"头",128,y+13,9,GREEN);
+  label(hitCount===charged?"养殖存栏："+herd+" 头":"养殖存栏："+herd+"头（扣"+charged+"头）",128,y+25,8,GREEN);
  }
 }
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
@@ -591,7 +592,7 @@ function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=
  if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
  if(rescue){ctx.save();ctx.beginPath();ctx.rect(26,80,204,layout.mid+20);ctx.clip();drawRescue(rescue,now);ctx.restore()}
  if(result&&!fx)resultPanel()}
-function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")}
+function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")+" · "+BUILD}
 function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
  let b=hitButtons.get(key);if(!b){b=document.createElement("button");b.type="button";hitButtons.set(key,b);hit.append(b)}
  b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;
@@ -612,7 +613,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.phase==="lost"?selectLossVictims(s.pigs,Math.abs(change.delta)):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.phase==="lost"?selectLossVictims(s.pigs,C.maxLoss):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
