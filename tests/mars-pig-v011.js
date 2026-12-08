@@ -17,10 +17,10 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
 function run(model,ui){
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[];let clock=0;
-const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage")draws.push(a)}},set(t,k,v){t[k]=v;return true}});
+const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage"){assert(a.slice(1).every(Number.isInteger),"fractional source/destination");assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256){assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}}},set(t,k,v){t[k]=v;return true}});
 function el(tag="div"){return {tag,id:"",children:[],style:{},attrs:{},hidden:false,disabled:false,open:false,setAttribute(k,v){this.attrs[k]=v;if(k==="open")this.open=true},removeAttribute(k){delete this.attrs[k];if(k==="open")this.open=false},append(...items){this.children.push(...items);for(const e of items)if(e.id)ids[e.id]=e},replaceChildren(){this.children=[]},addEventListener(k,f){this["on"+k]=f},showModal(){this.open=true},close(){this.open=false},getContext(){return ctx},set innerHTML(t){for(const m of t.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const a=el(m[1]);a.id=m[2];ids[a.id]=a}},get innerHTML(){return ""}}}
 const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};ids["mp-open"]=el("button");
-const win={innerWidth:390,innerHeight:844,addEventListener(k,f){events[k]=f}};
+const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f}};
 const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:32,h:32};for(let i=0;i<4;i++)M["C03_0"+i]={x:0,y:0,w:32,h:32};M.C01_00={x:0,y:0,w:32,h:48};
 const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventListener(k,f){events["base-"+k]=f}},objectAt=()=>["B05_01"];
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
@@ -30,11 +30,11 @@ new Function("globalThis","document","window","Image","M","atlas","cv","objectAt
 const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const b=hit().find(b=>b.attrs["aria-label"].startsWith(prefix));assert(b&&!b.disabled,"click "+prefix);b.onclick()}
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===15,"first count");
-for(const [w,h] of [[320,568],[390,844],[430,932],[1000,800]]){win.innerWidth=w;win.innerHeight=h;events.resize();assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
+for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
 const s=model.create(),order=model.solve(s);for(const id of order){click("火星猪 "+(id+1)+" 朝");flush()}assert(JSON.parse(store["mars-pig-v011"]).herd===15&&!get("mp-next").hidden,"win reward");
 get("mp-next").onclick();assert(hit().length===33,"next level");
 const t=model.create(1),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);for(let i=0;i<3;i++){click("火星猪 "+(p.id+1)+" 朝");flush()}assert(JSON.parse(store["mars-pig-v011"]).herd===12,"loss");
 get("mp-retry").onclick();click("重排");assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).disabled,"shuffle");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();flush();assert(hit().length===32,"teleport");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:4,interactionChecks:10,drawCalls:draws.length};}
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:10,drawCalls:draws.length};}
 console.log({cleared,moves,collisions,shuffles,...run(model,fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8"))});

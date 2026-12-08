@@ -1,95 +1,96 @@
 {
-  "version": "0.11.0",
-  "source": "approved Mars Pig Return concept, extracted and downsampled",
-  "atlas": "ui-v011.png",
-  "width": 128,
-  "height": 133,
+  "version": "0.11.1",
+  "source": "Original approved UI slices, resampled directly at twice V0.11.0 pixel resolution; 48-color indexed PNG",
+  "atlas": "ui-v0111.png",
+  "width": 256,
+  "height": 266,
   "logicalLayout": "fixed header/footer, variable arena height",
   "sprites": "reuse C03/C04/C01 in base atlas",
   "slices": {
     "horizon": [
       0,
       0,
-      128,
-      18
+      256,
+      36
     ],
     "hud": [
       0,
-      18,
-      128,
-      22
+      36,
+      256,
+      44
     ],
     "top": [
       0,
-      40,
-      128,
-      10
+      80,
+      256,
+      20
     ],
     "bottom": [
       0,
-      50,
-      128,
-      13
+      100,
+      256,
+      26
     ],
     "console": [
       0,
-      63,
-      128,
-      46
+      126,
+      256,
+      92
     ],
     "left": [
       0,
-      109,
-      13,
-      12
-    ],
-    "right": [
-      13,
-      109,
-      13,
-      12
-    ],
-    "life": [
+      218,
       26,
-      109,
-      8,
-      8
-    ],
-    "lost": [
-      34,
-      109,
-      8,
-      8
-    ],
-    "crt": [
-      42,
-      109,
-      27,
       24
     ],
+    "right": [
+      26,
+      218,
+      26,
+      24
+    ],
+    "life": [
+      52,
+      218,
+      16,
+      16
+    ],
+    "lost": [
+      68,
+      218,
+      16,
+      16
+    ],
+    "crt": [
+      84,
+      218,
+      54,
+      48
+    ],
     "rotate": [
-      69,
-      109,
-      14,
-      14
+      138,
+      218,
+      28,
+      28
     ],
     "teleport": [
-      83,
-      109,
-      16,
-      14
+      166,
+      218,
+      32,
+      28
     ],
     "shuffle": [
-      99,
-      109,
-      13,
-      14
+      198,
+      218,
+      26,
+      28
     ],
     "coin": [
-      112,
-      109,
-      8,
-      6
+      224,
+      218,
+      16,
+      12
     ]
-  }
+  },
+  "rendering": "Physical-pixel DPR backing store, integer-aligned destination edges and nearest-neighbor source sampling; logical layout unchanged."
 }
