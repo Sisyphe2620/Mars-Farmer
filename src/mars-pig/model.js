@@ -1,4 +1,4 @@
-/* Mars Pig puzzle V0.12.0. Rectangular two-cell footprints. */
+/* Mars Pig puzzle V0.12.9. Rectangular two-cell footprints. */
 (function(root){
 "use strict";
 const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,normalLevels:2,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721},{cols:10,rows:8,count:40,seed:6191,test:true},{cols:10,rows:10,count:50,seed:8411,test:true},{cols:12,rows:10,count:60,seed:11213,test:true},{cols:12,rows:19,count:112,seed:11219,test:true,compact:true}]});
@@ -24,19 +24,20 @@ function path(p,pigs,cols,rows,map=occupancy(pigs)){
 function shuffleArray(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 // Pack fixed dominoes, then peel them in a verified removal order; direction
 // may reverse along the occupied axis, never change the occupied footprint.
-function assign(pigs,cols,rows,r){
+function assign(pigs,cols,rows,r,hard=false){
  const result=pigs.map(p=>({...p})),remaining=result.slice();
+ const weights=new Map();if(hard){const initial=occupancy(result);for(const p of result)for(const dir of footprint(p).w===2?[1,2]:[0,3]){const q=path({...p,dir},result,cols,rows,initial).hit;weights.set(p.id*4+dir,q?(footprint(q).w!==footprint(p).w?6:2):1)}}
  while(remaining.length){
   const map=occupancy(remaining),choices=[];
   for(const p of remaining){const dirs=footprint(p).w===2?[1,2]:[0,3];for(const dir of dirs)if(!path({...p,dir},remaining,cols,rows,map).hit)choices.push([p,dir])}
   if(!choices.length)return null;
-  const [p,dir]=choices[Math.floor(r()*choices.length)];p.dir=dir;remaining.splice(remaining.indexOf(p),1);
+  let pick;if(hard){const total=choices.reduce((n,[p,dir])=>n+weights.get(p.id*4+dir),0);let v=r()*total;pick=choices.find(([p,dir])=>(v-=weights.get(p.id*4+dir))<0)||choices.at(-1)}else pick=choices[Math.floor(r()*choices.length)];const [p,dir]=pick;p.dir=dir;remaining.splice(remaining.indexOf(p),1);
  }
  return result;
 }
 // Dense stress boards start from a full tiling and randomize neighboring
 // domino pairs, so even 100% occupancy is generated without greedy dead ends.
-function densePack(cols,rows,ids,seed){
+function densePack(cols,rows,ids,seed,hard=false){
  const r=rng(seed),N=cols*rows/2;
  function make(mixed){
   const board=new Int32Array(cols*rows),tiles=[];
@@ -55,10 +56,26 @@ function densePack(cols,rows,ids,seed){
   else flip(0,0);
   return shuffleArray(tiles,r).slice(0,ids.length).map((p,i)=>({...p,id:ids[i]}));
  }
- for(let i=0;i<80;i++){
-  const pigs=make(true),a=assign(pigs,cols,rows,r);if(a&&a.some(p=>footprint(p).w===2)&&a.some(p=>footprint(p).h===2))return a;
- }
+ // Include the original random candidate, then compare up to 11 more candidates.
+ let best=null,bestStats=null;for(let i=0;i<80;i++){
+  const pigs=make(true),a=assign(pigs,cols,rows,r,hard&&!!best);if(!a||!a.some(p=>footprint(p).w===2)||!a.some(p=>footprint(p).h===2))continue;
+  if(!hard)return a;const stats=difficulty(a,cols,rows);if(!best||stats.score>bestStats.score){best=a;bestStats=stats}if(i>=11)break;
+ }if(best)return best;
  const fallback=assign(make(false),cols,rows,r);if(!fallback)throw Error("dense packing failed");return fallback;
+}
+// Score actual first blockers, not just visual direction changes.
+function difficulty(pigs,cols,rows){
+ const map=occupancy(pigs),cross=new Map(),stagger=new Set();let ready=0,crossBlocked=0;
+ for(const p of pigs){
+  const axis=footprint(p).w;
+  for(const [x,y] of cells(p))for(const [dx,dy] of vectors){
+   if(x+dx<0||x+dx>=cols||y+dy<0||y+dy>=rows)continue;
+   const q=map.get((y+dy)*1024+x+dx);if(q&&q.id!==p.id&&footprint(q).w!==axis){stagger.add(p.id);stagger.add(q.id)}
+  }
+  const q=path(p,pigs,cols,rows,map).hit;if(!q)ready++;else if(footprint(q).w!==axis){crossBlocked++;cross.set(q.id,(cross.get(q.id)||0)+1)}
+ }
+ const multi=[...cross.values()].filter(n=>n>=2).length;
+ return {ready,crossBlocked,multi,stagger:stagger.size,score:crossBlocked*3+multi*6+stagger.size-ready*2};
 }
 function pack(cols,rows,ids,seed){
  const r=rng(seed),candidates=[];
@@ -84,7 +101,7 @@ function pack(cols,rows,ids,seed){
 function create(level=0,seedOffset=0){
  const def=config.levels[level];if(!def)throw Error("invalid level");
  const ids=Array.from({length:def.count},(_,i)=>i);
- const pigs=(def.test?densePack:pack)(def.cols,def.rows,ids,def.seed+seedOffset);
+ const pigs=(def.test?densePack:pack)(def.cols,def.rows,ids,def.seed+seedOffset,!!def.test);
  if(def.test){
   const shuffled=shuffleArray(pigs.slice(),rng(def.seed+seedOffset+199)),n=Math.round(def.count*.1);
   for(let i=0;i<n*2;i++)shuffled[i].variant=i<n?"jelly":"chocolate";
@@ -133,5 +150,5 @@ function settle(s,herd,random=Math.random){
  }
  return {herd,delta:0,lossCount:0,base:0,bonus:0};
 }
-const api={config,vectors,footprint,cells,fits,create,path,solve,act,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
+const api={difficulty,config,vectors,footprint,cells,fits,create,path,solve,act,shuffle,settle};if(typeof module==="object"&&module.exports)module.exports=api;else root.MarsPigModel=api;
 })(globalThis);

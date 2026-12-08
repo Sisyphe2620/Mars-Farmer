@@ -64,7 +64,7 @@ if(dense){
  return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.8")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.9")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -247,4 +247,22 @@ assert.equal(winCounts.join(","),"1000,2000,4000,2000,800,200");
 assert.equal(lossCounts.join(","),"5000,3500,1500");
 assert.equal(model.settle({phase:"lost",pigs:[{}]},0,()=>.99).lossCount,1);
 for(let l=2;l<model.config.levels.length;l++)for(let seed=0;seed<16;seed++){const b=model.create(l,seed),n=model.config.levels[l].count;assert.equal(b.pigs.length,n);assert.equal(new Set(b.pigs.flatMap(p=>model.cells(p).map(c=>c.join(",")))).size,n*2);assert(b.pigs.every(p=>model.fits(p,b.pigs,b.cols,b.rows)));assert.equal(model.solve(b).length,n);const before=new Map(b.pigs.map(p=>[p.id,p.variant]));assert(model.shuffle(b)&&model.solve(b));assert(b.pigs.every(p=>before.get(p.id)===p.variant));}
-console.log({density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
+// Fixed-seed samples make the difficulty target measurable; the skill shuffle
+// remains the original unweighted, solvable generator as a relief option.
+const difficultySamples=[];
+for(let l=2;l<model.config.levels.length;l++){
+ const total={ready:0,crossBlocked:0,multi:0,stagger:0};
+ for(let seed=0;seed<16;seed++){
+  const b=model.create(l,seed),d=model.difficulty(b.pigs,b.cols,b.rows);
+  assert(d.ready>0&&d.crossBlocked>0&&d.multi>0);
+  for(const k of Object.keys(total))total[k]+=d[k];
+  for(const id of model.solve(b))assert.equal(model.act(b,id).kind,"exit");
+  assert.equal(b.phase,"won");assert.equal(b.lives,3);
+ }
+ const avg=Object.fromEntries(Object.entries(total).map(([k,v])=>[k,v/16]));
+ assert(avg.crossBlocked>=model.config.levels[l].count*.55);
+ assert(avg.stagger>=model.config.levels[l].count*.90);
+ assert(avg.multi>=model.config.levels[l].count*.18);
+ difficultySamples.push({count:model.config.levels[l].count,...avg});
+}
+console.log({difficultySamples,density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});

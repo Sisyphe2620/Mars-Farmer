@@ -1,8 +1,8 @@
-/* V0.12.8 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.9 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.8";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.9";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -726,7 +726,7 @@ function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle
  }
  return
 }mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
-function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice=C.levels[level].test?"密度测试：普通猪、果冻猪、巧克力猪。":"点击火星猪，沿头部朝向安全回栏。";resize()}
+function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice=C.levels[level].test?"高错位密度测试：普通猪、果冻猪、巧克力猪。":"点击火星猪，沿头部朝向安全回栏。";resize()}
 function density(){if(busy)return;if(!C.levels[s.level].test){normalSnapshot={s,mode,result,notice,herd};herd=C.startHerd;start(C.normalLevels)}else if(s.level+1<C.levels.length){herd=C.startHerd;start(s.level+1)}else if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null;resize()}}
 function open(){if(dialog.open)return;if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");resize()}
 function close(){if(busy)return;if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null}if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
