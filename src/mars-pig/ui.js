@@ -1,4 +1,4 @@
-/* V0.11.5 Mars Pig; centered skill icons and single-tone irregular ground. */
+/* V0.11.6 Mars Pig; restore dark mud outline and unify surrounding soil. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -83,8 +83,8 @@ function ground(){
    return x>=29+a[j%a.length]+inset&&x<227-b[j%b.length]-inset&&y>=top+d[i%d.length]+inset&&y<bottom-e[i%e.length]-inset;
   }
   for(let y=top;y<bottom;y++){let start=29,prev=0;
-   for(let x=29;x<=227;x++){const v=x===227?0:inside(x,y,3)?1:0;
-    if(v!==prev){if(prev)runs.push([start,y,x-start,1,"#913d2a"]);start=x;prev=v}
+   for(let x=29;x<=227;x++){const v=x===227?0:inside(x,y,3)?2:inside(x,y,0)?1:0;
+    if(v!==prev){if(prev)runs.push([start,y,x-start,1,prev===1?"#7e3427":"#913d2a"]);start=x;prev=v}
    }
   }
   groundCache={bottom,runs};
@@ -161,7 +161,7 @@ function resultPanel(){
  label(result.kind==="won"?"全部安全回栏！ +"+result.delta+" 头":"陨石风暴！ -"+Math.abs(result.delta)+" 头",128,y+13,9,GREEN);
  label("养殖存栏："+herd+" 头",128,y+25,8,GREEN);
 }
-function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
+function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
  label("火星猪回栏  第"+String(s.level+1).padStart(2,"0")+"关",60,57,8.5,GREEN);
  const total=C.levels[s.level].count,done=total-s.pigs.length-(fx&&["exit","teleport"].includes(fx.kind)?1:0);
