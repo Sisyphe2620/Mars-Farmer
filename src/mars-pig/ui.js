@@ -1,4 +1,4 @@
-/* V0.11.14 Mars Pig; astronaut and newborn victory sequence. */
+/* V0.11.15 Mars Pig; three-line victory panel and meteor storm finale. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -26,7 +26,7 @@ document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
-const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600;
+const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600, LOSS_MS=3200;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -222,14 +222,20 @@ function lowerLamps(){
  }else{lamp(24,layout.bottomY+2);lamp(232,layout.bottomY+2)}
 }
 function resultPanel(){
- const x=42,y=108,w=172,h=37;
+ const x=42,y=108,w=172,h=result.kind==="won"?49:37;
  rect(x+3,y,w-6,h,"#795c52");rect(x,y+3,w,h-6,"#795c52");
  rect(x+3,y+2,w-6,h-4,"#c2a28b");rect(x+2,y+4,w-4,h-8,"#c2a28b");
  rect(x+5,y+4,w-10,h-8,"#193224");
  rect(x+8,y+7,w-16,1,"#36523b");rect(x+8,y+h-8,w-16,1,"#36523b");
  for(const a of [x+3,x+w-5])for(const b of [y+5,y+h-7])rect(a,b,2,2,"#58443e");
- label(result.kind==="won"?"全部安全回栏！ +"+result.delta+" 头":"陨石风暴！ -"+Math.abs(result.delta)+" 头",128,y+13,9,GREEN);
- label("养殖存栏："+herd+" 头",128,y+25,8,GREEN);
+ if(result.kind==="won"){
+  label("全部安全回栏！",128,y+12,9,GREEN);
+  label("获得新生小猪崽"+result.delta+"头",128,y+25,9,GREEN);
+  label("养殖存栏："+herd+"头",128,y+38,8,GREEN);
+ }else{
+  label("陨石风暴！ -"+Math.abs(result.delta)+" 头",128,y+13,9,GREEN);
+  label("养殖存栏："+herd+" 头",128,y+25,8,GREEN);
+ }
 }
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
@@ -358,13 +364,92 @@ function drawWin(t){
   }
  }
 }
+// Meteor choreography follows the exact settled loss count; no extra damage.
+function lossEvents(victims){
+ if(!victims.length)return [{id:null,impact:.48}];
+ return victims.map((id,i)=>({id,impact:.43+i*.13}));
+}
+function impactPoint(e){
+ const p=s.pigs.find(p=>p.id===e.id);
+ return p?pos(p):{x:35,y:layout.bottomY-13};
+}
+function lossHidden(f,id,t){return f.events.some(e=>e.id===id&&t>=e.impact+.095)}
+function lossUnder(f,t){
+ // Dim, pulsing warning marks rather than a full-screen flash.
+ for(const e of f.events){
+  const a=impactPoint(e),v=t-e.impact;
+  if(t>=.08&&v<-.035){
+   const r=8+Math.round(Math.sin(t*24)**2*3),c="#d29759";
+   for(const d of [-1,1]){
+    rect(a.x+d*r-(d>0?4:0),a.y-r,5,1,c);rect(a.x+d*r,a.y-r,1,5,c);
+    rect(a.x+d*r-(d>0?4:0),a.y+r,5,1,c);rect(a.x+d*r,a.y+r-4,1,5,c);
+   }
+  }
+  if(v>=0){
+   // Short-lived hard-edged dark impact patch.
+   const r=Math.round(3+Math.min(1,v/.12)*5);
+   rect(a.x-r,a.y-2,2*r,4,"#713027");
+   rect(a.x-r+2,a.y-4,2*r-4,8,"#7e3427");
+  }
+ }
+}
+function drawLoss(f,t){
+ if(t<.25){
+  // CRT-compatible amber alarm, without changing the permanent HUD or frame.
+  const y=108;
+  rect(69,y,118,16,"#503229");rect(70,y+1,116,14,"#302722");
+  rect(73,y+3,2,6,"#e7ad68");rect(73,y+10,2,2,"#e7ad68");
+  label("陨石风暴警报",128,y+8,8,"#edbd76");
+ }
+ for(const e of f.events){
+  const a=impactPoint(e),v=t-e.impact;
+  if(v>=-.21&&v<0){
+   const q=(v+.21)/.21,x=a.x+62*(1-q),y=a.y-106*(1-q);
+   // Chunky, stepped ember trail, with a dark brown rocky core.
+   for(let k=5;k>=1;k--){const xx=x+k*5,yy=y-k*8,r=Math.max(2,6-k);
+    rect(xx-r,yy-r,2*r,2*r,k>3?"#a24e34":"#d17a45");
+    if(k<4)rect(xx-1,yy-2,3,4,"#f0bc72");
+   }
+   rect(x-5,y-3,10,7,"#63372c");rect(x-3,y-5,6,11,"#63372c");
+   rect(x-3,y-3,6,6,"#a75b3a");rect(x-2,y-4,5,2,"#edac63");rect(x+1,y,3,3,"#82402f");
+  }
+  if(v>=0&&v<.32){
+   const q=v/.32,r=4+q*18;
+   if(v<.055){
+    rect(a.x-7,a.y-2,14,4,"#f0bd79");
+    rect(a.x-2,a.y-7,4,14,"#edaa61");
+   }
+   // Opaque pixel dust conceals the loss, then disperses into the terrain.
+   const color=q<.43?"#bd7952":q<.72?"#a95c3d":"#94503a";
+   if(q<.45){
+    rect(a.x-10,a.y-6,20,12,color);rect(a.x-7,a.y-9,14,18,color);
+    rect(a.x-4,a.y-11,8,5,"#cf8c5a");
+   }
+   for(let j=0;j<8;j++){
+    const angle=j*Math.PI/4+e.impact;
+    const x=a.x+Math.cos(angle)*r,y=a.y+Math.sin(angle)*r*.68-3*q;
+    const z=Math.max(1,Math.round(6-5*q));
+    rect(x-z/2,y-z/2,z,z,color);
+   }
+  }
+ }
+}
 function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,now):0;
  const exits=[];let gateOpen=fx?.kind==="won"?winGate(t):0;
  for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
+ if(fx?.kind==="lost")lossUnder(fx,t);
  for(const p of s.pigs){if(motions.has(p.id)||rescue?.p.id===p.id||fx?.kind==="shuffle"||(fx?.kind==="rotate"&&fx.p.id===p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
  for(const f of motions.values()){const t=progress(f,now);if(f.kind==="collision"&&p.id===f.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}}
- if((fx?.kind==="lost"&&fx.victims.includes(p.id)&&t>.55)||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
+ if((fx?.kind==="lost"&&lossHidden(fx,p.id,t))||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
+ if(fx?.kind==="lost"){
+  // Nearby pigs flinch briefly on impact but remain in their original cells.
+  for(const e of fx.events){const v=t-e.impact,b=impactPoint(e);
+   if(v>=0&&v<.12&&Math.hypot(a.x-b.x,a.y-b.y)<layout.cell*2.1){
+    const q=Math.sin(v/.12*Math.PI);sx=1+.08*q;sy=1-.12*q;jitter=Math.sin(v*100)*q;
+   }
+  }
+ }
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
@@ -372,7 +457,7 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,n
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="rotate")drawTurn(fx,t);
  if(fx?.kind==="shuffle")drawShuffle(fx,t);
- if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
+ if(fx?.kind==="lost")drawLoss(fx,t);
  ctx.restore();
  if(result?.kind==="won"){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();drawWin(fx?.kind==="won"?t:1);ctx.restore()}
  if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
@@ -399,7 +484,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,start:performance.now(),duration:s.phase==="won"?WIN_MS:1300}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,events:s.phase==="lost"?lossEvents(result.victims):[],start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
