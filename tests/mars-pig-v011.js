@@ -17,7 +17,7 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
 function run(model,ui){
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[];let clock=0;
-const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage"){assert(a.slice(1).every(Number.isInteger),"fractional source/destination");assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256){assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}}},set(t,k,v){t[k]=v;return true}});
+const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="drawImage"){assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
 function el(tag="div"){return {tag,id:"",children:[],style:{},attrs:{},hidden:false,disabled:false,open:false,setAttribute(k,v){this.attrs[k]=v;if(k==="open")this.open=true},removeAttribute(k){delete this.attrs[k];if(k==="open")this.open=false},append(...items){this.children.push(...items);for(const e of items)if(e.id)ids[e.id]=e},replaceChildren(){this.children=[]},addEventListener(k,f){this["on"+k]=f},showModal(){this.open=true},close(){this.open=false},getContext(){return ctx},set innerHTML(t){for(const m of t.matchAll(/<(\w+)[^>]*id="([^"]+)"/g)){const a=el(m[1]);a.id=m[2];ids[a.id]=a}},get innerHTML(){return ""}}}
 const document={head:el(),body:el(),createElement:el,getElementById:k=>ids[k]};ids["mp-open"]=el("button");
 const win={innerWidth:390,innerHeight:844,devicePixelRatio:3,addEventListener(k,f){events[k]=f}};
@@ -25,11 +25,11 @@ const M={};for(let i=0;i<16;i++)M["C04_"+String(i).padStart(2,"0")]={x:0,y:0,w:3
 const atlas={complete:true,naturalWidth:512,addEventListener(){}},cv={addEventListener(k,f){events["base-"+k]=f}},objectAt=()=>["B05_01"];
 const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v};
 const perf={now:()=>clock},requestAnimationFrame=f=>{queue.push(f);return queue.length};
-const g={MarsPigModel:model},Image=function(){this.complete=true;this.naturalWidth=128};
+const g={MarsPigModel:model},Image=function(){this.complete=true;this.naturalWidth=256;this.naturalHeight=266};
 new Function("globalThis","document","window","Image","M","atlas","cv","objectAt","localStorage","performance","requestAnimationFrame",ui)(g,document,win,Image,M,atlas,cv,objectAt,localStorage,perf,requestAnimationFrame);
 const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const b=hit().find(b=>b.attrs["aria-label"].startsWith(prefix));assert(b&&!b.disabled,"click "+prefix);b.onclick()}
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
-ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===15,"first count");
+ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
 const s=model.create(),order=model.solve(s);for(const id of order){click("火星猪 "+(id+1)+" 朝");flush()}assert(JSON.parse(store["mars-pig-v011"]).herd===15&&!get("mp-next").hidden,"win reward");
 get("mp-next").onclick();assert(hit().length===33,"next level");
