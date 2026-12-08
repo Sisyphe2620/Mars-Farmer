@@ -7,14 +7,15 @@ let cleared=0,moves=0,collisions=0,shuffles=0;
 for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
  const s=model.create(l,seed),solution=model.solve(s);assert.equal(solution?.length,s.pigs.length);
  for(const id of solution){assert.equal(model.act(s,id).kind,"exit");moves++}
- assert.equal(s.phase,"won");assert.equal(s.lives,3);assert.equal(model.settle(s,12).herd,15);cleared++;
+ assert.equal(s.phase,"won");assert.equal(s.lives,3);assert.equal(model.settle(s,12,()=>.2).herd,15);cleared++;
  const t=model.create(l,seed),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);
- if(p){for(let i=0;i<3;i++){assert.equal(model.act(t,p.id).kind,"collision");collisions++}assert.equal(t.phase,"lost");assert.equal(model.settle(t,1).herd,0);assert.equal(model.act(t,p.id),null)}
+ if(p){for(let i=0;i<3;i++){assert.equal(model.act(t,p.id).kind,"collision");collisions++}assert.equal(t.phase,"lost");assert.equal(model.settle(t,1,()=>.9).herd,0);assert.equal(model.act(t,p.id),null)}
  const u=model.create(l,seed);assert(model.shuffle(u));assert(model.solve(u));assert(!model.shuffle(u));shuffles++;
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
  const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert.equal(u.skills.rotate,0)}
 }
-function run(model,ui,initialHerd=null){
+function run(model,ui,initialHerd=null,roll=null){
+const raw=model;model={...raw,settle:(s,h)=>raw.settle(s,h,()=>roll===null?(s.phase==="won"?.2:.9):roll)};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
 const ctx=new Proxy({},{get(t,k){return k in t?t[k]:(...a)=>{if(k==="setTransform"){t.matrix=a;if(a[0]!==1&&a[3]!==1)clipOffsets.push(a.slice(4));}else if(k==="drawImage"){if(a.length===9&&a[1]===0&&a[2]===0&&a[3]===256&&a[4]===36)frameOffsets.push(t.matrix.slice(4));if(a[0]===atlas)pigOffsets.push(t.matrix.slice(4));assert(a.slice(1).every(Number.isInteger),"fractional source/destination");if(a.length===9){assert(a[3]>0&&a[4]>0&&a[7]>0&&a[8]>0,"empty image rectangle");if(a[0].naturalWidth===256)assert(a[1]+a[3]<=256&&a[2]+a[4]<=266,"atlas source bounds")}draws.push(a)}else if(k==="fillText"){labels.push(a[0]);labelPositions.push(a)}else if(k==="fillRect"&&["#542b29","#67332b","#b96d46","#d28a58"].includes(t.fillStyle)){impactRects.push([t.fillStyle,...a])}else if(k==="getImageData"||k==="createImageData"){const w=k==="getImageData"?a[2]:a[0],h=k==="getImageData"?a[3]:a[1],data=new Uint8ClampedArray(w*h*4);for(let j=0;j<data.length;j+=4){data[j]=70;data[j+1]=180;data[j+2]=45;data[j+3]=255}return {data}}}},set(t,k,v){t[k]=v;return true}});
@@ -33,7 +34,7 @@ function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");c
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box")}}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.11.20"),"visible runtime build");
+ assert(get("mp-note").textContent.includes("V0.11.21"),"visible runtime build");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -44,6 +45,23 @@ if(initialHerd!==null){
  flush();assert(labels.includes("陨石风暴！ 本局损失3头")&&labels.includes("养殖存栏：0头（扣"+initialHerd+"头）"),"separate board losses and actual stock debit");
  const at=draws.length,craterAt=impactRects.length;events.idle();assert(draws.slice(at).filter(a=>a[0]===atlas&&(a[2]===0||a[2]===32)).length===27,"27 survivors even at depleted stock");assert(impactRects.slice(craterAt).filter(r=>r[0]==="#542b29").length>=3,"craters remain at depleted stock");
  return {depletedStockChecks:7};
+}
+if(roll!==null&&initialHerd===null){
+ const board=model.create(),order=model.solve(board);
+ for(const id of order)click("火星猪 "+(id+1)+" 朝");flush();
+ const expected=raw.settle({...board,phase:"won"},12,()=>roll).delta;
+ assert(JSON.parse(store["mars-pig-v011"]).herd===12+expected,"variable win ledger");
+ const at=draws.length;events.idle();const babies=draws.slice(at).filter(a=>a[0]===atlas&&a[2]===32);
+ assert(babies.length===expected,"variable newborn count");
+ assert(babies.every(a=>a[5]>=0&&a[5]+a[7]<=get("mp-canvas").width),"newborns fit screen");
+ assert(labels.includes("获得新生小猪崽"+expected+"头")&&get("mp-note").textContent.includes("满生命奖励 1 头"),"variable result and perfect bonus");
+ get("mp-next").onclick();const board2=raw.create(1),blocked=board2.pigs.find(p=>raw.path(p,board2.pigs,board2.cols,board2.rows).hit);
+ const loss=raw.settle({...board2,phase:"lost"},12+expected,()=>roll).lossCount;
+ for(let j=0;j<3;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
+ assert(JSON.parse(store["mars-pig-v011"]).herd===12+expected-loss,"variable loss ledger");
+ const after=draws.length;events.idle();assert(draws.slice(after).filter(a=>a[0]===atlas&&a[2]===32).length===30-loss,"variable meteor victim count");
+ assert(labels.includes("陨石风暴！ -"+loss+" 头"),"variable loss panel");
+ return {variableChecks:7,babies:expected,loss};
 }
 const s=model.create(),order=model.solve(s);const second=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(order[1]+1)+" 朝"));click("火星猪 "+(order[0]+1)+" 朝");assert(!second.disabled&&hit().includes(second),"next pig retains active touch target");assert(queue.length===1,"single animation loop");click("火星猪 "+(order[1]+1)+" 朝");assert(queue.length===1&&hit().length===31,"two departures before animation completion");clock+=50;queue.shift()(clock);for(const id of order.slice(2))click("火星猪 "+(id+1)+" 朝");assert(hit().length===3&&queue.length===1&&!store["mars-pig-v011"],"30 concurrent exits; reward deferred");let winGuard=0;
 while(!store["mars-pig-v011"]){assert(queue.length&&winGuard++<400,"victory eventually starts");clock+=50;queue.shift()(clock)}
@@ -149,4 +167,15 @@ for(const r of [0,.34,.8]){
  for(const e of events){const ms=e.impact*3200;assert.equal(impacts.impactShake([e],ms-1).x,0);assert.equal(impacts.impactShake([e],ms).x,9);assert.equal(impacts.impactShake([e],ms+320).x,0)}
 }
 assert.equal(new Set(impacts.CRATER_ROWS.map(rows=>rows.join("|"))).size,3);
-console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1)});
+const winCounts=Array(6).fill(0),lossCounts=Array(3).fill(0);
+for(let j=0;j<10000;j++){
+ const r=(j+.5)/10000;
+ const won=model.settle({phase:"won",lives:2},12,()=>r);
+ const lost=model.settle({...model.create(),phase:"lost"},12,()=>r);
+ winCounts[won.delta-1]++;lossCounts[lost.lossCount-1]++;
+ assert.equal(model.settle({phase:"won",lives:3},12,()=>r).delta,won.delta+1);
+}
+assert.equal(winCounts.join(","),"1000,2000,4000,2000,800,200");
+assert.equal(lossCounts.join(","),"5000,3500,1500");
+assert.equal(model.settle({phase:"lost",pigs:[{}]},0,()=>.99).lossCount,1);
+console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
