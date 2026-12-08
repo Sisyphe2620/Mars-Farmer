@@ -1,0 +1,13 @@
+/* Independent farm state machine. */
+window.MarsFarmModel=(function farmModel(C){
+ const fresh=()=>({v:1,opened:false,guide:true,batchDone:false,harvested:0,seeds:C.initialSeeds.slice(),stock:[0,0,0,0],tiles:Array.from({length:C.cells},()=>({phase:"raw",crop:null,wateredAt:0}))});
+ const integer=(x)=>Number.isSafeInteger(x)&&x>=0;
+ function restore(raw){try{const s=JSON.parse(raw);if(!s||s.v!==1||typeof s.opened!=="boolean"||!Array.isArray(s.tiles)||s.tiles.length!==C.cells||![s.seeds,s.stock].every(a=>Array.isArray(a)&&a.length===4&&a.every(integer))||!integer(s.harvested))return fresh();for(const q of s.tiles){if(!q||!["raw","tilled","dry","growing"].includes(q.phase)||((q.phase==="dry"||q.phase==="growing")&&(!integer(q.crop)||q.crop>3))||(q.phase==="growing"&&(!Number.isFinite(q.wateredAt)||q.wateredAt<0)))return fresh()}return {...s,guide:s.guide!==false,batchDone:!!s.batchDone};}catch(_){return fresh()}}
+ function stage(q,now){if(q.phase==="dry")return 0;if(q.phase!=="growing")return -1;const ratio=Math.max(0,(now-q.wateredAt)/C.growthMs[q.crop]);return ratio>=1?3:Math.min(2,Math.floor(ratio*3))}
+ function action(q,now){return q.phase==="raw"?"till":q.phase==="tilled"?"plant":q.phase==="dry"?"water":stage(q,now)===3?"harvest":null}
+ function can(s,id,op,crop,now){return s.opened&&integer(id)&&id<C.cells&&action(s.tiles[id],now)===op&&(op!=="plant"||(integer(crop)&&crop<4&&s.seeds[crop]>0))}
+ function apply(s,id,op,crop,now){if(!can(s,id,op,crop,now))return false;const q=s.tiles[id];if(op==="till")q.phase="tilled";if(op==="plant"){s.seeds[crop]--;Object.assign(q,{phase:"dry",crop,wateredAt:0})}if(op==="water")Object.assign(q,{phase:"growing",wateredAt:now});if(op==="harvest"){s.stock[q.crop]+=C.yield[q.crop];s.seeds[q.crop]++;s.harvested++;Object.assign(q,{phase:"tilled",crop:null,wateredAt:0})}return true}
+ function guide(s,now,review=false){if(!s.opened)return {key:"open",id:-1,msg:"欢迎来到你的新家。打开种子箱，开始火星生活。"};if(s.harvested&&!s.batchDone)return {key:"batch",id:-1,msg:"第一份收获已入库！试试批量模式，一次选择多块土地。"};if(s.harvested&&s.batchDone&&!review)return {key:"done",id:-1,msg:"自由经营已开启。下一个成长方向：农业机器人（后续开发）。"};for(const op of ["harvest","water","plant","till"]){const id=s.tiles.findIndex(q=>action(q,now)===op);if(op==="plant"&&!s.seeds.some(n=>n>0))continue;if(id>=0&&(!s.tiles.some(q=>q.phase==="growing")||op==="harvest"||op==="water"))return {key:op,id,msg:{harvest:"成熟了！点击高亮作物，宇航员将收获并送入仓库。",water:"给刚种下的作物一点水：点击高亮地块。",plant:"选择种子，再点击高亮地块播种。",till:"火星适应型种子已激活（基因改造）。点击高亮土地，开始开垦。"}[op]}}
+ const id=s.tiles.findIndex(q=>q.phase==="growing");return {key:"wait",id,msg:"生命正在悄悄发生。等待作物成熟，也可以继续种植其他土地。"}}
+ return {fresh,restore,stage,action,can,apply,guide};
+})(window.MarsFarmConfig);
