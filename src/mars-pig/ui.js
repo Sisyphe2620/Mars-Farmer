@@ -1,8 +1,8 @@
-/* V0.12.5 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.6 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.5";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.6";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -21,11 +21,12 @@ const style=document.createElement("style");style.textContent=`
 #mp-actions button[hidden]{display:none}#mp-note{min-height:19px;margin:0;padding:4px 8px 0;line-height:1.4;color:#e4c6ad}#mp-open{background:none;color:#f5db83;border:0;box-shadow:none;padding:0;font:inherit;text-decoration:underline;min-height:0}
 `;document.head.append(style);
 const dialog=document.createElement("dialog");dialog.id="mp-dialog";dialog.setAttribute("aria-label","火星猪回栏");
-dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="432" aria-hidden="true"></canvas><div id="mp-hit"></div></div><p id="mp-note" role="status"></p><div id="mp-actions"><button id="mp-back" type="button">返回基地</button><button id="mp-retry" type="button">重试</button><button id="mp-next" type="button" hidden>下一关</button></div>';
+dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="432" aria-hidden="true"></canvas><div id="mp-hit"></div></div><p id="mp-note" role="status"></p><div id="mp-actions"><button id="mp-back" type="button">返回基地</button><button id="mp-retry" type="button">重试</button><button id="mp-next" type="button" hidden>下一关</button><button id="mp-density" type="button">密度测试</button></div>';
 document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
 const motions=new Map(), hitButtons=new Map();
 let shakeX=0,shakeY=0; // physical backing-store pixels, never CSS dialog transforms
+let normalSnapshot=null;
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
 // Retain the original choreography clock; only flight legs run at 70% speed.
 const RESCUE_BASE_MS=2400, RESCUE_FLIGHT_SPEED=.7;
@@ -41,7 +42,7 @@ function rescueTime(elapsed){
  return Math.min(1,.72+(e-RESCUE_ENTER_MS-RESCUE_GRAB_MS)*RESCUE_FLIGHT_SPEED/RESCUE_BASE_MS);
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
-function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
+function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(C.levels[s.level].test?182:s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(C.levels[s.level].test?1:12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
 function resize(){if(!dialog.open)return;if(busy){pendingResize=true;return}pendingResize=false;layout=geom();
  const cssW=canvas.clientWidth||Math.min(window.innerWidth||390,440),cssH=cssW*layout.H/W;
@@ -155,7 +156,7 @@ const longPigIndices=decodeLongPigIndices(longPigRLE);
 function longPigAtlas(variant){
  const key=pigPalettes[variant]?variant:"normal";
  if(!variantCache.has(key)){
-  const c=document.createElement("canvas");c.width=160;c.height=128;c.marsLongPig=true;
+  const c=document.createElement("canvas");c.width=160;c.height=128;c.marsLongPig=true;c.marsPigVariant=key;
   const g=c.getContext("2d"),img=g.createImageData(c.width,c.height),d=img.data;
   d.fill(0);
   const palette=pigPalettes[key]||sourcePigPalette;
@@ -177,7 +178,7 @@ const runPigIndices=decodeLongPigIndices(runPigRLE,8192),runPigCache=new Map();
 function runPigAtlas(variant){
  const key=pigPalettes[variant]?variant:"normal";
  if(!runPigCache.has(key)){
-  const c=document.createElement("canvas");c.width=c.height=128;c.marsLongPig=true;c.marsRunPig=true;
+  const c=document.createElement("canvas");c.width=c.height=128;c.marsLongPig=true;c.marsRunPig=true;c.marsPigVariant=key;
   const g=c.getContext("2d"),img=g.createImageData(128,128),data=img.data,palette=pigPalettes[key]||sourcePigPalette;
   data.fill(0);
   for(let dir=0;dir<4;dir++){
@@ -685,7 +686,7 @@ function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=
  if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)drawRunningPig({...f.p,dir:exit.dir},exit.x,exit.y,now-f.start,f.duration*.93);ctx.restore()}
  if(rescue){ctx.save();ctx.beginPath();ctx.rect(26,80,204,layout.mid+20);ctx.clip();drawRescue(rescue,now);ctx.restore()}
  if(result&&!fx)resultPanel()}
-function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")+" · "+BUILD+" · 长身图集20帧+跑步16帧"}
+function info(){ $("mp-note").textContent=notice+(C.levels[s.level].test?" · 密度 "+C.levels[s.level].count+"头 / 不影响存档":" · 测试存栏 "+herd+" 头")+(storageError?"（存档不可用）":"")+" · "+BUILD+" · 长身图集20帧+跑步16帧"}
 function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
  let b=hitButtons.get(key);if(!b){b=document.createElement("button");b.type="button";hitButtons.set(key,b);hit.append(b)}
  b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;
@@ -694,7 +695,7 @@ function controls(){if(!layout)return;const live=new Set();
  for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell,{w,h}=model.footprint(p);live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c*w/2,a.y-c*h/2,c*w,c*h,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx||!!rescue)}
  ["rotate","teleport","shuffle"].forEach((k,i)=>{live.add(k);button(k,["转向","传送","重排"][i]+" 剩余"+s.skills[k]+"次",109+i*45,layout.consoleY+28,41,44,()=>skill(k),busy||s.phase!=="play"||!s.skills[k],mode===k)});
  for(const [key,b] of hitButtons)if(!live.has(key)){b.remove();hitButtons.delete(key)}
- $("mp-back").disabled=busy;$("mp-retry").disabled=busy;$("mp-next").disabled=busy;$("mp-next").hidden=s.phase!=="won"||s.level>=C.levels.length-1;info()}
+ $("mp-back").disabled=busy;$("mp-retry").disabled=busy;$("mp-next").disabled=busy;$("mp-next").hidden=s.phase!=="won"||s.level>=C.normalLevels-1;$("mp-density").disabled=busy;$("mp-density").textContent=!C.levels[s.level].test?"密度测试":s.level+1<C.levels.length?"测试"+C.levels[s.level+1].count+"头":"退出测试";info()}
 function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
 function tick(now){
  raf=0;let changed=false;
@@ -706,7 +707,7 @@ function tick(now){
  if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
  if(busy)schedule();
 }
-function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,bonus:change.bonus,victims:s.phase==="lost"?selectLossVictims(s.pigs,change.lossCount):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！"+(change.bonus?"（满生命奖励 "+change.bonus+" 头）":""):"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;if(!C.levels[s.level].test)save();result={kind:s.phase,delta:change.delta,bonus:change.bonus,victims:s.phase==="lost"?selectLossVictims(s.pigs,change.lossCount):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！"+(change.bonus?"（满生命奖励 "+change.bonus+" 头）":""):"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
  const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="空间不足或会形成死局，请选择另一头猪。";info();return}
@@ -725,10 +726,11 @@ function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle
  }
  return
 }mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
-function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice="点击火星猪，沿头部朝向安全回栏。";resize()}
+function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice=C.levels[level].test?"密度测试：普通猪、果冻猪、巧克力猪。":"点击火星猪，沿头部朝向安全回栏。";resize()}
+function density(){if(busy)return;if(!C.levels[s.level].test){normalSnapshot={s,mode,result,notice,herd};herd=C.startHerd;start(C.normalLevels)}else if(s.level+1<C.levels.length){herd=C.startHerd;start(s.level+1)}else if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null;resize()}}
 function open(){if(dialog.open)return;if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");resize()}
-function close(){if(busy)return;if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
-$("mp-back").onclick=close;$("mp-retry").onclick=()=>start(s.level);$("mp-next").onclick=()=>{if(s.phase==="won"&&s.level+1<C.levels.length)start(s.level+1)};
+function close(){if(busy)return;if(normalSnapshot){({s,mode,result,notice,herd}=normalSnapshot);normalSnapshot=null}if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}
+$("mp-back").onclick=close;$("mp-retry").onclick=()=>start(s.level);$("mp-next").onclick=()=>{if(s.phase==="won"&&s.level+1<C.normalLevels)start(s.level+1)};$("mp-density").onclick=density;
 dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault()});window.addEventListener("resize",resize);
 // One bounded idle timer; animation loop already drives the CRT while busy.
 if(typeof window.setInterval==="function")window.setInterval(()=>{if(dialog.open&&!busy&&layout)paint()},170);

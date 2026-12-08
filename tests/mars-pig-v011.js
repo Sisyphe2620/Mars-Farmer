@@ -14,7 +14,7 @@ for(let l=0;l<2;l++)for(let seed=0;seed<128;seed++){
  assert.equal(model.act(u,u.pigs[0].id,"teleport").kind,"teleport");assert.equal(u.skills.teleport,0);assert(model.solve(u));
  const q=u.pigs[0],prev=q.dir,rot=model.act(u,q.id,"rotate");if(rot.kind==="unsafe"){assert.equal(q.dir,prev);assert.equal(u.skills.rotate,1)}else{assert(model.solve(u));assert(u.pigs.every(p=>model.fits(p,u.pigs,u.cols,u.rows)));assert.equal(u.skills.rotate,0)}
 }
-function run(model,ui,initialHerd=null,roll=null){
+function run(model,ui,initialHerd=null,roll=null,dense=false){
 const raw=model;model={...raw,settle:(s,h)=>raw.settle(s,h,()=>roll===null?(s.phase==="won"?.2:.9):roll)};
 const assert=(v,m)=>{if(!v)throw Error(m)};
 const ids={},events={},store={},queue=[],draws=[],labels=[],impactRects=[],labelPositions=[],frameOffsets=[],clipOffsets=[],pigOffsets=[];let clock=0;
@@ -33,8 +33,35 @@ const get=k=>ids[k],hit=()=>get("mp-hit").children;function click(prefix){const 
 function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");clock+=50;queue.shift()(clock)}}
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
+if(dense){
+ const saved=store["mars-pig-v011"], counts=[60,84,112];
+ for(let l=2;l<5;l++){
+  const drawAt=draws.length;get("mp-density").onclick();
+  const b=raw.create(l),n=counts[l-2];assert(hit().length===n+3,"dense touch count");assert(get("mp-note").textContent.includes("密度 "+n+"头"),"dense status");
+  const images=draws.slice(drawAt).filter(a=>a[0].marsLongPig);
+  for(const variant of ["normal","jelly","chocolate"])assert(images.filter(a=>a[0].marsPigVariant===variant).length===b.pigs.filter(p=>(p.variant||"normal")===variant).length,"actual "+variant+" sprites");
+  for(const [w,h,dpr] of [[320,568,2],[390,844,3],[430,932,3]]){
+   win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();
+   const targets=hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪 ")).map(b=>[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]));
+   assert(targets.length===n,"dense target count");
+   for(let a=0;a<targets.length;a++){const [x,y,w,h]=targets[a];assert(x>=0&&y>=0&&x+w<=100.1&&y+h<=100.1,"dense target bounds");for(let j=a+1;j<targets.length;j++){const [X,Y,W,H]=targets[j];assert(Math.min(x+w,X+W)-Math.max(x,X)<.01||Math.min(y+h,Y+H)-Math.max(y,Y)<.01,"dense target overlap")}}
+  }
+  const rare=b.pigs.find(p=>p.variant&&!raw.path(p,b.pigs,b.cols,b.rows).hit)||b.pigs.find(p=>!raw.path(p,b.pigs,b.cols,b.rows).hit);
+  click("火星猪 "+(rare.id+1)+" 朝");assert(get("mp-density").disabled,"dense controls lock");flush();
+  assert(hit().length===n+2,"dense exit");
+  get("mp-retry").onclick();assert(hit().length===n+3,"dense retry");
+  click("重排");flush();assert(hit().length===n+3,"dense shuffle");
+  get("mp-retry").onclick();
+  const blocked=b.pigs.find(p=>raw.path(p,b.pigs,b.cols,b.rows).hit);
+  for(let j=0;j<3;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
+  assert(store["mars-pig-v011"]===saved,"dense loss does not save");
+ }
+ get("mp-density").onclick();assert(hit().length===33&&get("mp-note").textContent.includes("测试存栏"),"restore normal board");
+ get("mp-density").onclick();get("mp-back").onclick();ids["mp-open"].onclick();assert(hit().length===33,"return from stress mode to normal");
+ return {densityChecks:3,counts};
+}
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.5")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.6")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -216,4 +243,5 @@ for(let j=0;j<10000;j++){
 assert.equal(winCounts.join(","),"1000,2000,4000,2000,800,200");
 assert.equal(lossCounts.join(","),"5000,3500,1500");
 assert.equal(model.settle({phase:"lost",pigs:[{}]},0,()=>.99).lossCount,1);
-console.log({cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});
+for(let l=2;l<5;l++)for(let seed=0;seed<16;seed++){const b=model.create(l,seed),n=model.config.levels[l].count;assert.equal(b.pigs.length,n);assert.equal(new Set(b.pigs.flatMap(p=>model.cells(p).map(c=>c.join(",")))).size,n*2);assert(b.pigs.every(p=>model.fits(p,b.pigs,b.cols,b.rows)));assert.equal(model.solve(b).length,n);const before=new Map(b.pigs.map(p=>[p.id,p.variant]));assert(model.shuffle(b)&&model.solve(b));assert(b.pigs.every(p=>before.get(p.id)===p.variant));}
+console.log({density:run(model,ui,null,null,true),cleared,moves,collisions,shuffles,dispersionChecks,distinctTargetSets:seen.size,craterVariants:3,winCounts,lossCounts,...run(model,ui),zeroStock:run(model,ui,0),oneStock:run(model,ui,1),variable:[.05,.15,.45,.75,.94,.99].map(r=>run(model,ui,null,r))});

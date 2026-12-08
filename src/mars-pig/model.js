@@ -1,7 +1,7 @@
 /* Mars Pig puzzle V0.12.0. Rectangular two-cell footprints. */
 (function(root){
 "use strict";
-const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721}]});
+const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,normalLevels:2,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721},{cols:12,rows:10,count:60,seed:6191,test:true},{cols:12,rows:14,count:84,seed:8411,test:true},{cols:14,rows:16,count:112,seed:11213,test:true}]});
 const vectors=[[0,1],[-1,0],[1,0],[0,-1]], clockwise=[1,3,0,2];
 function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function footprint(p){return p.dir===1||p.dir===2?{w:2,h:1}:{w:1,h:2}}
@@ -34,6 +34,32 @@ function assign(pigs,cols,rows,r){
  }
  return result;
 }
+// Dense stress boards start from a full tiling and randomize neighboring
+// domino pairs, so even 100% occupancy is generated without greedy dead ends.
+function densePack(cols,rows,ids,seed){
+ const r=rng(seed),N=cols*rows/2;
+ function make(mixed){
+  const board=new Int32Array(cols*rows),tiles=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x+=2){
+   const i=tiles.length;tiles.push({x,y,dir:1});board[y*cols+x]=board[y*cols+x+1]=i;
+  }
+  function flip(x,y){
+   const a=board[y*cols+x],b=board[y*cols+x+1],c=board[(y+1)*cols+x],d=board[(y+1)*cols+x+1];
+   if(a===b&&c===d&&a!==c){
+    tiles[a]={x,y,dir:0};tiles[c]={x:x+1,y,dir:0};board[y*cols+x+1]=c;board[(y+1)*cols+x]=a;
+   }else if(a===c&&b===d&&a!==b){
+    tiles[a]={x,y,dir:1};tiles[b]={x,y:y+1,dir:1};board[(y+1)*cols+x]=b;board[y*cols+x+1]=a;
+   }
+  }
+  if(mixed){for(let k=0;k<N*30;k++)flip(Math.floor(r()*(cols-1)),Math.floor(r()*(rows-1)))}
+  else flip(0,0);
+  return shuffleArray(tiles,r).slice(0,ids.length).map((p,i)=>({...p,id:ids[i]}));
+ }
+ for(let i=0;i<80;i++){
+  const pigs=make(true),a=assign(pigs,cols,rows,r);if(a&&a.some(p=>footprint(p).w===2)&&a.some(p=>footprint(p).h===2))return a;
+ }
+ const fallback=assign(make(false),cols,rows,r);if(!fallback)throw Error("dense packing failed");return fallback;
+}
 function pack(cols,rows,ids,seed){
  const r=rng(seed),candidates=[];
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(x+1<cols)candidates.push({x,y,dir:1});if(y+1<rows)candidates.push({x,y,dir:0})}
@@ -57,7 +83,12 @@ function pack(cols,rows,ids,seed){
 }
 function create(level=0,seedOffset=0){
  const def=config.levels[level];if(!def)throw Error("invalid level");
- const pigs=pack(def.cols,def.rows,Array.from({length:def.count},(_,i)=>i),def.seed+seedOffset);
+ const ids=Array.from({length:def.count},(_,i)=>i);
+ const pigs=(def.test?densePack:pack)(def.cols,def.rows,ids,def.seed+seedOffset);
+ if(def.test){
+  const shuffled=shuffleArray(pigs.slice(),rng(def.seed+seedOffset+199)),n=Math.round(def.count*.1);
+  for(let i=0;i<n*2;i++)shuffled[i].variant=i<n?"jelly":"chocolate";
+ }
  return {level,cols:def.cols,rows:def.rows,pigs,lives:config.lives,phase:"play",skills:{rotate:1,teleport:1,shuffle:1},turn:0};
 }
 function solve(s){const pigs=s.pigs.slice(),order=[];while(pigs.length){const map=occupancy(pigs),i=pigs.findIndex(p=>!path(p,pigs,s.cols,s.rows,map).hit);if(i<0)return null;order.push(pigs[i].id);pigs.splice(i,1)}return order}
@@ -83,7 +114,7 @@ function act(s,id,mode="move"){
  if(route.hit){s.lives=Math.max(0,s.lives-1);finish(s);return {kind:"collision",hit:route.hit.id,steps:route.steps}}
  s.pigs=s.pigs.filter(q=>q.id!==id);finish(s);return {kind:"exit",steps:route.steps};
 }
-function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;const variants=new Map(s.pigs.map(p=>[p.id,p.variant]));s.pigs=pack(s.cols,s.rows,s.pigs.map(p=>p.id),config.levels[s.level].seed+s.turn+571).map(p=>variants.get(p.id)?{...p,variant:variants.get(p.id)}:p);s.skills.shuffle--;s.turn++;return true}
+function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;const variants=new Map(s.pigs.map(p=>[p.id,p.variant]));s.pigs=(config.levels[s.level].test?densePack:pack)(s.cols,s.rows,s.pigs.map(p=>p.id),config.levels[s.level].seed+s.turn+571).map(p=>variants.get(p.id)?{...p,variant:variants.get(p.id)}:p);s.skills.shuffle--;s.turn++;return true}
 // A single independent draw at settlement; no streak or spending modifiers.
 function weightedCount(weights,random){
  let roll=Math.max(0,Math.min(1-Number.EPSILON,random()))*100;

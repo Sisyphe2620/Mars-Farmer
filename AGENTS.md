@@ -1,5 +1,5 @@
 # AI 开发规则
-- 新对话先读 docs/HANDOFF.md；V0.8 为已验收基地视觉基准，V0.10.7 为用户暂时验收通过的矿石拓荒基准；未经用户明确授权不得改变已确认画面或玩法。固定测试网址：https://mars-farmer.vercel.app 。
+- 新对话先读 docs/HANDOFF.md；V0.8 为已验收基地视觉基准，V0.10.7 为用户暂时验收通过的矿石拓荒基准；未经用户明确授权不得改变已确认画面或玩法。固定且唯一测试发布网址：https://sisyphe2620.github.io/Mars-Farmer/ （GitHub Pages）。不主动发布至Vercel/Netlify；原平台自动部署由用户关闭。每版本合并一次提交。
 - 以 docs/GAME_DESIGN.md 和 docs/ART_STYLE.md 为设计依据；用户明确的新决定优先，并更新文档。
 - 禁止引入塔防、战斗拓荒。禁止未经同意更换美术风格、网格规格或引擎。
 - 节省 Token：先读 docs/PROGRESS.md，再仅阅读本任务相关文档、文件和差异；不要反复扫描整个仓库、全部图片或生成文件。
