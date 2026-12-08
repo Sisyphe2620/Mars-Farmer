@@ -11,7 +11,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const quickOrder=[...cells].sort((a,b)=>a.top-b.top||a.left-b.left);
  const quickButtons=quickOrder.map((q,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell";quickGrid.append(b);b.onclick=()=>{if(active||queue.length)return;if(batch){selected=selected.includes(q.id)?selected.filter(id=>id!==q.id):[...selected,q.id];refresh(true)}else chooseCell(q)};return {b,q,i}});
  quick.onclick=()=>{quickGrid.hidden=!quickGrid.hidden;quick.setAttribute("aria-expanded",String(!quickGrid.hidden));quick.textContent=quickGrid.hidden?"农田快捷选择 ▾":"收起快捷选择 ▴";refresh(true)};
- function typeFrame(){const n=Math.min(fullHint.length,Math.floor(Math.max(0,now-typeAt)/48)+1);if(n>typed){typed=n;hint.textContent=fullHint.slice(0,n)}hint.dataset.typing=String(typed<fullHint.length)}
+ function typeFrame(){const n=Math.min(fullHint.length,Math.floor(Math.max(0,now-typeAt)/48)+1);if(n>typed){typed=n;hint.textContent=fullHint.slice(0,n)}const typing=String(typed<fullHint.length);if(hint.dataset.typing!==typing)hint.dataset.typing=typing}
  function typeHint(next){if(next===fullHint)return;fullHint=next;typeAt=now;typed=0;hint.textContent="";typeFrame()}
  function completeHint(){typed=fullHint.length;hint.textContent=fullHint;hint.dataset.typing="false"}
  hint.onclick=completeHint;hint.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();completeHint()}};
@@ -21,7 +21,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const save=()=>{try{localStorage.setItem(C.saveKey,JSON.stringify(s));storageOK=true}catch(_){storageOK=false}};
  function setMessage(m){message=m;refresh(true)}
  function currentCrop(){return Number(seed.value)}
- function hit(x,y){const direct=cells.find(q=>x>=q.left&&x<q.left+q.w&&y>=q.top&&y<q.top+q.h);if(direct)return direct;
+ function hit(x,y){const direct=cells.find(q=>x>=q.left&&x<q.left+q.w&&y>=q.top&&y<q.top+q.h);if(direct)return direct;if(roadNav.onRoad(x,y))return null;
   let best=null,d=Infinity;for(const q of cells){if(x<q.left-5||x>q.left+q.w+5||y<q.top-5||y>q.top+q.h+5)continue;const v=(x-q.x)**2+(y-q.top-q.h/2)**2;if(v<d){best=q;d=v}}return best}
  function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
