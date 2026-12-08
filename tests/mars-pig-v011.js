@@ -89,7 +89,7 @@ if(dense){
  return {densityChecks:counts.length,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.13.2")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.13.3")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);
@@ -214,6 +214,28 @@ assert.equal(model.hint(hintEmpty),null);assert.equal(hintEmpty.skills.hint,1);
 const hintBlocked={cols:4,rows:1,pigs:[{id:0,x:0,y:0,dir:2},{id:1,x:2,y:0,dir:1}],phase:"play",skills:{hint:1}};
 assert.equal(model.hint(hintBlocked),null);assert.equal(hintBlocked.skills.hint,1);
 const ui=fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8");
+
+// Verify actual runtime glyph renderer: unified green, integer placement,
+// near-equal ink area and common centered 20x20 design grid.
+const glyphStart=ui.indexOf("const SKILL_GLYPHS="),glyphEnd=ui.indexOf("function lowerLamps()",glyphStart);
+assert(glyphStart>=0&&glyphEnd>glyphStart);
+const glyphStats=new Function("assert",ui.slice(glyphStart,glyphEnd)+`
+ const GREEN="#8cda59";let calls=[];
+ function rect(x,y,w,h,c){calls.push([x,y,w,h,c])}
+ return ["hint","teleport","shuffle"].map(id=>{
+  calls=[];transparentSkill(id,0,0,24,24);
+  assert(calls.length>0);
+  assert(calls.every(([x,y,w,h,c])=>[x,y,w,h].every(Number.isInteger)&&x>=2&&y>=2&&x+w<=22&&y+h<=22&&c===GREEN));
+  const minX=Math.min(...calls.map(r=>r[0])),maxX=Math.max(...calls.map(r=>r[0]+r[2])),minY=Math.min(...calls.map(r=>r[1])),maxY=Math.max(...calls.map(r=>r[1]+r[3]));
+  const ink=calls.reduce((n,r)=>n+r[2]*r[3],0);
+  assert(maxX-minX>=12&&maxY-minY>=15);
+  assert(Math.abs((minX+maxX)/2-12)<=1&&Math.abs((minY+maxY)/2-12)<=1);
+  return {id,ink,w:maxX-minX,h:maxY-minY};
+ });
+`)(assert);
+assert(Math.max(...glyphStats.map(g=>g.ink))/Math.min(...glyphStats.map(g=>g.ink))<=1.30,"consistent glyph ink area");
+console.log({glyphStats});
+
 const paletteSource=ui.slice(ui.indexOf("const pigPalettes="),ui.indexOf("const longPigRLE="));
 const swap=new Function(paletteSource+"return recolorPigPixel")();
 const assetSource=ui.slice(ui.indexOf("const longPigRLE="),ui.indexOf("function longPigAtlas("));

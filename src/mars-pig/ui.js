@@ -2,7 +2,7 @@
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.13.2";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.13.3";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -290,30 +290,20 @@ function rotatingEarth(now){
  pixelImage(pigEarth,0,0,26,26,37,4,14,14);
 }
 // Keep only the luminous strokes of the skill sprites; leave the original CRT panel visible.
-const skillArt=new Map();
+
+// One shared 20x20 CRT glyph grid, one palette, one integral pixel scale.
+// Identical icon box; the skill count and touch rectangle are unchanged.
+const SKILL_GLYPHS={"hint":["00000000000000000000","00000000011000000000","00110000011000001100","00011001111110011000","00000011111111000000","00000111000011100000","00001110000001110000","00001110000001110000","00001110000001110000","00000111000011100000","00000011100111000000","00000001111110000000","00000001111110000000","00000001111110000000","00000001111110000000","00000001111110000000","00000000111100000000","00000000111100000000","00000000000000000000","00000000000000000000"],"teleport":["00000000000000000000","00000000011000000000","00000000111100000000","00000001111110000000","00000011111111000000","00000111111111100000","00000000111100000000","00000000111100000000","00001100111100110000","00001110000001110000","00011111111111111000","00011000000000011000","00011011000011011000","00011000000000011000","00111000111100011100","00111100000000111100","00011111111111111000","00000111111111100000","00000000000000000000","00000000000000000000"],"shuffle":["00000000000000000000","00000000000000000000","00000000000000110000","00000000000000111000","01111000000001111100","01111100000011111110","00011110000111111000","00001111001111100000","00000111111110000000","00000001111100000000","00000000111100000000","00000001111110000000","00000011110111100000","00000111100011111000","01111111000001111110","01111110000000111100","01111100000000111000","00000000000000110000","00000000000000000000","00000000000000000000"]};
 function transparentSkill(id,x,y,w,h){
- if(id==="hint"){
-  const rows=["00000100000","01000100010","00100000100","00011111000","00110001100","01100000110","11000000011","01000000010","00100000100","00010001000","00011111000","00001110000","00011111000","00001110000"];
-  const k=Math.max(1,Math.floor(Math.min(w/11,h/14))),ox=Math.round(x+(w-11*k)/2),oy=Math.round(y+(h-14*k)/2);
-  rows.forEach((r,j)=>[...r].forEach((v,a)=>{if(v==="1")rect(ox+a*k,oy+j*k,k,k,GREEN)}));return;
- }
- if(!skin.complete||!skin.naturalWidth)return;
- if(!skillArt.has(id)){
-  const [a,b,c,d]=slices[id],cv=document.createElement("canvas");cv.width=c*atlasScale;cv.height=d*atlasScale;
-  const g=cv.getContext("2d");g.drawImage(skin,a*atlasScale,b*atlasScale,cv.width,cv.height,0,0,cv.width,cv.height);
-  const img=g.getImageData(0,0,cv.width,cv.height),p=img.data;
-  let l=cv.width,t=cv.height,r=-1,bottom=-1;
-  for(let i=0;i<p.length;i+=4){
-   if(!p[i+3]||p[i+1]<105||p[i+1]<p[i]*1.08||p[i+1]<p[i+2]*1.15){p[i+3]=0;continue}
-   const px=(i/4)%cv.width,py=Math.floor(i/4/cv.width);
-   l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);bottom=Math.max(bottom,py);
+ const rows=SKILL_GLYPHS[id];if(!rows)return;
+ const k=Math.max(1,Math.floor(Math.min(w,h)/20)),ox=Math.round(x+(w-20*k)/2),oy=Math.round(y+(h-20*k)/2);
+ for(let j=0;j<20;j++){
+  const row=rows[j];for(let a=0;a<20;){
+   if(row[a]!=="1"){a++;continue}
+   let b=a+1;while(b<20&&row[b]==="1")b++;
+   rect(ox+a*k,oy+j*k,(b-a)*k,k,GREEN);a=b;
   }
-  g.putImageData(img,0,0);
-  skillArt.set(id,{cv,l,t,w:r-l+1,h:bottom-t+1});
  }
- const a=skillArt.get(id);if(a.w<=0||a.h<=0)return;
- const scale=Math.min(w/a.w,h/a.h),dw=a.w*scale,dh=a.h*scale;
- pixelImage(a.cv,a.l,a.t,a.w,a.h,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
 }
 function lowerLamps(){
  // Replace the original cropped corners with the complete top-corner lamp sprites.
