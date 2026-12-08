@@ -1,4 +1,4 @@
-/* V0.11.17 Mars Pig; impact shake, ejecta and persistent varied craters. */
+/* V0.11.18 Mars Pig; stronger meteor impacts and sculpted persistent craters. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -222,7 +222,7 @@ function lowerLamps(){
  }else{lamp(24,layout.bottomY+2);lamp(232,layout.bottomY+2)}
 }
 function resultPanel(){
- const x=42,y=108,w=172,h=result.kind==="won"?49:37;
+ const x=42,y=result.kind==="won"?108:39,w=172,h=result.kind==="won"?49:37;
  rect(x+3,y,w-6,h,"#795c52");rect(x,y+3,w,h-6,"#795c52");
  rect(x+3,y+2,w-6,h-4,"#c2a28b");rect(x+2,y+4,w-4,h-8,"#c2a28b");
  rect(x+5,y+4,w-10,h-8,"#193224");
@@ -395,20 +395,46 @@ function panicPose(p,t){
  return {p:{...p,dir:dirs[(base+look)%4]},frame:step,jitter:Math.round(pulse*1.5*strength),hop:Math.round(bounce*2*strength),sx:1+.045*pulse*strength,sy:1-.05*pulse*strength};
 }
 // Meteor choreography follows the exact settled loss count; no extra damage.
-// Three deliberately different stepped, top-down crater silhouettes.
-const CRATER_ROWS=[
- ["....hhhrr....","..hhrrdddrr..",".hrdddddddmr.","hrdddddddmmrs","hrddddddmmlrs",".rdddmmllrrs.",".srrllllrrss.","...ssssss...."],
- ["...hhrrrr..","..hrdddmrr.",".hrddddmrs.","hrddddmmrrs","rdddmmllrrs",".rrlllrsss.","..sssss...."],
- [".....hhrrr.....","...hhrrdddrr...","..hrdddddddmrr.",".hrddddddddmmrs","hrdddddddmmmlrs","hrddddddmmllrrs",".rrdddmmlllrrs.","..srrllllrrss..","....sssssss...."]
+// Three sculpted crater profiles, rasterized once in hard-edged pixel colors.
+const CRATER_PROFILES=[
+ {w:23,h:15,phase:.4,rough:.12,depth:1},
+ {w:19,h:16,phase:2.3,rough:.18,depth:.86},
+ {w:25,h:13,phase:4.1,rough:.15,depth:1.15}
 ];
-const CRATER_COLORS={h:"#bb744b",r:"#a25738",d:"#542b29",m:"#71382e",l:"#8c4935",s:"#602c27"};
+function craterRows({w,h,phase,rough,depth}){
+ const rows=[];
+ for(let y=0;y<h;y++){
+  let row="";
+  for(let x=0;x<w;x++){
+   const nx=(x-(w-1)/2)/(w*.45),ny=(y-(h-1)/2)/(h*.43);
+   const angle=Math.atan2(ny,nx),edge=1+rough*Math.sin(angle*5+phase)+.045*Math.sin(angle*9-phase);
+   const r=Math.hypot(nx,ny)/edge,light=-(nx*.60+ny*.80);
+   const inner=Math.hypot((nx+.045*depth)/.73,(ny+.11*depth)/.70)/edge;
+   let c=".";
+   if(r<1.08&&ny>0&&r>=.98)c="s";
+   if(r<1){
+    if(r>.91)c=light>.15?"h":light<-.25?"s":"r";
+    else if(r>.76)c=light>.25?"H":light<-.3?"b":"r";
+    else if(inner>.90)c=light>.06?"m":"l";
+    else if(inner>.68)c=light>0?"s":light<-.30?"L":"m";
+    else if(inner>.49)c=light>.18?"d":"m";
+    else c=depth>1.05?"D":"d";
+   }
+   row+=c;
+  }
+  rows.push(row);
+ }
+ return rows;
+}
+const CRATER_ROWS=CRATER_PROFILES.map(craterRows);
+const CRATER_COLORS={H:"#d2945c",h:"#bd7648",r:"#9f5135",b:"#77382b",s:"#602c27",m:"#71382e",l:"#a35a39",L:"#bb7247",d:"#542b29",D:"#542b29"};
 function lossEvents(victims,random=Math.random){
  const variant=Math.floor(random()*CRATER_ROWS.length);
  const ids=victims.length?victims:[null];
  return ids.map((id,i)=>({id,impact:victims.length?.43+i*.13:.48,variant:(variant+i)%CRATER_ROWS.length,seed:Math.floor(random()*65536)}));
 }
 function impactShake(events,elapsed){
- const offsets=[[4,-2],[-3,2],[3,1],[-2,-1],[2,1],[-1,0],[1,0],[0,0]];
+ const offsets=[[7,-4],[-6,3],[5,3],[-4,-2],[3,2],[-2,-1],[1,0],[0,0]];
  let x=0,y=0;
  for(const e of events){
   const age=elapsed-e.impact*LOSS_MS;
@@ -425,7 +451,7 @@ function applyShake(now){
  if((dialog.style.transform||"")!==transform)dialog.style.transform=transform;
 }
 function drawCrater(a,e){
- const rows=CRATER_ROWS[e.variant],unit=2;
+ const rows=CRATER_ROWS[e.variant],unit=Math.min(1.25,layout.cell/23);
  const width=Math.max(...rows.map(r=>r.length))*unit,height=rows.length*unit;
  const x=Math.round(a.x-width/2),y=Math.round(a.y-height/2+2);
  for(let j=0;j<rows.length;j++){
@@ -444,15 +470,15 @@ function drawCrater(a,e){
 }
 function drawEjecta(a,e,v){
  const age=v*LOSS_MS;
- if(age<0||age>=780)return;
- for(let j=0;j<15;j++){
-  const seed=(e.seed*37+j*977)%4093,delay=seed%55;
-  const q=(age-delay)/(430+seed%290);
+ if(age<0||age>=970)return;
+ for(let j=0;j<32;j++){
+  const seed=(e.seed*37+j*977)%4093,delay=seed%38;
+  const q=(age-delay)/(560+seed%360);
   if(q<0||q>=1)continue;
-  const angle=j*Math.PI*2/15+(e.seed%37)*.11;
-  const travel=12+seed%20,arc=12+seed%15;
+  const angle=j*Math.PI*2/32+(e.seed%37)*.11;
+  const travel=19+seed%33,arc=15+seed%25;
   const x=a.x+Math.cos(angle)*travel*q,y=a.y+Math.sin(angle)*travel*.68*q-4*arc*q*(1-q);
-  const z=Math.max(1,(2+seed%3)-(q>.8?1:0));
+  const z=Math.max(1,(2+seed%4)-(q>.8?1:0));
   const color=j%3===0?"#67332b":j%3===1?"#b96d46":"#d28a58";
   rect(x-z/2,y-z/2,z,z,color);
   if(z>=3)rect(x-z/2,y-z/2,z-1,1,"#df9d68");
@@ -482,30 +508,46 @@ function drawLoss(f,t){
   if(v>=-.21&&v<0){
    const q=(v+.21)/.21,x=a.x+62*(1-q),y=a.y-106*(1-q);
    // Chunky, stepped ember trail, with a dark brown rocky core.
-   for(let k=5;k>=1;k--){const xx=x+k*5,yy=y-k*8,r=Math.max(2,6-k);
-    rect(xx-r,yy-r,2*r,2*r,k>3?"#a24e34":"#d17a45");
-    if(k<4)rect(xx-1,yy-2,3,4,"#f0bc72");
+   for(let k=7;k>=1;k--){const xx=x+k*6,yy=y-k*9,r=Math.max(2,9-k);
+    rect(xx-r,yy-r,2*r,2*r,k>4?"#a24e34":"#d17a45");
+    if(k<5)rect(xx-2,yy-3,4,6,"#f0bc72");
    }
-   rect(x-5,y-3,10,7,"#63372c");rect(x-3,y-5,6,11,"#63372c");
-   rect(x-3,y-3,6,6,"#a75b3a");rect(x-2,y-4,5,2,"#edac63");rect(x+1,y,3,3,"#82402f");
+   rect(x-8,y-5,16,11,"#63372c");rect(x-5,y-8,10,17,"#63372c");
+   rect(x-5,y-5,10,10,"#a75b3a");rect(x-4,y-6,8,3,"#edac63");rect(x+2,y,5,5,"#82402f");
   }
-  if(v>=0&&v<.32){
-   const q=v/.32,r=4+q*18;
-   if(v<.055){
-    rect(a.x-7,a.y-2,14,4,"#f0bd79");
-    rect(a.x-2,a.y-7,4,14,"#edaa61");
+  if(v>=0&&v<.30){
+   const age=v*LOSS_MS,q=v/.30;
+   if(age<105){
+    const r=Math.round(7+age*.10),col=age<45?"#ffe3a0":"#eeb36c";
+    rect(a.x-3,a.y-r,6,2*r,col);rect(a.x-r,a.y-3,2*r,6,col);
+    for(const side of [-1,1]){
+     line(a.x,a.y,a.x+side*r,a.y-r*.65,"#edaa61");
+     line(a.x,a.y,a.x+side*r,a.y+r*.65,"#edaa61");
+    }
    }
-   // Opaque pixel dust conceals the loss, then disperses into the terrain.
-   const color=q<.43?"#bd7952":q<.72?"#a95c3d":"#94503a";
-   if(q<.45){
-    rect(a.x-10,a.y-6,20,12,color);rect(a.x-7,a.y-9,14,18,color);
-    rect(a.x-4,a.y-11,8,5,"#cf8c5a");
+   if(age<300){
+    const rad=8+age*.12,ry=rad*.51;
+    for(let j=0;j<24;j++){
+     const angle=j*Math.PI/12;
+     if((j+e.seed)%5===0)continue;
+     const x=a.x+Math.cos(angle)*rad,y=a.y+Math.sin(angle)*ry;
+     rect(x-2,y-1,4,2,age<125?"#e9ad68":"#bb744b");
+    }
    }
-   for(let j=0;j<8;j++){
-    const angle=j*Math.PI/4+e.impact;
-    const x=a.x+Math.cos(angle)*r,y=a.y+Math.sin(angle)*r*.68-3*q;
-    const z=Math.max(1,Math.round(6-5*q));
-    rect(x-z/2,y-z/2,z,z,color);
+   const cloud=q<.42?"#bd7952":q<.72?"#a95c3d":"#94503a";
+   for(let j=0;j<12;j++){
+    const angle=j*Math.PI/6+e.impact,rad=4+q*30;
+    const rise=(j%3)*5*Math.sin(q*Math.PI);
+    const x=a.x+Math.cos(angle)*rad,y=a.y+Math.sin(angle)*rad*.56-rise;
+    const z=Math.max(1,Math.round(9*(1-q)));
+    rect(x-z/2,y-z/2,z,z,cloud);
+    if(z>5)rect(x-z/2+1,y-z/2,z-2,2,"#cf8c5a");
+   }
+   if(q<.34){
+    const w=22+q*18,h=17+q*25;
+    rect(a.x-w/2,a.y-h*.65,w,h*.65,"#b9774d");
+    rect(a.x-w*.34,a.y-h,w*.68,h,"#b9774d");
+    rect(a.x-w*.25,a.y-h,w*.48,4,"#d4925d");
    }
   }
   drawEjecta(a,e,v);
