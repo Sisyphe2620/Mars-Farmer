@@ -1,4 +1,4 @@
-/* V0.11.6 Mars Pig; restore dark mud outline and unify surrounding soil. */
+/* V0.11.7 Mars Pig; remove atlas artifacts and repair skill bezel. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -44,7 +44,20 @@ function pixelImage(img,a,b,c,d,x,y,w,h){
 function pos(p){return {x:layout.x0+(p.x+.5)*layout.cell,y:layout.y0+(p.y+.5)*layout.cell}}
 function rect(x,y,w,h,color){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=color;ctx.fillRect(dx(x),dy(y),Math.max(0,dx(x+w)-dx(x)),Math.max(0,dy(y+h)-dy(y)));ctx.restore()}
 function label(t,x,y,size=9,color=GREEN,align="center"){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font="600 "+Math.max(1,Math.round(size*canvas.width/W))+"px system-ui,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,dx(x),dy(y));ctx.restore()}
-function piece(id,x,y,w,h,sourceH){const [a,b,c,d]=slices[id];if(!skin.complete||!skin.naturalWidth)return;pixelImage(skin,a*atlasScale,b*atlasScale,c*atlasScale,(sourceH||d)*atlasScale,x,y,w,h)}
+let cleanedSkin=null;
+function cleanSkin(){
+ if(cleanedSkin)return cleanedSkin;
+ const c=document.createElement("canvas");c.width=skin.naturalWidth;c.height=skin.naturalHeight;
+ const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(skin,0,0);
+ // Remove the cropped rock fragment in the top soil strip.
+ g.drawImage(skin,75,98,8,2,67,98,8,2);
+ // Remove baked green flecks above the CRT grid; keep the rotating wireframe.
+ g.drawImage(skin,44,144,3,2,47,144,3,2);
+ // Restore the missing teleport-button right bezel using the matching shuffle bezel.
+ g.drawImage(skin,235,161,4,27,190,161,4,27);
+ cleanedSkin=c;return c;
+}
+function piece(id,x,y,w,h,sourceH){const [a,b,c,d]=slices[id];if(!skin.complete||!skin.naturalWidth)return;pixelImage(id==="top"||id==="console"?cleanSkin():skin,a*atlasScale,b*atlasScale,c*atlasScale,(sourceH||d)*atlasScale,x,y,w,h)}
 function sprite(id,x,y,size,sx=1,sy=1){const m=M[id];if(!m||!atlas.complete||!atlas.naturalWidth)return;
  let w=Math.max(1,size*sx),h=Math.max(1,size*m.h/m.w*sy);
  // Idle and uncompressed sprites prefer integer source-pixel magnification,
