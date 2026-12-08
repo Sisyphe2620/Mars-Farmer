@@ -84,9 +84,9 @@ function exitRoute(p){const a=pos(p),left=34,right=222,top=112,bottom=layout.bot
  if(p.dir===1){add(left,a.y);add(left,top)}
  if(p.dir===2){add(right,a.y);add(right,top)}
  if(p.dir===3)add(a.x,top);
- add(128,top);add(128,72);let total=0;for(let i=1;i<pts.length;i++)total+=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);return {pts,total};
+ add(128,top);add(128,64);let total=0;for(let i=1;i<pts.length;i++)total+=Math.abs(pts[i].x-pts[i-1].x)+Math.abs(pts[i].y-pts[i-1].y);return {pts,total};
 }
-function routeSample(route,t){let d=route.total*Math.min(1,Math.max(0,t));const pts=route.pts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);if(d<=len||i===pts.length-1){const f=Math.min(1,d/len);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,dir:b.x>a.x?2:b.x<a.x?1:b.y>a.y?0:3,gate:i===pts.length-1?Math.min(1,f*4):i===pts.length-2?Math.max(0,(f-.65)/.35):0}}d-=len}return {...pts[pts.length-1],dir:3,gate:1}}
+function routeSample(route,t){let d=route.total*Math.min(1,Math.max(0,t));const pts=route.pts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);if(d<=len||i===pts.length-1){const f=Math.min(1,d/len);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,dir:b.x>a.x?2:b.x<a.x?1:b.y>a.y?0:3,gate:i===pts.length-1?1:i===pts.length-2?Math.max(0,(f-.65)/.35):0}}d-=len}return {...pts[pts.length-1],dir:3,gate:1}}
 
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  ground();gate(gateOpen);lamp(16,layout.bottomY+3);lamp(240,layout.bottomY+3);
