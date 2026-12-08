@@ -1,4 +1,4 @@
-/* V0.11.2 Mars Pig; isolated from base and terraforming. */
+/* V0.11.3 Mars Pig; CRT polish and natural arena edges. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -71,10 +71,23 @@ function crtPig(x,y,now){
  for(const zz of [-2,2]){const p=proj([23,3,zz]);rect(Math.round(p[0]),Math.round(p[1]),1,2,GREEN)}
  wire([[-13,5,0],[-17,7,0],[-19,5,0],[-17,3,0]]);
 }
+let groundCache=null;
 function ground(){
  const top=104,bottom=layout.bottomY-4;
- for(let y=top+4;y<bottom-4;y+=3){const i=(y-top)/3|0,l=29+[1,3,2,4,1,2,0,3][i%8],r=227-[2,0,3,1,4,2,1][i%7];rect(l,y,r-l,Math.min(3,bottom-4-y),"#7e3427");rect(l+2,y,r-l-4,Math.min(3,bottom-4-y),"#913d2a")}
- for(let x=33;x<223;x+=3){const i=(x-33)/3|0,dt=[1,3,2,0,2,4,1][i%7],db=[2,0,3,1,4,2][i%6];rect(x,top+dt,3,8-dt,"#7e3427");rect(x,top+dt+2,3,6-dt,"#913d2a");rect(x,bottom-8,3,8-db,"#7e3427");rect(x,bottom-8,3,6-db,"#913d2a")}
+ if(!groundCache||groundCache.bottom!==bottom){
+  const runs=[],a=[1,3,2,4,1,2,0,3],b=[2,0,3,1,4,2,1],d=[1,3,2,0,2,4,1],e=[2,0,3,1,4,2];
+  function inside(x,y,inset){
+   const j=Math.floor((y-top)/3),i=Math.floor((x-29)/3);
+   return x>=29+a[j%a.length]+inset&&x<227-b[j%b.length]-inset&&y>=top+d[i%d.length]+inset&&y<bottom-e[i%e.length]-inset;
+  }
+  for(let y=top;y<bottom;y++){let start=29,prev=0;
+   for(let x=29;x<=227;x++){const v=x===227?0:inside(x,y,3)?2:inside(x,y,0)?1:0;
+    if(v!==prev){if(prev)runs.push([start,y,x-start,1,prev===1?"#7e3427":"#913d2a"]);start=x;prev=v}
+   }
+  }
+  groundCache={bottom,runs};
+ }
+ for(const r of groundCache.runs)rect(...r);
  for(let i=0;i<42;i++){const x=36+i*79%184,y=top+9+i*37%Math.max(1,bottom-top-18);rect(x,y,2+i%3,1,i%2?"#9d4831":"#843726")}
 }
 function lamp(x,y){rect(x-4,y-4,8,13,"#563b37");rect(x-3,y-3,6,11,"#a47b5d");rect(x-3,y-4,6,6,"#7d4e30");rect(x-2,y-3,4,4,"#ffc65b");rect(x-2,y-3,2,1,"#fff0a6");rect(x-2,y+4,4,2,"#d2ad87")}
@@ -88,14 +101,64 @@ function exitRoute(p){const a=pos(p),left=34,right=222,top=112,bottom=layout.bot
 }
 function routeSample(route,t){let d=route.total*Math.min(1,Math.max(0,t));const pts=route.pts;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);if(d<=len||i===pts.length-1){const f=Math.min(1,d/len);return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,dir:b.x>a.x?2:b.x<a.x?1:b.y>a.y?0:3,gate:i===pts.length-1?1:i===pts.length-2?Math.max(0,(f-.65)/.35):0}}d-=len}return {...pts[pts.length-1],dir:3,gate:1}}
 
+// Restore the sky behind the baked globe and render the same rotating map as the farm.
+const pigEarth=document.createElement("canvas");pigEarth.width=pigEarth.height=26;
+const pigEarthCtx=pigEarth.getContext("2d");let earthFrame=-1;
+function rotatingEarth(now){
+ if(typeof tex==="undefined"||!skin.complete||!skin.naturalWidth)return;
+ pixelImage(skin,54,1,20,20,34,1,20,20);
+ const seconds=now/1000,frame=Math.floor(seconds*3);
+ if(frame!==earthFrame){earthFrame=frame;
+  const img=pigEarthCtx.createImageData(26,26),p=img.data;
+  for(let y=0;y<26;y++)for(let x=0;x<26;x++){
+   const nx=(x-12.5)/12.6,ny=(y-12.5)/12.6,r=nx*nx+ny*ny;if(r>1)continue;
+   const nz=Math.sqrt(1-r),lon=Math.atan2(nx,nz)+seconds*Math.PI*2/180,lat=Math.asin(ny);
+   const u=((Math.floor((lon/(2*Math.PI)+.5)*128)%128)+128)%128,v=Math.max(0,Math.min(63,Math.floor((lat/Math.PI+.5)*64)));
+   const k=(v*128+u)*4,i=(y*26+x)*4;let light=Math.max(.48,Math.min(1.12,.78+.34*nz-.17*nx-.15*ny));if(r>.91)light*=.76;
+   for(let j=0;j<3;j++)p[i+j]=Math.round(tex[k+j]*light);p[i+3]=255;
+  }
+  pigEarthCtx.putImageData(img,0,0);
+ }
+ pixelImage(pigEarth,0,0,26,26,37,4,14,14);
+}
+// Keep only the luminous strokes of the skill sprites; leave the original CRT panel visible.
+const skillArt=new Map();
+function transparentSkill(id,x,y,w,h){
+ if(!skin.complete||!skin.naturalWidth)return;
+ if(!skillArt.has(id)){
+  const [a,b,c,d]=slices[id],cv=document.createElement("canvas");cv.width=c*atlasScale;cv.height=d*atlasScale;
+  const g=cv.getContext("2d");g.drawImage(skin,a*atlasScale,b*atlasScale,cv.width,cv.height,0,0,cv.width,cv.height);
+  const img=g.getImageData(0,0,cv.width,cv.height),p=img.data;
+  for(let i=0;i<p.length;i+=4)if(p[i+1]<85||p[i+1]<p[i]*1.08||p[i+1]<p[i+2]*1.15)p[i+3]=0;
+  g.putImageData(img,0,0);skillArt.set(id,cv);
+ }
+ const cv=skillArt.get(id);pixelImage(cv,0,0,cv.width,cv.height,x,y,w,h);
+}
+function lowerLamps(){
+ // Replace the original cropped corners with the complete top-corner lamp sprites.
+ if(skin.complete&&skin.naturalWidth){
+  pixelImage(skin,15,80,19,20,15,layout.bottomY-5,19,20);
+  pixelImage(skin,222,80,19,20,222,layout.bottomY-5,19,20);
+ }else{lamp(24,layout.bottomY+2);lamp(232,layout.bottomY+2)}
+}
+function resultPanel(){
+ const x=42,y=108,w=172,h=37;
+ rect(x+3,y,w-6,h,"#795c52");rect(x,y+3,w,h-6,"#795c52");
+ rect(x+3,y+2,w-6,h-4,"#c2a28b");rect(x+2,y+4,w-4,h-8,"#c2a28b");
+ rect(x+5,y+4,w-10,h-8,"#193224");
+ rect(x+8,y+7,w-16,1,"#36523b");rect(x+8,y+h-8,w-16,1,"#36523b");
+ for(const a of [x+3,x+w-5])for(const b of [y+5,y+h-7])rect(a,b,2,2,"#58443e");
+ label(result.kind==="won"?"全部安全回栏！ +"+result.delta+" 头":"陨石风暴！ -"+Math.abs(result.delta)+" 头",128,y+13,9,GREEN);
+ label("养殖存栏："+herd+" 头",128,y+25,8,GREEN);
+}
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
- ground();gate(gateOpen);lamp(16,layout.bottomY+3);lamp(240,layout.bottomY+3);
- label("火星猪回栏",15,57,8.5,GREEN,"left");label("第"+String(s.level+1).padStart(2,"0")+"关",64,57,7.5,GREEN,"left");
+ rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
+ label("火星猪回栏  第"+String(s.level+1).padStart(2,"0")+"关",60,57,8.5,GREEN);
  const total=C.levels[s.level].count,done=total-s.pigs.length-(fx&&["exit","teleport"].includes(fx.kind)?1:0);
  label("已回栏 "+done+"/"+total,139,57,8.5,GREEN);
  for(let i=0;i<3;i++)lifeIcon(185+i*21,57,i<s.lives);
- const y=layout.consoleY;rect(18,y+12,67,51,"#193224");crtPig(51,y+41,now);
- const ks=["rotate","teleport","shuffle"],names=["转向","传送","重排"];ks.forEach((k,i)=>{const cx=130+i*45;rect(cx-16,y+31,32,39,"#193224");ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;piece(k,cx-12,y+33,24,24);ctx.restore();label(names[i]+" ×"+s.skills[k],cx,y+64,7,GREEN);if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
+ const y=layout.consoleY;crtPig(51,y+41,now);
+ const ks=["rotate","teleport","shuffle"],names=["转向","传送","重排"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+33,24,24);ctx.restore();label(names[i]+" ×"+s.skills[k],cx,y+64,7,GREEN);if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
 }
 function eased(t){return 1-Math.pow(1-t,3)}
 function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Math.max(0,(now-fx.start)/fx.duration)):0;
@@ -112,8 +175,8 @@ function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Ma
  else{const dist=Math.max(3,(fx.steps-.78)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
- if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+layout.mid*.53;const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y-24+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+18+wave*(i%2?1:-1),.58);label("耶！发现新生小猪！",128,y-55,10,"#f5db83")}
- ctx.restore();if(exit&&t<.93){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();pig({...fx.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-fx.start)/85)%4);ctx.restore()}if(result&&!fx){const y=100+layout.mid*.18;rect(40,y-12,176,25,"#372a35");label(result.kind==="won"?"全部安全回栏！ +"+result.delta+" 头":"陨石风暴！ 损失 "+Math.abs(result.delta)+" 头",128,y,10,"#f5db83");label("养殖存栏："+herd,128,y+19,9,"#f4dec1")}}
+ if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
+ ctx.restore();if(exit&&t<.93){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();pig({...fx.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-fx.start)/85)%4);ctx.restore()}if(result&&!fx)resultPanel()}
 function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")}
 function button(label,x,y,w,h,onClick,disabled=false,pressed=false){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;hit.append(b)}
 function controls(){if(!layout)return;hit.replaceChildren();for(const p of s.pigs){const a=pos(p),c=layout.cell;button("火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),busy||s.phase!=="play")}
