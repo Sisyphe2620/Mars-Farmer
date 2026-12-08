@@ -83,7 +83,7 @@ function act(s,id,mode="move"){
  if(route.hit){s.lives=Math.max(0,s.lives-1);finish(s);return {kind:"collision",hit:route.hit.id,steps:route.steps}}
  s.pigs=s.pigs.filter(q=>q.id!==id);finish(s);return {kind:"exit",steps:route.steps};
 }
-function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;s.pigs=pack(s.cols,s.rows,s.pigs.map(p=>p.id),config.levels[s.level].seed+s.turn+571);s.skills.shuffle--;s.turn++;return true}
+function shuffle(s){if(s.phase!=="play"||!s.skills.shuffle)return false;const variants=new Map(s.pigs.map(p=>[p.id,p.variant]));s.pigs=pack(s.cols,s.rows,s.pigs.map(p=>p.id),config.levels[s.level].seed+s.turn+571).map(p=>variants.get(p.id)?{...p,variant:variants.get(p.id)}:p);s.skills.shuffle--;s.turn++;return true}
 // A single independent draw at settlement; no streak or spending modifiers.
 function weightedCount(weights,random){
  let roll=Math.max(0,Math.min(1-Number.EPSILON,random()))*100;
