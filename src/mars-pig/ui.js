@@ -1,8 +1,8 @@
-/* V0.12.6 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.7 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.6";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.7";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -42,7 +42,7 @@ function rescueTime(elapsed){
  return Math.min(1,.72+(e-RESCUE_ENTER_MS-RESCUE_GRAB_MS)*RESCUE_FLIGHT_SPEED/RESCUE_BASE_MS);
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
-function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(C.levels[s.level].test?182:s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(C.levels[s.level].test?1:12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
+function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(C.levels[s.level].test?182:s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(C.levels[s.level].test?1:12,Math.min(30,Math.floor((C.levels[s.level].test?180:174)/s.cols),Math.floor((mid-24)/(s.rows+(C.levels[s.level].test?0:1)))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
 function resize(){if(!dialog.open)return;if(busy){pendingResize=true;return}pendingResize=false;layout=geom();
  const cssW=canvas.clientWidth||Math.min(window.innerWidth||390,440),cssH=cssW*layout.H/W;

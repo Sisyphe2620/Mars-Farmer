@@ -34,7 +34,7 @@ function flush(){let n=0;while(queue.length){assert(n++<400,"animation stuck");c
 ids["mp-open"].onclick();assert(get("mp-dialog").open,"open");assert(hit().length===model.config.levels[0].count+3,"first count");
 for(const [w,h,dpr] of [[320,568,2],[375,667,2],[390,844,3],[430,932,3],[1000,800,1]]){win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();assert(get("mp-canvas").width===Math.round(Math.min(w,440)*dpr),"native backing width");assert(get("mp-canvas").height===Math.round(parseFloat(get("mp-canvas").style.height)*dpr),"native backing height");assert(get("mp-canvas").height>=350,"canvas height");for(const b of hit()){const numbers=[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]);assert(numbers.length===4&&numbers.every(v=>v>=0&&v<=100)&&numbers[0]+numbers[2]<=100.1&&numbers[1]+numbers[3]<=100.1,"hit box");if(b.attrs["aria-label"].startsWith("火星猪 ")){const dir=b.attrs["aria-label"].slice(-1),ratio=numbers[2]*get("mp-canvas").width/(numbers[3]*get("mp-canvas").height);assert(Math.abs(ratio-("左右".includes(dir)?2:.5))<.02,"rectangular hit box") }}}
 if(dense){
- const saved=store["mars-pig-v011"], counts=[60,84,112];
+ const saved=store["mars-pig-v011"], counts=[40,50,60];
  for(let l=2;l<5;l++){
   const drawAt=draws.length;get("mp-density").onclick();
   const b=raw.create(l),n=counts[l-2];assert(hit().length===n+3,"dense touch count");assert(get("mp-note").textContent.includes("密度 "+n+"头"),"dense status");
@@ -44,6 +44,8 @@ if(dense){
    win.innerWidth=w;win.innerHeight=h;win.devicePixelRatio=dpr;events.resize();
    const targets=hit().filter(b=>b.attrs["aria-label"].startsWith("火星猪 ")).map(b=>[...b.style.cssText.matchAll(/([\d.]+)%/g)].map(m=>+m[1]));
    assert(targets.length===n,"dense target count");
+   const cssWidth=Math.min(w,440),cssHeight=parseFloat(get("mp-canvas").style.height);
+   for(const [x,y,tw,th] of targets)assert(Math.min(tw*cssWidth,th*cssHeight)/100>=18.6,"readable minimum target dimension");
    for(let a=0;a<targets.length;a++){const [x,y,w,h]=targets[a];assert(x>=0&&y>=0&&x+w<=100.1&&y+h<=100.1,"dense target bounds");for(let j=a+1;j<targets.length;j++){const [X,Y,W,H]=targets[j];assert(Math.min(x+w,X+W)-Math.max(x,X)<.01||Math.min(y+h,Y+H)-Math.max(y,Y)<.01,"dense target overlap")}}
   }
   const rare=b.pigs.find(p=>p.variant&&!raw.path(p,b.pigs,b.cols,b.rows).hit)||b.pigs.find(p=>!raw.path(p,b.pigs,b.cols,b.rows).hit);
@@ -61,7 +63,7 @@ if(dense){
  return {densityChecks:3,counts};
 }
 if(initialHerd!==null){
- assert(get("mp-note").textContent.includes("V0.12.6")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
+ assert(get("mp-note").textContent.includes("V0.12.7")&&get("mp-note").textContent.includes("长身图集20帧"),"visible runtime build and asset");
  const board=model.create(),blocked=board.pigs.find(p=>model.path(p,board.pigs,board.cols,board.rows).hit);
  for(let j=0;j<2;j++){click("火星猪 "+(blocked.id+1)+" 朝");flush()}
  click("火星猪 "+(blocked.id+1)+" 朝");clock+=530;queue.shift()(clock);

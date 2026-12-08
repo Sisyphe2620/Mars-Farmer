@@ -1,7 +1,7 @@
 /* Mars Pig puzzle V0.12.0. Rectangular two-cell footprints. */
 (function(root){
 "use strict";
-const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,normalLevels:2,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721},{cols:12,rows:10,count:60,seed:6191,test:true},{cols:12,rows:14,count:84,seed:8411,test:true},{cols:14,rows:16,count:112,seed:11213,test:true}]});
+const config=Object.freeze({lives:3,startHerd:12,birthWeights:Object.freeze([10,20,40,20,8,2]),perfectBonus:1,lossWeights:Object.freeze([50,35,15]),maxLoss:3,coins:40,normalLevels:2,levels:[{cols:8,rows:10,count:30,seed:731},{cols:9,rows:10,count:30,seed:2721},{cols:10,rows:8,count:40,seed:6191,test:true},{cols:10,rows:10,count:50,seed:8411,test:true},{cols:12,rows:10,count:60,seed:11213,test:true}]});
 const vectors=[[0,1],[-1,0],[1,0],[0,-1]], clockwise=[1,3,0,2];
 function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function footprint(p){return p.dir===1||p.dir===2?{w:2,h:1}:{w:1,h:2}}
