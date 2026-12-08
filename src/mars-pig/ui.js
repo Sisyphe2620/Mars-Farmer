@@ -1,4 +1,4 @@
-/* V0.11.8 Mars Pig; dense herd and custom CRT bitmap lettering. */
+/* V0.11.9 Mars Pig; independent concurrent moves and optical CRT alignment. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
@@ -24,6 +24,7 @@ const dialog=document.createElement("dialog");dialog.id="mp-dialog";dialog.setAt
 dialog.innerHTML='<div id="mp-stage"><canvas id="mp-canvas" width="256" height="432" aria-hidden="true"></canvas><div id="mp-hit"></div></div><p id="mp-note" role="status"></p><div id="mp-actions"><button id="mp-back" type="button">返回基地</button><button id="mp-retry" type="button">重试</button><button id="mp-next" type="button" hidden>下一关</button></div>';
 document.body.append(dialog);
 const $=id=>document.getElementById(id), canvas=$("mp-canvas"), ctx=canvas.getContext("2d"), hit=$("mp-hit");
+const motions=new Map(), hitButtons=new Map();
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
 function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
@@ -122,16 +123,23 @@ function lifeIcon(x,y,alive){const c=alive?GREEN:"#64814e";outline([[-6,-3],[-7,
 function crtPig(x,y,now){
  const frame=Math.floor(now/170)%16,a=frame*Math.PI/8,cs=Math.cos(a),sn=Math.sin(a);
  // A small orthographic wireframe, with a complete pig silhouette and snout.
- const proj=p=>[x+p[0]*cs+p[2]*sn,y-p[1]+.27*(-p[0]*sn+p[2]*cs)];
- const wire=(pts,c=GREEN)=>{for(let i=1;i<pts.length;i++){const p=proj(pts[i-1]),q=proj(pts[i]);line(p[0],p[1],q[0],q[1],c)}};
+ const proj=p=>[p[0]*cs+p[2]*sn,-p[1]+.27*(-p[0]*sn+p[2]*cs)];
+ const strokes=[],dots=[];
+ const wire=(pts,c=GREEN)=>{for(let i=1;i<pts.length;i++)strokes.push({p:proj(pts[i-1]),q:proj(pts[i]),c})};
  const ring=(xx,cy,ry,rz)=>Array.from({length:9},(_,i)=>{const q=i*Math.PI/4;return [xx,cy+ry*Math.cos(q),rz*Math.sin(q)]});
  const rings=[ring(-13,3,8,8),ring(-4,3,10,10),ring(7,3,8,8),ring(13,5,8,7),ring(19,3,4,5),ring(23,3,4,5)];
  for(const r of rings)wire(r);
  for(let n=0;n<rings.length-1;n++)for(const i of [0,2,4,6])wire([rings[n][i],rings[n+1][i]],"#65ad4b");
  for(const xx of [-9,9])for(const zz of [-6,6])wire([[xx,-4,zz],[xx,-10,zz],[xx+4,-10,zz],[xx+4,-4,zz]]);
- for(const zz of [-4,4]){wire([[12,11,zz],[10,16,zz],[8,17,zz]]);const p=proj([8,17,zz]);rect(Math.round(p[0])-1,Math.round(p[1])-1,2,2,GREEN)}
- for(const zz of [-2,2]){const p=proj([23,3,zz]);rect(Math.round(p[0]),Math.round(p[1]),1,2,GREEN)}
+ for(const zz of [-4,4]){wire([[12,11,zz],[10,16,zz],[8,17,zz]]);const p=proj([8,17,zz]);dots.push({p:[p[0]-1,p[1]-1],w:2,h:2})}
+ for(const zz of [-2,2]){const p=proj([23,3,zz]);dots.push({p,w:1,h:2})}
  wire([[-13,5,0],[-17,7,0],[-19,5,0],[-17,3,0]]);
+ // Center the visible wireframe bounds at every rotation angle, including antennas.
+ const points=strokes.flatMap(v=>[v.p,v.q]).concat(dots.flatMap(v=>[v.p,[v.p[0]+v.w-1,v.p[1]+v.h-1]]));
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const ox=x-(Math.min(...xs)+Math.max(...xs))/2,oy=y-(Math.min(...ys)+Math.max(...ys))/2;
+ for(const v of strokes)line(v.p[0]+ox,v.p[1]+oy,v.q[0]+ox,v.q[1]+oy,v.c);
+ for(const v of dots)rect(Math.round(v.p[0]+ox),Math.round(v.p[1]+oy),v.w,v.h,GREEN);
 }
 let groundCache=null;
 function ground(){
@@ -223,40 +231,61 @@ function resultPanel(){
 }
 function backdrop(now,gateOpen=0){rect(0,0,W,layout.H,"#a83e28");rect(26,100,204,layout.mid,"#d25831");if(skin.complete&&skin.naturalWidth){piece("horizon",0,0,256,36);piece("hud",0,36,256,44);piece("top",0,80,256,20);rail("left",0);rail("right",230);piece("bottom",0,layout.bottomY,256,26);piece("console",0,layout.consoleY,256,92)}else{rect(0,0,W,36,"#28131c");rect(0,36,W,44,"#302c35");rect(0,80,24,layout.mid+46,"#bca18f");rect(232,80,24,layout.mid+46,"#bca18f");rect(0,layout.consoleY,W,92,"#43323f")}
  rotatingEarth(now);ground();gate(gateOpen);lowerLamps();
- crtLabel("火星猪回栏 第"+String(s.level+1).padStart(2,"0")+"关",60,57,91,10);
- const total=C.levels[s.level].count,done=total-s.pigs.length-(fx&&["exit","teleport"].includes(fx.kind)?1:0);
- crtLabel("已回栏 "+done+"/"+total,139,57,55,10);
+ crtLabel("火星猪回栏 第"+String(s.level+1).padStart(2,"0")+"关",60,55,91,10);
+ const total=C.levels[s.level].count,done=total-s.pigs.length-Array.from(motions.values()).filter(v=>v.kind==="exit"||v.kind==="teleport").length;
+ crtLabel("已回栏 "+done+"/"+total,139,55,55,10);
  for(let i=0;i<3;i++)lifeIcon(185+i*21,57,i<s.lives);
- const y=layout.consoleY;crtPig(51,y+41,now);
+ const y=layout.consoleY;crtPig(54,y+44,now);
  const ks=["rotate","teleport","shuffle"];ks.forEach((k,i)=>{const cx=130+i*45;ctx.save();ctx.globalAlpha=s.skills[k]?1:.35;transparentSkill(k,cx-12,y+37,24,24);ctx.restore();crtLabel(String(s.skills[k]),cx+14,y+63,12,7.5,"right");if(mode===k){rect(cx-19,y+29,38,1,"#f5db83");rect(cx-19,y+71,38,1,"#f5db83")}});
 }
 function eased(t){return 1-Math.pow(1-t,3)}
-function paint(now=performance.now()){if(!layout)return;const t=fx?Math.min(1,Math.max(0,(now-fx.start)/fx.duration)):0;
- const exit=fx?.kind==="exit"?routeSample(fx.route,Math.min(1,t/.93)):null;
- const gateOpen=exit?(t>.93?Math.max(0,(1-t)/.07):exit.gate):0;
+function progress(f,now){return Math.min(1,Math.max(0,(now-f.start)/f.duration))}
+function paint(now=performance.now()){if(!layout)return;const t=fx?progress(fx,now):0;
+ const exits=[];let gateOpen=0;
+ for(const f of motions.values())if(f.kind==="exit"){const t=progress(f,now),exit=routeSample(f.route,Math.min(1,t/.93));gateOpen=Math.max(gateOpen,t>.93?Math.max(0,(1-t)/.07):exit.gate);if(t<.93)exits.push({f,exit})}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/layout.H,0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,layout.H);backdrop(now,gateOpen);ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.clip();
- const moving=fx&&["exit","collision","teleport"].includes(fx.kind);
- for(const p of s.pigs){if(moving&&p.id===fx.p.id)continue;const a=pos(p);let sx=1,sy=1,jitter=0;if(fx?.kind==="collision"&&p.id===fx.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}
+ for(const p of s.pigs){if(motions.has(p.id))continue;const a=pos(p);let sx=1,sy=1,jitter=0;
+ for(const f of motions.values()){const t=progress(f,now);if(f.kind==="collision"&&p.id===f.hit&&t>=.4&&t<=.78){const v=Math.sin((t-.4)/.38*Math.PI*2)*(1-(t-.4)/.38);sx=1+.09*v;sy=1-.06*v;jitter=v*2}}
  if((fx?.kind==="lost"&&fx.victims.includes(p.id)&&t>.55)||(!fx&&result?.kind==="lost"&&result.victims.includes(p.id)))continue;
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
- if(moving){const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
+ for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
  else if(fx.kind==="teleport"){alpha=1-t;sy=1+.4*t;rect(a.x-11,a.y-13,22,1,"#9ce773");rect(a.x-8,a.y+14,16,1,"#9ce773")}
  else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="lost"){for(let i=0;i<10;i++){const v=(t*2+i*.17)%1,x=30+i*19%199,y=100+v*layout.mid;rect(x,y,4,4,"#e3a05b");rect(x+3,y-6,3,6,"#f5db83");if(t>.5){rect(x-4,y+3,9,4,"#955240");rect(x-8,y+7,16,3,"#b87551")}}}
  if(fx?.kind==="won"||result?.kind==="won"){const p={dir:0},y=100+Math.max(64,Math.min(layout.mid-40,layout.mid*.55));const wave=fx?Math.round(Math.sin(t*20)*2):0;sprite("C01_00",128,y+wave,29);for(let i=0;i<result.delta;i++)pig(p,100+i*27,y+32+wave*(i%2?1:-1),.58)}
- ctx.restore();if(exit&&t<.93){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();pig({...fx.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-fx.start)/85)%4);ctx.restore()}if(result&&!fx)resultPanel()}
+ ctx.restore();
+ if(exits.length){ctx.save();ctx.beginPath();ctx.rect(26,100,204,layout.mid);ctx.rect(113,80,30,20);ctx.clip();for(const {f,exit} of exits)pig({...f.p,dir:exit.dir},exit.x,exit.y,1,Math.floor((now-f.start)/85)%4);ctx.restore()}
+ if(result&&!fx)resultPanel()}
 function info(){ $("mp-note").textContent=notice+" · 测试存栏 "+herd+" 头"+(storageError?"（存档不可用）":"")}
-function button(label,x,y,w,h,onClick,disabled=false,pressed=false){const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;hit.append(b)}
-function controls(){if(!layout)return;hit.replaceChildren();for(const p of s.pigs){const a=pos(p),c=layout.cell;button("火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),busy||s.phase!=="play")}
- ["rotate","teleport","shuffle"].forEach((k,i)=>button(["转向","传送","重排"][i]+" 剩余"+s.skills[k]+"次",109+i*45,layout.consoleY+28,41,44,()=>skill(k),busy||s.phase!=="play"||!s.skills[k],mode===k));
+function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
+ let b=hitButtons.get(key);if(!b){b=document.createElement("button");b.type="button";hitButtons.set(key,b);hit.append(b)}
+ b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;
+}
+function controls(){if(!layout)return;const live=new Set();
+ for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell;live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx)}
+ ["rotate","teleport","shuffle"].forEach((k,i)=>{live.add(k);button(k,["转向","传送","重排"][i]+" 剩余"+s.skills[k]+"次",109+i*45,layout.consoleY+28,41,44,()=>skill(k),busy||s.phase!=="play"||!s.skills[k],mode===k)});
+ for(const [key,b] of hitButtons)if(!live.has(key)){b.remove();hitButtons.delete(key)}
  $("mp-back").disabled=busy;$("mp-retry").disabled=busy;$("mp-next").disabled=busy;$("mp-next").hidden=s.phase!=="won"||s.level>=C.levels.length-1;info()}
-function animation(kind,props,duration,after){busy=true;fx={kind,...props,start:performance.now(),duration};controls();const loop=now=>{paint(now);if(now-fx.start>=fx.duration){fx=null;raf=0;busy=false;after();if(!busy){if(pendingResize)resize();else{paint();controls()}}}else raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
-function outcome(){if(s.phase==="play")return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";animation(s.phase,{victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)},1300,()=>{})}
-function choose(id){if(busy||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
+function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(now){
+ raf=0;let changed=false;
+ for(const [id,f] of motions)if(progress(f,now)>=1){motions.delete(id);changed=true}
+ if(fx&&progress(fx,now)>=1){fx=null;changed=true}
+ if(!motions.size&&!fx&&s.phase!=="play"&&!result)outcome();
+ busy=motions.size>0||!!fx;
+ if(!busy&&pendingResize){resize()}else{paint(now);if(changed||!busy)controls()}
+ if(busy)schedule();
+}
+function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,victims:s.pigs.slice(0,Math.abs(change.delta)).map(p=>p.id)};notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！":"陨石风暴，损失 "+Math.abs(change.delta)+" 头火星猪。";fx={kind:s.phase,victims:result.victims,start:performance.now(),duration:1300}}
+function choose(id){if(fx||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
  mode="move";if(r.kind==="rotate"){notice="已转向。";paint();controls();return}
- notice=r.kind==="collision"?"碰撞！扣除一枚生命。":r.kind==="teleport"?"已传送回栏。":"安全回栏！";const route=r.kind==="exit"?exitRoute(p):null;animation(r.kind,{p,steps:r.steps||0,hit:r.hit,route},r.kind==="collision"?530:r.kind==="teleport"?400:Math.max(650,Math.round(route.total*6+180)),outcome)}
+ notice=r.kind==="collision"?"碰撞！扣除一枚生命。":r.kind==="teleport"?"已传送回栏。":"正在回栏！";const route=r.kind==="exit"?exitRoute(p):null;
+ // Commit the board move in click order, then animate each pig independently.
+ motions.set(id,{kind:r.kind,p,steps:r.steps||0,hit:r.hit,route,start:performance.now(),duration:r.kind==="collision"?530:r.kind==="teleport"?400:Math.max(650,Math.round(route.total*6+180))});
+ busy=true;paint();controls();schedule();
+}
 function skill(k){if(busy||!s.skills[k]||s.phase!=="play")return;if(k==="shuffle"){if(model.shuffle(s)){mode="move";notice="已重排，剩余猪群可解。";paint();controls()}return}mode=mode===k?"move":k;notice=mode==="move"?"已取消技能。":"请选择一头猪使用"+(k==="rotate"?"转向":"传送")+"。";paint();controls()}
 function start(level){if(busy)return;s=model.create(level);mode="move";result=null;notice="点击火星猪，沿头部朝向安全回栏。";resize()}
 function open(){if(dialog.open)return;if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");resize()}
