@@ -46,9 +46,21 @@ clock+=1099;queue.shift()(clock);assert(queue.length&&get("mp-next").disabled,"v
 winDraw=draws.length;winLabels=labels.length;clock+=1;queue.shift()(clock);
 assert(!queue.length&&!get("mp-next").disabled&&!get("mp-next").hidden,"victory complete at 3600ms");
 assert(sceneDraws().filter(a=>a[2]===32).length===3&&sceneDraws().filter(a=>a[2]===64).length===1,"final portrait");
-assert(labels.slice(winLabels).some(v=>v.includes("全部安全回栏"))&&JSON.parse(store["mars-pig-v011"]).herd===15,"result panel and single reward");
+assert(labels.slice(winLabels).includes("全部安全回栏！")&&labels.slice(winLabels).includes("获得新生小猪崽3头")&&labels.slice(winLabels).includes("养殖存栏：15头")&&JSON.parse(store["mars-pig-v011"]).herd===15,"three-line result panel and single reward");
 get("mp-next").onclick();assert(hit().length===33,"next level");
-const t=model.create(1),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);for(let i=0;i<3;i++){click("火星猪 "+(p.id+1)+" 朝");const b=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(p.id+1)+" 朝"));assert(b.disabled,"same moving pig locked");if(i<2)assert(hit().some(b=>b.attrs["aria-label"].startsWith("火星猪 ")&&!b.disabled),"other pigs remain available");flush()}assert(JSON.parse(store["mars-pig-v011"]).herd===12,"loss");
+const t=model.create(1),p=t.pigs.find(p=>model.path(p,t.pigs,t.cols,t.rows).hit);for(let i=0;i<3;i++){click("火星猪 "+(p.id+1)+" 朝");const b=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪 "+(p.id+1)+" 朝"));assert(b.disabled,"same moving pig locked");if(i<2){assert(hit().some(b=>b.attrs["aria-label"].startsWith("火星猪 ")&&!b.disabled),"other pigs remain available");flush()}else{clock+=530;queue.shift()(clock)}}
+assert(JSON.parse(store["mars-pig-v011"]).herd===12&&get("mp-retry").disabled,"loss settles once, animation locked");
+let lossDraw=draws.length,lossLabels=labels.length;clock+=500;queue.shift()(clock);
+const lossPigs=()=>draws.slice(lossDraw).filter(a=>a[0]===atlas&&a[2]===32).length;
+assert(lossPigs()===30&&labels.slice(lossLabels).includes("陨石风暴警报"),"warning before any loss");
+assert(!labels.slice(lossLabels).some(v=>v.startsWith("陨石风暴！")),"no early loss panel");
+lossDraw=draws.length;clock+=1300;queue.shift()(clock);assert(lossPigs()===29,"only first victim gone after first impact");
+lossDraw=draws.length;clock+=400;queue.shift()(clock);assert(lossPigs()===28,"second victim gone");
+lossDraw=draws.length;clock+=400;queue.shift()(clock);assert(lossPigs()===27,"third victim gone");
+clock+=599;queue.shift()(clock);assert(queue.length&&get("mp-retry").disabled,"loss active at 3199ms");
+lossDraw=draws.length;lossLabels=labels.length;clock+=1;queue.shift()(clock);
+assert(!queue.length&&!get("mp-retry").disabled&&lossPigs()===27,"loss complete at 3200ms");
+assert(labels.slice(lossLabels).includes("陨石风暴！ -3 头")&&JSON.parse(store["mars-pig-v011"]).herd===12,"final loss panel and no duplicate deduction");
 get("mp-retry").onclick();
 const trial=model.create(1),safe=trial.pigs.find(p=>model.act(model.create(1),p.id,"rotate").kind==="rotate");
 assert(safe,"safe rotation target");
@@ -82,5 +94,5 @@ assert(!queue.length&&!get("mp-retry").disabled&&boardPigDraws().length===30,"sh
 assert(hit().find(b=>b.attrs["aria-label"].startsWith("重排")).attrs["aria-label"].includes("0次"),"shuffle consumed once");
 click("传送");click("传送");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"cancel free");
 click("传送");const first=hit().find(b=>b.attrs["aria-label"].startsWith("火星猪"));first.onclick();assert(hit().length===33,"pig reserved, not removed");assert(hit().every(b=>b.disabled)&&get("mp-back").disabled&&get("mp-retry").disabled,"rescue globally locked");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"skill retained during flight");clock+=1200;queue.shift()(clock);assert(hit().length===33,"pig remains reserved mid-grab");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"midflight count unchanged");first.onclick();assert(queue.length===1,"no duplicate rescue");clock+=1199;queue.shift()(clock);assert(hit().length===33&&hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("1次"),"rescue still pending at 2399ms");clock+=1;queue.shift()(clock);flush();assert(hit().length===32,"teleport");assert(hit().find(b=>b.attrs["aria-label"].startsWith("传送")).attrs["aria-label"].includes("0次"),"skill consumed only after exit");assert(hit().some(b=>!b.disabled&&b.attrs["aria-label"].startsWith("火星猪")),"normal input restored");
-get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:53,drawCalls:draws.length};}
+get("mp-back").onclick();assert(!get("mp-dialog").open,"close");ids["mp-open"].onclick();assert(hit().length===32,"resume");assert(draws.length>100,"draws");return {viewportChecks:5,interactionChecks:62,drawCalls:draws.length};}
 console.log({cleared,moves,collisions,shuffles,...run(model,fs.readFileSync(path.join(__dirname,"../src/mars-pig/ui.js"),"utf8"))});
