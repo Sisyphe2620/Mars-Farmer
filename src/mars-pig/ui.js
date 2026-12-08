@@ -1,8 +1,8 @@
-/* V0.11.21 Mars Pig; fixed weighted settlement and matching animations. */
+/* V0.12.0 Mars Pig; fixed weighted settlement and matching animations. */
 (()=>{
 "use strict";
 const model=globalThis.MarsPigModel;if(!model)return;
-const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.11.21";
+const C=model.config, DIR=["下","左","右","上"], W=256, LS="mars-pig-v011", GREEN="#8cda59", BUILD="V0.12.0";
 const skin=new Image();skin.src="assets/mars-pig/ui-v0111.png?v=0.11.1";
 const atlasScale=2; // source art, not upscaled from the old 128px atlas
 const slices={horizon:[0,0,128,18],hud:[0,18,128,22],top:[0,40,128,10],bottom:[0,50,128,13],console:[0,63,128,46],left:[0,109,13,12],right:[13,109,13,12],life:[26,109,8,8],lost:[34,109,8,8],crt:[42,109,27,24],rotate:[69,109,14,14],teleport:[83,109,16,14],shuffle:[99,109,13,14],coin:[112,109,8,6]};
@@ -29,7 +29,7 @@ let shakeX=0,shakeY=0; // physical backing-store pixels, never CSS dialog transf
 let rescue=null; // A reserved pig; commit only after the aircraft has left the arena.
 const RESCUE_MS=2400, TURN_MS=480, SHUFFLE_MS=1100, WIN_MS=3600, LOSS_MS=3200;
 function save(){try{localStorage.setItem(LS,JSON.stringify({herd}));storageError=false}catch(e){storageError=true}}
-function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*22+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
+function geom(){const w=Math.min(window.innerWidth||390,440),h=Math.max(310,(window.innerHeight||800)-65);const mid=Math.max(s.rows*15+32,Math.min(440,Math.floor(h*W/w)-218));const H=218+mid,cell=Math.max(12,Math.min(30,Math.floor(174/s.cols),Math.floor((mid-24)/(s.rows+1))));return {mid,H,cell,x0:Math.floor((W-s.cols*cell)/2),y0:100+Math.floor((mid-s.rows*cell)/2),bottomY:100+mid,consoleY:126+mid}}
 // Render directly into the physical-pixel backing store. Keep the established logical layout.
 function resize(){if(!dialog.open)return;if(busy){pendingResize=true;return}pendingResize=false;layout=geom();
  const cssW=canvas.clientWidth||Math.min(window.innerWidth||390,440),cssH=cssW*layout.H/W;
@@ -45,7 +45,7 @@ function pixelImage(img,a,b,c,d,x,y,w,h){
  ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.imageSmoothingEnabled=false;
  ctx.drawImage(img,a,b,c,d,X,Y,R-X,B-Y);ctx.restore();
 }
-function pos(p){return {x:layout.x0+(p.x+.5)*layout.cell,y:layout.y0+(p.y+.5)*layout.cell}}
+function pos(p){const {w,h}=model.footprint(p);return {x:layout.x0+(p.x+w/2)*layout.cell,y:layout.y0+(p.y+h/2)*layout.cell}}
 function rect(x,y,w,h,color){ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.fillStyle=color;ctx.fillRect(dx(x),dy(y),Math.max(0,dx(x+w)-dx(x)),Math.max(0,dy(y+h)-dy(y)));ctx.restore()}
 function label(t,x,y,size=9,color=GREEN,align="center"){ctx.save();ctx.setTransform(1,0,0,1,shakeX,shakeY);ctx.font="600 "+Math.max(1,Math.round(size*canvas.width/W))+"px system-ui,sans-serif";ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(t,dx(x),dy(y));ctx.restore()}
 // Compact original stroke-built bitmap glyphs for the HUD. No system font or antialiasing.
@@ -116,7 +116,10 @@ function sprite(id,x,y,size,sx=1,sy=1){const m=M[id];if(!m||!atlas.complete||!at
  if(sx===1&&sy===1){const scale=canvas.width/W,desired=w*scale,step=Math.max(1,Math.round(desired/m.w)),snapped=m.w*step;if(Math.abs(snapped-desired)<=desired*.15){w=snapped/scale;h=m.h*step/(canvas.height/layout.H)}}
  pixelImage(atlas,m.x,m.y,m.w,m.h,x-w/2,y-h/2,w,h)}
 function spriteId(p,frame=-1){return frame<0?"C03_"+String(p.dir).padStart(2,"0"):"C04_"+String(p.dir*4+frame%4).padStart(2,"0")}
-function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)))*scale;ctx.save();ctx.globalAlpha=alpha;rect(x-size*.29,y+size*.29,size*.58,Math.max(2,size*.09),"#713027");sprite(spriteId(p,frame),x,y,size,sx,sy);ctx.restore()}
+function pigSize(){return Math.floor(layout.cell*.94)}
+function pigSprite(p,frame,x,y,size,sx=1,sy=1){const {w,h}=model.footprint(p);sprite(spriteId(p,frame),x,y,size,w*sx,h*sy)}
+function pigShadow(p,x,y,size){const {w,h}=model.footprint(p);rect(x-size*w*.29,y+size*h*.29,size*w*.58,Math.max(2,size*.09),"#713027")}
+function pig(p,x,y,scale=1,frame=-1,sx=1,sy=1,alpha=1){const size=pigSize()*scale;ctx.save();ctx.globalAlpha=alpha;pigShadow(p,x,y,size);pigSprite(p,frame,x,y,size,sx,sy);ctx.restore()}
 function rail(id,x){let rest=layout.mid,y=100;while(rest>0){const h=Math.min(rest,24);piece(id,x,y,26,h,h/2);y+=h;rest-=h}}
 
 // Draw stable 1-logical-pixel CRT artwork, independent of the original raster arrows.
@@ -259,20 +262,20 @@ function rescueDrone(x,y,now){
  rect(x-3,y+7,6,3,"#8caab1");rect(x-3,y+10,6,2,"#49383d");
 }
 function rescuePose(f,now){
- const t=progress(f,now),a=pos(f.p),size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98))),hoverY=a.y-size*.5-33;
+ const t=progress(f,now),a=pos(f.p),size=pigSize(),hoverY=a.y-size*model.footprint(f.p).h*.5-33;
  const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)},mix=(a,b,t)=>a+(b-a)*t;
  const enter=smooth(t/.20),extend=smooth((t-.27)/.17),close=smooth((t-.44)/.11),lift=smooth((t-.55)/.17),leave=smooth((t-.72)/.28);
  const x=mix(mix(252,a.x,enter),Math.min(222,a.x+35),leave),y=mix(mix(66,hoverY,enter)-lift*19,28-size,leave);
  const hookY=t<=.55?mix(y+14,a.y-2,extend):y+(a.y-2-hoverY);
  // Once lifted, the pig stays attached to the claw, even on the outbound leg.
  const pigY=lift>0?hookY+2:a.y, pigX=lift>0?x:a.x;
- return {t,x,y,hookY,open:mix(6,size*.47,extend)*(1-close)+size*.34*close,pigX,pigY,size,grab:close,lift};
+ return {t,x,y,hookY,open:mix(6,size*model.footprint(f.p).w*.47,extend)*(1-close)+size*model.footprint(f.p).w*.34*close,pigX,pigY,size,grab:close,lift};
 }
 function drawRescue(f,now){
  const a=pos(f.p),v=rescuePose(f,now),{x,y,hookY,open,size}=v;
  const metal="#a89983",dark="#49383d",light="#d8bfa2";
  if(v.lift===0)pig(f.p,a.x,a.y,1,-1,1-.08*Math.sin(v.grab*Math.PI),1+.07*Math.sin(v.grab*Math.PI));
- else{const sw=Math.max(2,size*.58*(1-v.lift*.6));rect(a.x-sw/2,a.y+size*.29,sw,2,"#713027");sprite(spriteId(f.p),v.pigX,v.pigY,size,1,1)}
+ else{const sw=Math.max(2,size*model.footprint(f.p).w*.58*(1-v.lift*.6));rect(a.x-sw/2,a.y+size*model.footprint(f.p).h*.29,sw,2,"#713027");pigSprite(f.p,-1,v.pigX,v.pigY,size)}
  // Telescoping shaft and two mechanical fingers, opening on descent and closing on the pig.
  if(v.t>=.20){
  const hinge=hookY-5;
@@ -288,19 +291,19 @@ function drawRescue(f,now){
 }
 // Four-direction sprite art: switch facing at the apex of a small planted-foot turn.
 function drawTurn(f,t){
- const a=pos(f.p),size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)));
+ const old=pos(f.p),next=pos(f.to),v=Math.min(1,Math.max(0,(t-.25)/.40)),a={x:old.x+(next.x-old.x)*v,y:old.y+(next.y-old.y)*v},size=pigSize();
  const prep=t<.25?Math.sin(t/.25*Math.PI/2):0;
  const pivot=t>=.25&&t<.65?Math.sin((t-.25)/.40*Math.PI):0;
  const land=t>=.65?Math.sin((t-.65)/.35*Math.PI):0;
- const p=t<.45?f.p:{...f.p,dir:f.to};
+ const p=t<.45?f.p:f.to;
  const frame=t>=.25&&t<.65?Math.min(3,Math.floor((t-.25)/.10)):-1;
- rect(a.x-size*.29,a.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
- sprite(spriteId(p,frame),a.x,a.y-2*pivot+land*.5,size,1-.12*pivot+.025*land,1-.07*prep+.035*pivot-.07*land);
+ pigShadow(p,a.x,a.y,size);
+ pigSprite(p,frame,a.x,a.y-2*pivot+land*.5,size,1-.12*pivot+.025*land,1-.07*prep+.035*pivot-.07*land);
 }
 // Preserve each pig's identity and animate from its old cell to its new cell.
 function drawShuffle(f,t){
  const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
- const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)));
+ const size=pigSize();
  const poses=f.moves.map(({from,to})=>{
   const a=pos(from),b=pos(to),mx=b.x-a.x,my=b.y-a.y;
   const delay=(from.id%5)*.018,travel=clamp((t-.15-delay)/(.64-delay)),v=smooth(travel);
@@ -314,8 +317,8 @@ function drawShuffle(f,t){
   const len=Math.hypot(mx,my)||1;
   return {p:{...from,dir:facing},x:a.x+mx*v-my/len*bend,y:a.y+my*v+mx/len*bend,hop,frame:walking?Math.floor(travel*12)%4:-1,sx:1+(prep+land)*.6,sy:1-prep-land};
  }).sort((a,b)=>a.y-b.y);
- for(const v of poses)rect(v.x-size*.29,v.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
- for(const v of poses)sprite(spriteId(v.p,v.frame),v.x,v.y-v.hop,size,v.sx,v.sy);
+ for(const v of poses)pigShadow(v.p,v.x,v.y,size);
+ for(const v of poses)pigSprite(v.p,v.frame,v.x,v.y-v.hop,size,v.sx,v.sy);
 }
 // Celebration uses the same four-direction astronaut and Mars Pig atlas.
 function winGate(t){return Math.min(1,Math.max(0,t/.075),Math.max(0,(.74-t)/.08))}
@@ -391,7 +394,7 @@ function selectLossVictims(pigs,count,random=Math.random){
 function panicPose(p,t){
  const ms=t*LOSS_MS,phase=p.id*73,step=Math.floor((ms+phase)/72)%4;
  const dirs=[0,1,3,2],base=dirs.indexOf(p.dir);
- const look=[0,1,0,3,0,2][Math.floor((ms+phase)/235)%6];
+ const look=[0,0,2,0,2,0][Math.floor((ms+phase)/235)%6];
  const strength=Math.max(0,Math.min(1,(1-t)/.13));
  const pulse=Math.sin((ms+phase)/57),bounce=Math.abs(Math.sin((ms+phase)/46));
  return {p:{...p,dir:dirs[(base+look)%4]},frame:step,jitter:Math.round(pulse*1.5*strength),hop:Math.round(bounce*2*strength),sx:1+.045*pulse*strength,sy:1-.05*pulse*strength};
@@ -450,7 +453,7 @@ function applyShake(now){
  shakeX=Math.round(a.x*canvas.width/W);shakeY=Math.round(a.y*canvas.height/layout.H);
 }
 function drawCrater(a,e){
- const rows=CRATER_ROWS[e.variant],unit=Math.min(1.25,layout.cell/23);
+ const rows=CRATER_ROWS[e.variant],unit=Math.min(1.25,layout.cell/18);
  const width=Math.max(...rows.map(r=>r.length))*unit,height=rows.length*unit;
  const x=Math.round(a.x-width/2),y=Math.round(a.y-height/2+2);
  for(let j=0;j<rows.length;j++){
@@ -574,15 +577,15 @@ function paint(now=performance.now()){if(!layout)return;applyShake(now);const t=
     const q=Math.sin(v/.12*Math.PI);flinch=Math.max(flinch,q);
    }
   }
-  const size=Math.max(9,Math.min(30,Math.floor(layout.cell*.98)));
-  rect(a.x-size*.29,a.y+size*.29,size*.58,Math.max(2,size*.09),"#713027");
-  sprite(spriteId(panic.p,panic.frame),a.x+panic.jitter,a.y-panic.hop,size,panic.sx+.06*flinch,panic.sy-.10*flinch);
+  const size=pigSize();
+  pigShadow(p,a.x,a.y,size);
+  pigSprite(panic.p,panic.frame,a.x+panic.jitter,a.y-panic.hop,size,panic.sx+.06*flinch,panic.sy-.10*flinch);
   continue;
  }
  pig(p,a.x+jitter,a.y,1,-1,sx,sy)}
  for(const fx of motions.values()){const t=progress(fx,now);const p=fx.p,a=pos(p),[dx,dy]=model.vectors[p.dir];let d=0,sx=1,sy=1,alpha=1,frame=Math.floor(t*12)%4;
  if(fx.kind==="exit"){/* The routed sprite is drawn after the arena clip. */}
- else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+9),by=a.y+dy*(dist+9);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
+ else{const dist=Math.max(3,(fx.steps-.90)*layout.cell);d=t<.42?dist*eased(t/.42):t<.57?dist-(t-.42)/.15*5:Math.max(0,(dist-5)*(1-eased((t-.57)/.43)));const v=t<.42?0:t<.57?Math.sin((t-.42)/.15*Math.PI):Math.sin((t-.57)/.43*Math.PI*4)*(1-(t-.57)/.43)*.45;const comp=1-.27*v,expand=1+.22*v;sx=dx?comp:expand;sy=dy?comp:expand;if(t>=.4&&t<.65){const bx=a.x+dx*(dist+layout.cell*model.footprint(p).w/2),by=a.y+dy*(dist+layout.cell*model.footprint(p).h/2);rect(bx-2,by-1,5,2,"#f5db83");rect(bx,by-4,2,7,"#f5db83")}}
  if(fx.kind!=="exit")pig(p,a.x+dx*d,a.y+dy*d,1,frame,sx,sy,alpha)}
  if(fx?.kind==="rotate")drawTurn(fx,t);
  if(fx?.kind==="shuffle")drawShuffle(fx,t);
@@ -598,7 +601,7 @@ function button(key,label,x,y,w,h,onClick,disabled=false,pressed=false){
  b.setAttribute("aria-label",label);b.style.cssText="left:"+(x/W*100)+"%;top:"+(y/layout.H*100)+"%;width:"+(w/W*100)+"%;height:"+(h/layout.H*100)+"%";b.disabled=disabled;b.setAttribute("aria-pressed",String(pressed));b.onclick=onClick;
 }
 function controls(){if(!layout)return;const live=new Set();
- for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell;live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c/2,a.y-c/2,c,c,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx||!!rescue)}
+ for(const p of s.pigs){const key="pig-"+p.id,a=pos(p),c=layout.cell,{w,h}=model.footprint(p);live.add(key);button(key,"火星猪 "+(p.id+1)+" 朝"+DIR[p.dir],a.x-c*w/2,a.y-c*h/2,c*w,c*h,()=>choose(p.id),motions.has(p.id)||s.phase!=="play"||!!fx||!!rescue)}
  ["rotate","teleport","shuffle"].forEach((k,i)=>{live.add(k);button(k,["转向","传送","重排"][i]+" 剩余"+s.skills[k]+"次",109+i*45,layout.consoleY+28,41,44,()=>skill(k),busy||s.phase!=="play"||!s.skills[k],mode===k)});
  for(const [key,b] of hitButtons)if(!live.has(key)){b.remove();hitButtons.delete(key)}
  $("mp-back").disabled=busy;$("mp-retry").disabled=busy;$("mp-next").disabled=busy;$("mp-next").hidden=s.phase!=="won"||s.level>=C.levels.length-1;info()}
@@ -616,8 +619,8 @@ function tick(now){
 function outcome(){if(s.phase==="play"||result)return;const change=model.settle(s,herd);herd=change.herd;save();result={kind:s.phase,delta:change.delta,bonus:change.bonus,victims:s.phase==="lost"?selectLossVictims(s.pigs,change.lossCount):[]};result.events=s.phase==="lost"?lossEvents(result.victims):[];notice=s.phase==="won"?"发现 "+change.delta+" 头新生火星猪！"+(change.bonus?"（满生命奖励 "+change.bonus+" 头）":""):"陨石风暴，本局损失 "+result.victims.length+" 头火星猪，存栏扣减 "+Math.abs(change.delta)+" 头。";fx={kind:s.phase,victims:result.victims,events:result.events,start:performance.now(),duration:s.phase==="won"?WIN_MS:LOSS_MS}}
 function choose(id){if(fx||rescue||motions.has(id)||s.phase!=="play")return;const p={...s.pigs.find(p=>p.id===id)};if(p.id===undefined)return;
  if(mode==="teleport"){if(busy||!s.skills.teleport)return;mode="move";rescue={p,start:performance.now(),duration:RESCUE_MS};busy=true;notice="飞行机器人正在抓取火星猪…";paint();controls();schedule();return}
- const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="此转向会形成死局，请选择另一头猪。";info();return}
- mode="move";if(r.kind==="rotate"){notice="火星猪正在转身…";fx={kind:"rotate",p,to:s.pigs.find(q=>q.id===id).dir,start:performance.now(),duration:TURN_MS};busy=true;paint();controls();schedule();return}
+ const r=model.act(s,id,mode);if(!r)return;if(r.kind==="unsafe"){notice="空间不足或会形成死局，请选择另一头猪。";info();return}
+ mode="move";if(r.kind==="rotate"){notice="火星猪正在转身…";fx={kind:"rotate",p,to:{...s.pigs.find(q=>q.id===id)},start:performance.now(),duration:TURN_MS};busy=true;paint();controls();schedule();return}
  notice=r.kind==="collision"?"碰撞！扣除一枚生命。":"正在回栏！";const route=r.kind==="exit"?exitRoute(p):null;
  // Commit the board move in click order, then animate each pig independently.
  motions.set(id,{kind:r.kind,p,steps:r.steps||0,hit:r.hit,route,start:performance.now(),duration:r.kind==="collision"?530:Math.max(650,Math.round(route.total*6+180))});
