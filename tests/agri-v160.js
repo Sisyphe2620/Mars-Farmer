@@ -59,4 +59,24 @@ b.$("farm-robot-all").onclick();check(state().agri.mask===15&&!b.$("farm-robot-c
 b.$("farm-robot-confirm").onclick();check(state().agri.enabled&&state().robotGuide==="practice","all four start");
 clock+=120000;b=boot();check(state().agri.count===4&&[0,4,8,12].every(id=>state().tiles[id].phase==="growing"),"all four regions actually irrigated");
 check(html.indexOf('class="farm-robot-footer"')<html.indexOf('id="farm-robot-confirm"')&&read("src/farm/crt-v141.css").includes(".farm-robot-footer{flex:none"),"start in non-scrolling footer");
+// Lv.2 upgrade from an existing Lv.1 save; actual automatic planting, watering and seed conservation.
+s=state();s.agri.count=7;s.robotGuide="done";s.guide=false;s.agri.enabled=false;s.tiles.forEach((q,i)=>{Object.assign(q,{phase:i<12?"tilled":"raw",crop:null,wateredAt:0})});s.seeds=[2,4,0,6];saved[key]=JSON.stringify(s);b=boot();
+b.$("farm-robot").onclick();check(b.$("farm-robot-upgrade").disabled,"upgrade locked at seven");
+s=state();s.agri.count=8;saved[key]=JSON.stringify(s);b=boot();check(state().robot2Guide==="upgrade"&&!b.$("sophie-screen").hidden,"Lv2 unlock opens Sophie");
+b.$("farm-robot").onclick();check(!b.$("farm-robot-upgrade").disabled,"upgrade enabled at eight");b.$("farm-robot-upgrade").onclick();check(state().agri.level===2&&!state().agri.enabled&&state().robot2Guide==="plan","upgrade preserves count and awaits plan");
+check(b.$("farm-robot-confirm").disabled,"no planting plan blocks start");
+const plan=k=>b.$("farm-robot-plan-rows").children[k].children[1];for(const [k,crop] of [[0,0],[1,1],[2,2],[3,3]]){plan(k).value=String(crop);plan(k).onchange()}
+check(state().agri.plan.join()==="0,1,2,3"&&!b.$("farm-robot-confirm").disabled,"four independent plans");
+clock+=60000;b=boot();check(state().agri.sown===0&&state().agri.level===2&&state().robot2Guide==="plan","reload before confirmation no sowing");
+b.$("farm-robot").onclick();b.$("farm-robot-confirm").onclick();check(state().agri.enabled&&state().robot2Guide==="practice","confirm plan starts");
+clock+=120000;b=boot();s=state();check(s.agri.sown===6&&s.agri.count===14&&s.seeds.join()==="0,0,0,6","six sowings and six irrigations exactly once");
+check(s.tiles.slice(0,4).filter(q=>q.crop===0&&q.phase==="growing").length===2&&s.tiles.slice(4,8).every(q=>q.crop===1&&q.phase==="growing"),"planned crops correct");
+check(s.tiles.slice(8,12).every(q=>q.phase==="tilled")&&s.tiles.slice(12).every(q=>q.phase==="raw"),"shortage and raw ground untouched");
+check(s.robot2Guide==="done"&&s.stock.every(n=>n===0),"real sowing completes lesson, no auto harvest");
+b=boot();check(state().agri.sown===6,"reload no duplicate production");
+b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();check(!state().agri.enabled,"pause Lv2");clock+=120000;b=boot();check(state().agri.sown===6,"pause persisted");
+b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();
+const harvestedId=s.tiles.findIndex(q=>q.crop===0&&q.phase==="growing"),x=28+(harvestedId%2)*18,y=185+Math.floor(harvestedId/2)*11;
+b.tap(x,y);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();check(state().harvested===9&&state().stock[0]===2,"manual harvest actual warehouse delivery");
+clock+=120000;b=boot();s=state();check(s.agri.sown===7&&s.seeds[0]===0&&s.tiles.slice(0,4).filter(q=>q.crop===0&&q.phase==="growing").length===2,"returned seed replanted in correct region");
 console.log("Agricultural robot and foreground batch assertions:",checks);

@@ -12,9 +12,14 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
  const agri=window.createMarsAgri(s,C,M,roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
  const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm"),botAll=$("farm-robot-all"),botCount=$("farm-robot-count");
- let robotExpanded=false,robotFinished=false;
+ let robotExpanded=false,robotFinished=false,robot2Finished=false;
+ const botUpgrade=$("farm-robot-upgrade"),botPlan=$("farm-robot-plan");
  // A new module can request attention independently of the old farm guide preference.
  function robotTeaching(){return ["open","activate","assign","practice"].includes(s.robotGuide)}
+ function levelTeaching(){return ["upgrade","plan","practice"].includes(s.robot2Guide)}
+ function setLevelStep(step){if(s.robot2Guide===step)return;s.robot2Guide=step;robotExpanded=true;robot2Finished=step==="done";robotFinished=false;save()}
+ function syncLevelGuide(busy){if(s.robotGuide!=="done"||busy||batch)return;if(agri.canUpgrade()&&!s.robot2Guide)setLevelStep("upgrade");if(agri.r.level===2&&s.robot2Guide==="practice"&&agri.r.sown>(s.robot2Start||0))setLevelStep("done")}
+ function levelHint(){switch(s.robot2Guide){case "upgrade":return "机器人已熟练完成灌溉，可以免费升级 Lv.2。打开机器人面板，点击升级。";case "plan":return "请选择负责农田的种植品种，至少设置一块。只浇水的区域可以保留原选项。点击开始自动作业。";case "practice":return !agri.r.enabled?"自动作业已暂停，打开机器人面板恢复。":!agri.hasPlan()?"请在机器人面板为负责的农田指定作物。":agri.r.task?"观察机器人在田边自动播种和浇水。":"机器人需要已开垦的空地和足够种子。收获成熟作物，或开垦空地；机器人会按规划播种。";case "done":return "第一次自动播种完成！机器人会继续浇水。成熟后仍需你亲自收获，收获后的空地会按规划再次播种。";default:return ""}}
  function setRobotStep(step){if(s.robotGuide===step)return;s.robotGuide=step;robotExpanded=true;robotFinished=step==="done";save()}
  function syncRobotGuide(busy){
   if(!agri.ready())return;
@@ -25,7 +30,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(s.robotGuide==="practice"&&agri.r.count>(s.robotGuideStart||0))setRobotStep("done");
  }
  // Existing unfinished tutorials reopen on reload, even if the farm guide was collapsed.
- if(robotTeaching())robotExpanded=true;
+ if(robotTeaching()||levelTeaching())robotExpanded=true;
  function robotHint(){
   switch(s.robotGuide){
    case "open":return "收获里程碑和批量作业已完成。工作站有一台农业机器人可以启用。点击下方高亮的「机器人」。";
@@ -41,18 +46,20 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   }
  }
  const botPlots=plots.map((p,k)=>{const b=document.createElement("button");b.type="button";b.textContent=["左上","右上","左下","右下"][k]+"农田";$("farm-robot-plots").append(b);b.onclick=()=>{agri.assign(k,Date.now());save();refresh(true)};return b});
+ const planRows=plots.map((p,k)=>{const row=document.createElement("label"),name=document.createElement("span"),sel=document.createElement("select"),status=document.createElement("small");row.className="farm-robot-plan-row";name.textContent=["左上","右上","左下","右下"][k]+"农田";sel.setAttribute("aria-label",name.textContent+"种植品种");for(const [i,label] of [[-1,"只浇水"],...C.names.map((n,i)=>[i,n])]){const opt=document.createElement("option");opt.value=String(i);opt.textContent=label;sel.append(opt)}sel.onchange=()=>{agri.setPlan(k,Number(sel.value),Date.now());save();refresh(true)};row.append(name,sel,status);$("farm-robot-plan-rows").append(row);return {sel,status}});
+ botUpgrade.onclick=()=>{if(s.robotGuide==="done"&&agri.upgrade(Date.now())){setLevelStep("plan");refresh(true)}};
  botAll.onclick=()=>{if(!agri.r.unlocked)return;agri.setMask(agri.r.mask===15?0:15,Date.now());save();refresh(true)};
  botBtn.onclick=()=>{if(!batch&&!active&&!queue.length&&agri.ready()){if(s.robotGuide==="open")setRobotStep("activate");setPopup("robot");refresh(true)}};
  $("farm-robot-close").onclick=()=>{if(popup==="robot"){closePopup();refresh(true)}};
  botActivate.onclick=()=>{if(agri.activate(Date.now(),!robotTeaching())){if(robotTeaching())setRobotStep("assign");save();setMessage("农业机器人 Lv.1 已激活。")}};
- botSwitch.onclick=()=>{if(agri.r.unlocked&&s.robotGuide!=="assign"){agri.enabled(!agri.r.enabled,Date.now());save();refresh(true)}};
- botConfirm.onclick=()=>{if(s.robotGuide!=="assign"||!agri.r.unlocked||!agri.r.mask)return;s.robotGuideStart=agri.r.count;agri.enabled(true,Date.now());setRobotStep("practice");closePopup();refresh(true)};
+ botSwitch.onclick=()=>{if(agri.r.unlocked&&s.robotGuide!=="assign"&&s.robot2Guide!=="plan"){agri.enabled(!agri.r.enabled,Date.now());save();refresh(true)}};
+ botConfirm.onclick=()=>{if(!agri.r.unlocked||!agri.r.mask)return;if(s.robot2Guide==="plan"){if(!agri.hasPlan())return;s.robot2Start=agri.r.sown;agri.enabled(true,Date.now());setLevelStep("practice")}else if(s.robotGuide==="assign"){s.robotGuideStart=agri.r.count;agri.enabled(true,Date.now());setRobotStep("practice")}else return;closePopup();refresh(true)};
  const labels={till:"开垦",plant:"播种",water:"浇水",harvest:"收获"};
  const seedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-seed-card";const icon=document.createElement("span");icon.className="farm-seed-icon";const detail=document.createElement("span");detail.className="farm-seed-info";const title=document.createElement("strong");title.textContent=name;const qty=document.createElement("span");qty.className="farm-seed-qty";detail.append(title,qty);b.append(icon,detail);cards.append(b);b.onclick=()=>{seed.value=String(i);closePopup();refresh(true)};return {b,icon,qty}});
  const stockRows=C.names.map(name=>{const row=document.createElement("tr"),label=document.createElement("th"),crop=document.createElement("td"),seedQty=document.createElement("td");label.setAttribute("scope","row");label.textContent=name;row.append(label,crop,seedQty);$("farm-stock-rows").append(row);return {crop,seedQty}});
  const quickOrder=[...cells].sort((a,b)=>a.top-b.top||a.left-b.left);
  const quickButtons=quickOrder.map((q,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell";quickGrid.append(b);b.onclick=()=>{if(active||queue.length)return;if(batch){selected=selected.includes(q.id)?selected.filter(id=>id!==q.id):[...selected,q.id];refresh(true)}else {closePopup();chooseCell(q)}};return {b,q,i}});
- function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";botPanel.hidden=popup!=="robot";sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotTeaching()&&!robotFinished);botBtn.setAttribute("aria-expanded",String(popup==="robot"));seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));}
+ function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";botPanel.hidden=popup!=="robot";sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotTeaching()&&!robotFinished&&!levelTeaching()&&!robot2Finished);botBtn.setAttribute("aria-expanded",String(popup==="robot"));seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));}
  function closePopup(){if(popup)setPopup(popup)}
  seedToggle.onclick=()=>{if(!batch)setPopup("seeds")};
  quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
@@ -93,9 +100,9 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
-  syncRobotGuide(busy);
-  const robotLesson=robotTeaching()||robotFinished;
-  terminal.show(robotLesson?robotHint():g.msg,now);terminal.collapse(batch||(robotLesson?!robotExpanded:!s.guide));toggle.disabled=batch;
+  syncRobotGuide(busy);syncLevelGuide(busy);
+  const levelLesson=levelTeaching()||robot2Finished,robotLesson=robotTeaching()||robotFinished||levelLesson;
+  terminal.show(levelLesson?levelHint():robotLesson?robotHint():g.msg,now);terminal.collapse(batch||(robotLesson?!robotExpanded:!s.guide));toggle.disabled=batch;
   sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotLesson);
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
@@ -105,19 +112,25 @@ window.createMarsFarmUI=function farmUI(A,C,M){
 
   open.hidden=s.opened;$("farm-controls").hidden=!s.opened;toggle.setAttribute("aria-pressed",String(!terminal.isCollapsed()));
   batchBtn.setAttribute("aria-pressed",String(batch));batchBtn.textContent=batch?"框选中":"批量操作";seedToggle.hidden=batch||busy;inventory.hidden=batch||busy;quick.hidden=busy;batchBtn.disabled=busy;seed.disabled=busy;
-  botBtn.hidden=batch||busy||!agri.ready();botBtn.classList.toggle("farm-target",!busy&&!batch&&robotTeaching()&&popup!=="robot"&&(s.robotGuide!=="practice"||!agri.r.enabled||!agri.r.mask));
-  botActivate.hidden=agri.r.unlocked;botActivate.disabled=!agri.ready();botSwitch.hidden=!agri.r.unlocked||s.robotGuide==="assign";botSwitch.textContent=agri.r.enabled?"暂停自动浇水":"开启自动浇水";botSwitch.setAttribute("aria-pressed",String(agri.r.enabled));
-  botConfirm.hidden=s.robotGuide!=="assign"||!agri.r.unlocked;botConfirm.disabled=!agri.r.mask;
+  botBtn.hidden=batch||busy||!agri.ready();botBtn.classList.toggle("farm-target",!busy&&!batch&&popup!=="robot"&&((robotTeaching()&&(s.robotGuide!=="practice"||!agri.r.enabled||!agri.r.mask))||(levelTeaching()&&(s.robot2Guide!=="practice"||!agri.r.enabled||!agri.hasPlan()))));
+  botActivate.hidden=agri.r.unlocked;botActivate.disabled=!agri.ready();botSwitch.hidden=!agri.r.unlocked||s.robotGuide==="assign"||s.robot2Guide==="plan";botSwitch.textContent=(agri.r.enabled?"暂停":"开启")+(agri.r.level===2?"自动作业":"自动浇水");botSwitch.setAttribute("aria-pressed",String(agri.r.enabled));
+  botConfirm.hidden=!agri.r.unlocked||(s.robotGuide!=="assign"&&s.robot2Guide!=="plan");botConfirm.disabled=!agri.r.mask||(s.robot2Guide==="plan"&&!agri.hasPlan());
   botActivate.classList.toggle("farm-target",s.robotGuide==="activate");
-  botConfirm.classList.toggle("farm-target",s.robotGuide==="assign"&&!!agri.r.mask);
+  botConfirm.classList.toggle("farm-target",!botConfirm.hidden&&!botConfirm.disabled);
   botSwitch.classList.toggle("farm-target",s.robotGuide==="practice"&&!agri.r.enabled);
   $("farm-robot-plots").hidden=!agri.r.unlocked;$("farm-robot-selection").hidden=!agri.r.unlocked;
   const selectedPlots=botPlots.filter((_,k)=>!!(agri.r.mask&(1<<k))).length;
   botCount.textContent="已选 "+selectedPlots+" / 4 块农田";
   botAll.textContent=selectedPlots===4?"取消全选":"全选";botAll.setAttribute("aria-pressed",String(selectedPlots===4));
-  botConfirm.textContent=selectedPlots?"开始浇水（"+selectedPlots+" 块）":"请选择农田";
+  botConfirm.textContent=s.robot2Guide==="plan"?(agri.hasPlan()?"开始自动作业":"请指定作物"):(selectedPlots?"开始浇水（"+selectedPlots+" 块）":"请选择农田");
   for(let k=0;k<botPlots.length;k++){const selected=!!(agri.r.mask&(1<<k));botPlots[k].textContent=(selected?"✓ ":"□ ")+["左上","右上","左下","右下"][k]+"农田";botPlots[k].setAttribute("aria-pressed",String(selected))}
-  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv.1 · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格");
+  $("farm-robot-title").textContent="农业机器人 · Lv."+agri.r.level;
+  $("farm-robot-upgrade-box").hidden=!agri.r.unlocked||agri.r.level!==1||s.robotGuide!=="done";
+  $("farm-robot-upgrade-progress").textContent="升级进度：自动浇水 "+Math.min(agri.r.count,C.agri.upgradeWaters)+"/"+C.agri.upgradeWaters+" 格";
+  botUpgrade.disabled=!agri.canUpgrade();botUpgrade.classList.toggle("farm-target",s.robot2Guide==="upgrade");
+  botPlan.hidden=!agri.r.unlocked||agri.r.level!==2;
+  for(let k=0;k<planRows.length;k++){const {sel,status}=planRows[k],crop=agri.r.plan[k],assigned=!!(agri.r.mask&(1<<k));if(sel.value!==String(crop))sel.value=String(crop);status.textContent=!assigned?"未分配":crop<0?"只浇水":("种子 "+s.seeds[crop]+(s.seeds[crop]===0?" · 缺种":""))}
+  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv."+agri.r.level+" · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":agri.r.task.op==="plant"?"播种中":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格"+(agri.r.level===2?" · 已播种 "+agri.r.sown+" 格":""));
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
@@ -126,7 +139,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);
  }
  open.onclick=()=>{if(s.opened)return;s.opened=true;save();setMessage("种子箱已开启。")};
- toggle.onclick=()=>{if(batch)return;if(robotTeaching()){robotExpanded=!robotExpanded;refresh(true);return}if(robotFinished){robotFinished=false;robotExpanded=false;s.guide=false;save();refresh(true);return}s.guide=!s.guide;review=s.guide;save();refresh(true)};
+ toggle.onclick=()=>{if(batch)return;if(robotTeaching()||levelTeaching()){robotExpanded=!robotExpanded;refresh(true);return}if(robotFinished||robot2Finished){robotFinished=false;robot2Finished=false;robotExpanded=false;s.guide=false;save();refresh(true);return}s.guide=!s.guide;review=s.guide;save();refresh(true)};
  seed.onchange=()=>refresh(true);
  batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
  function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="manipulation"}
@@ -247,8 +260,8 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  }
  function robotActor(){return agri.r.unlocked?agri.actor:null}
  function robotEffect(){if(!agri.r.unlocked)return;const a=agri.actor,j=agri.r.task;pixelRect(a.x-3,a.y-10,6,4,"#493831",false);pixelRect(a.x-2,a.y-9,4,2,"#82a5b7",false);
-  if(j?.phase!=="water")return;const q=cells[j.id],p=j.elapsed/C.agri.waterSeconds;
-  for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,2,"#85b6c2",false)}
+  if(!j||j.phase==="walk")return;const q=cells[j.id],p=j.elapsed/(j.op==="plant"?C.agri.plantSeconds:C.agri.waterSeconds);
+  for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,j.op==="plant"?1:2,j.op==="plant"?"#e3bd76":"#85b6c2",false)}
  }
  // Held tools and carried produce stay above the actor, separate from ground markers.
  function overlay(){if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
