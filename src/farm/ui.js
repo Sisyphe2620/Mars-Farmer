@@ -8,7 +8,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  let lastWork=now,lastSaved=now,held=false,replaying=false;
  const readyEl=$("farm-ready"),cards=$("farm-seed-cards"),quick=$("farm-quick"),quickGrid=$("farm-quick-grid"),seedToggle=$("farm-seeds"),seedPop=$("farm-seed-pop"),inventory=$("farm-inventory");
  const sophieRoot=$("sophie-terminal");
- const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot});window.MarsBaseTerminal=terminal;let popup="",lastGuideCrop=-1;
+ const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot});window.MarsBaseTerminal=terminal;let popup="";
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
  const agri=window.createMarsAgri(s,C,M,roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
  const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm");
@@ -28,7 +28,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  if(robotTeaching())robotExpanded=true;
  function robotHint(){
   switch(s.robotGuide){
-   case "open":return "农场的基础作业已经学会了。工作站有一台农业机器人可以启用。点击下方高亮的「机器人」。";
+   case "open":return "收获里程碑和批量作业已完成。工作站有一台农业机器人可以启用。点击下方高亮的「机器人」。";
    case "activate":return popup==="robot"?"这台机器人可以替你浇水。点击「激活机器人」，我们来设置它负责的区域。":"点击「机器人」，打开控制面板并激活它。";
    case "assign":return popup==="robot"?"绿色农田按钮表示由机器人负责。选择至少一块农田，再点击「确认分配」。":"打开机器人面板，选择负责的农田并确认分配。";
    case "practice":
@@ -96,11 +96,10 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const robotLesson=robotTeaching()||robotFinished;
   terminal.show(robotLesson?robotHint():g.msg,now);terminal.collapse(batch||(robotLesson?!robotExpanded:!s.guide));toggle.disabled=batch;
   sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotLesson);
-  if(popup!=="stock"&&popup!=="robot"&&g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
   readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;readyEl.hidden=terminal.isCollapsed()&&!ready;
-  for(let i=0;i<seedButtons.length;i++){const {b,icon,qty}=seedButtons[i];b.disabled=busy||!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()));b.classList.toggle("farm-target",s.guide&&g.key==="plant"&&g.crop===i&&!busy&&i!==currentCrop());qty.textContent="种子 ×"+s.seeds[i];if(!icon.firstChild&&seedIcon){const source=seedIcon(i);if(source){const img=document.createElement("img");img.src=source.toDataURL();img.alt="";img.style.width="100%";img.style.height="100%";img.style.objectFit="contain";img.style.imageRendering="pixelated";icon.append(img)}}}
+  for(let i=0;i<seedButtons.length;i++){const {b,icon,qty}=seedButtons[i];b.disabled=busy||!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()));b.classList.toggle("farm-target",false);qty.textContent="种子 ×"+s.seeds[i];if(!icon.firstChild&&seedIcon){const source=seedIcon(i);if(source){const img=document.createElement("img");img.src=source.toDataURL();img.alt="";img.style.width="100%";img.style.height="100%";img.style.objectFit="contain";img.style.imageRendering="pixelated";icon.append(img)}}}
   for(const {b,q,i} of quickButtons){const t=s.tiles[q.id],op=M.action(t,now);const status=op?labels[op]:t.phase==="growing"?"生长中":"等待";const n=String(i+1);b.textContent=n+" · "+status;b.dataset.ready=String(op==="harvest"&&!(active?.id===q.id&&active.phase==="deliver"));b.disabled=busy;b.setAttribute("aria-pressed",String(selected.includes(q.id)))}
 
   open.hidden=s.opened;$("farm-controls").hidden=!s.opened;toggle.setAttribute("aria-pressed",String(!terminal.isCollapsed()));
@@ -113,7 +112,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   botSwitch.classList.toggle("farm-target",s.robotGuide==="practice"&&!agri.r.enabled);
   $("farm-robot-plots").hidden=!agri.r.unlocked;
   for(let k=0;k<botPlots.length;k++)botPlots[k].setAttribute("aria-pressed",String(!!(agri.r.mask&(1<<k))));
-  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"完成四种作物入库、新手种植与批量作业后解锁。"):("Lv.1 · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格");
+  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv.1 · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格");
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];

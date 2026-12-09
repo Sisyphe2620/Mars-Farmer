@@ -1,7 +1,7 @@
 /* Lv.1 agricultural robot. One independent actor; only assigned dry tiles. */
 window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  const conf=C.agri,home=nav.nearest(conf.home.x,conf.home.y);
- const ready=()=>s.opened&&s.harvestMask===15&&s.batchDone&&s.training.every(v=>v===15);
+ const ready=()=>M.robotReady(s);
  const old=s.agri;
  const valid=old&&old.unlocked===true&&ready()&&Number.isInteger(old.mask)&&old.mask>=0&&old.mask<=15;
  const r=valid?old:{unlocked:false,enabled:false,mask:15,at:now,held:false,actor:{...home,dir:0,route:[],tx:home.x,ty:home.y,walk:false},task:null,count:0};

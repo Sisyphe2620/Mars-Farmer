@@ -22,31 +22,24 @@ window.MarsFarmModel=(function farmModel(C){
  function action(q,now){return q.phase==="raw"?"till":q.phase==="tilled"?"plant":q.phase==="dry"?"water":stage(q,now)===3?"harvest":null}
  function can(s,id,op,crop,now){return ["till","plant","water","harvest"].includes(op)&&s.opened&&integer(id)&&id<C.cells&&action(s.tiles[id],now)===op&&(op!=="plant"||(integer(crop)&&crop<4&&s.seeds[crop]>0))}
  function apply(s,id,op,crop,now){if(!can(s,id,op,crop,now))return false;const q=s.tiles[id];if(op==="till")Object.assign(q,{phase:"tilled",crop:null,wateredAt:0});if(op==="plant"){s.seeds[crop]--;Object.assign(q,{phase:"dry",crop,wateredAt:0})}if(op==="water"){Object.assign(q,{phase:"growing",wateredAt:now});const k=Math.floor(id/size);if(q.crop===k)s.training[k]|=1<<(id%size);}if(op==="harvest"){s.stock[q.crop]+=C.yield[q.crop];s.seeds[q.crop]++;s.harvested++;s.harvestMask|=1<<q.crop;Object.assign(q,{phase:"tilled",crop:null,wateredAt:0})}return true}
- function guide(s,now,review=false){if(!s.opened)return {key:"open",id:-1,msg:"基地系统启动完成。氧气供应正常，能源储备充足。\n你好，我是 Sophie，你的基地智能助手。\n我检查过物资了。我们有一些种子，足够开始第一轮种植。打开种子箱吧，要不要先试试土豆？"};const names=C.names;
- const msg={
-  harvest:"检测到成熟作物。点击绿色标记的地块收获吧，我会记录这批农产品的入库情况。",
-  water:"种子已经播下。点击高亮地块进行灌溉，我会继续监测生长状态。",
-  wait:"水分供应正常。我会监测作物的生长情况，成熟后通知你。你可以先去做些别的事。"
- };
- for(let k=0;k<4;k++){
-  if(s.training[k]===full)continue;
-  const ids=Array.from({length:size},(_,j)=>k*size+j), pending=ids.filter(id=>!(s.training[k]&(1<<(id%size))));
-  const raw=ids.find(id=>s.tiles[id].phase==="raw");
-  if(raw!==undefined)return {key:"till",id:raw,group:k,msg:ids.some(id=>s.tiles[id].phase!=="raw")?"这一小格已经开垦好了。继续点击高亮的土地，准备剩下的小格。":k===2?"我们还有番茄和紫蘑菇的种子，不过现有的农田已经不够用了。\n我检查过基地南侧的土壤，适合开垦。点击高亮的小格，我们把农场扩大一点吧。":"这片土地也适合开垦。逐格点击高亮区域，为"+names[k]+"准备一块农田吧。"};
-  const plant=pending.find(id=>s.tiles[id].phase==="tilled");
-  if(plant!==undefined&&s.seeds[k]>0)return {key:"plant",id:plant,crop:k,msg:(k===0?"种子库已激活。这些作物经过基因适应性改造，可以在调节过的火星农业环境中生长。\n第一块农田已经准备好了。":k===1?"第一块农田已经开始生长。我们来种些小麦吧。":"新的农田已经准备好了。")+"\n选择"+names[k]+"种子，在高亮农田内播种。"};
-  const water=pending.find(id=>s.tiles[id].phase==="dry");
-  if(water!==undefined)return {key:"water",id:water,msg:msg.water};
-  const harvest=ids.find(id=>action(s.tiles[id],now)==="harvest");
-  if(harvest!==undefined)return {key:"harvest",id:harvest,msg:msg.harvest};
-  const growing=ids.find(id=>s.tiles[id].phase==="growing");
-  if(growing!==undefined)return {key:"wait",id:growing,msg:msg.wait};
-  // No correct seed available: keep other useful farm actions accessible.
-  return {key:"free",id:-1,msg:"暂时没有足够的"+names[k]+"种子。先照料或收获其他作物吧。"};
+ // Keep historical training/harvest masks for save compatibility, not as gates.
+ function robotReady(s){return s.opened&&(s.agri?.unlocked===true||(s.harvested>=C.agri.unlockHarvests&&s.batchDone))}
+ function guide(s,now,review=false){
+  if(!s.opened)return {key:"open",id:-1,msg:"基地系统启动完成。氧气供应正常，能源储备充足。\n你好，我是 Sophie，你的基地智能助手。\n我检查过物资了。打开种子箱吧。"};
+  if(robotReady(s))return {key:"done",id:-1,msg:s.agri?.unlocked?"农业机器人已经接入基地。你可以随时调整它负责的农田，也可以继续亲手种植。":"机器人已解锁。点击下方机器人按钮，激活自动灌溉。"};
+  const target=C.agri.unlockHarvests;
+  const progress="\n机器人解锁：收获入库 "+Math.min(s.harvested,target)+"/"+target+" 格 · 批量作业 "+(s.batchDone?"已完成":"待完成")+"。";
+  const say=(key,id,msg)=>({key,id,msg:msg+progress});
+  const mature=s.tiles.findIndex(q=>action(q,now)==="harvest"),dry=s.tiles.findIndex(q=>q.phase==="dry"),empty=s.seeds.some(n=>n>0)?s.tiles.findIndex(q=>q.phase==="tilled"):-1,raw=s.tiles.findIndex(q=>q.phase==="raw"),growing=s.tiles.findIndex(q=>q.phase==="growing");
+  const actionable=s.tiles.filter(q=>["till","water","harvest"].includes(action(q,now))||(q.phase==="tilled"&&empty>=0)).length;
+  if(!s.batchDone&&s.harvested>=target&&actionable>=2)return say("batch",-1,"已经收获足够的农产品。试试批量操作：选择至少两格可作业农田，再点击执行。");
+  if(mature>=0)return say("harvest",mature,"作物成熟了。点击绿色标记收获，运到仓库才计入收获进度。");
+  if(dry>=0)return say("water",dry,"种子已经播下。点击高亮的农田浇水，作物就会开始生长。");
+  if(empty>=0)return say("plant",empty,s.harvested===0&&growing<0?"这些种子经过基因适应性改造，可以在火星农业环境中生长。选择喜欢的种子，点击高亮农田播种。":"选择任意品种的种子，在空农田播种吧。");
+  if(growing>=0)return say("wait",growing,"作物正在生长，成熟后我会提醒你。");
+  if(raw>=0&&s.seeds.some(n=>n>0))return say("till",raw,"还可以开垦更多土地，扩大农场。品种与位置由你决定。");
+  return say("free",-1,"按自己的节奏经营农场吧。");
  }
- if(s.harvestMask!==15){const id=s.tiles.findIndex(q=>action(q,now)==="harvest");if(id>=0)return {key:"harvest",id,msg:"四种作物已经种下。"+msg.harvest};const water=s.tiles.findIndex(q=>q.phase==="dry");if(water>=0)return {key:"water",id:water,msg:msg.water};const growing=s.tiles.findIndex(q=>q.phase==="growing");if(growing>=0)return {key:"wait",id:growing,msg:"四种作物都已种下。接下来，我们需要给它们一点时间。"+msg.wait};const missing=names.findIndex((_,k)=>!(s.harvestMask&(1<<k)));const empty=s.tiles.findIndex(q=>q.phase==="tilled");if(empty>=0&&s.seeds[missing]>0)return {key:"plant",id:empty,crop:missing,msg:"我们还没有收获"+names[missing]+"。选择这种种子，再播种一次吧。"};return {key:"free",id:-1,msg:"可以按自己的节奏继续照料农场。"};}
- if(!s.batchDone)return {key:"batch",id:-1,msg:"四种农产品都已实际入库。这是个不错的开始。\n接下来试试批量操作吧，一次可以选择多块土地。"};
- return {key:"done",id:-1,msg:s.agri?.unlocked?"农业机器人已经接入基地。你可以随时调整它负责的农田，也可以继续亲手种植。":"你已经掌握了开垦和种植。基地有一台待激活的农业机器人。打开机器人面板，让它帮你照料农田吧。"};
- }
- return {fresh,restore,stage,action,can,apply,guide,plotReady};
+ return {fresh,restore,stage,action,can,apply,guide,plotReady,robotReady};
+
 })(window.MarsFarmConfig);

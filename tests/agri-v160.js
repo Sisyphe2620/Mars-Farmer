@@ -24,7 +24,7 @@ let s=M.fresh();s.opened=true;s.guide=false;s.tiles.forEach((q,i)=>{if(i<8)Objec
 saved[key]=JSON.stringify(s);let b=boot();select(b,[0,1,2,3]);check(state().work.queue.length===4,"four mature queued");for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();
 check(!b.ui.hasWork()&&state().stock[0]===8&&state().harvested===4,"four foreground warehouse round trips");
 check(!state().work&&b.player.x===191&&b.player.y===335,"queue cleared only after final delivery");
-s=M.fresh();s.opened=true;s.guide=false;s.training=[15,15,15,15];s.harvestMask=15;s.batchDone=true;
+s=M.fresh();s.opened=true;s.guide=false;s.harvested=8;s.harvestMask=1;s.batchDone=true;
 s.tiles[0]={phase:"dry",crop:0,wateredAt:0};s.tiles[4]={phase:"dry",crop:1,wateredAt:0};saved[key]=JSON.stringify(s);b=boot();
 check(!b.ui.robotActor(),"not auto unlocked");
 check(!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden&&state().robotGuide==="open","first unlock reopens collapsed Sophie");b.$("farm-hint").onclick();check(b.$("farm-hint").textContent.includes("机器人"),"intro");
@@ -39,9 +39,13 @@ b.$("farm-robot").onclick();b.$("farm-robot-plots").children[1].onclick();b.$("f
 b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();b.tap(75,185);for(let i=0;i<1500&&b.ui.hasWork();i++)b.tick();check(state().tiles[4].phase==="growing"&&state().agri.count===1,"manual priority no double water");
 check(state().stock.every(n=>n===0),"irrigation no stock credit");check(state().tiles[1].phase==="tilled","no unapproved planting");
 // Fresh unlock on an actual manual batch completion, not just on load.
-s=M.fresh();s.opened=true;s.guide=false;s.training=[15,15,15,15];s.harvestMask=15;s.tiles[0]={phase:"growing",crop:0,wateredAt:clock-60000};s.tiles[1]={phase:"growing",crop:0,wateredAt:clock-60000};saved[key]=JSON.stringify(s);b=boot();
+s=M.fresh();s.opened=true;s.guide=false;s.harvested=6;s.harvestMask=1;s.tiles[0]={phase:"growing",crop:0,wateredAt:clock-60000};s.tiles[1]={phase:"growing",crop:0,wateredAt:clock-60000};saved[key]=JSON.stringify(s);b=boot();
 check(b.$("farm-robot").hidden&&b.$("sophie-screen").hidden,"locked button absent");
-select(b,[0,1]);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();check(state().robotGuide==="open"&&!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden,"actual unlock automatically expands");
+select(b,[0,1]);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();check(state().harvested===8&&state().harvestMask===1&&state().training.every(n=>n===0)&&state().robotGuide==="open"&&!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden,"actual unlock automatically expands with one crop and no training");
 b.$("farm-guide").onclick();b.tick(.3);check(b.$("sophie-screen").hidden,"manual collapse respected during same step");b.$("farm-robot").onclick();check(!b.$("sophie-screen").hidden,"next step reopens");
 b.$("farm-robot-activate").onclick();b.$("farm-robot-confirm").onclick();b.$("farm-hint").onclick();check(b.$("farm-hint").textContent.includes("播下"),"no dry crop prompts sowing");b.tap(28,185);for(let i=0;i<1500&&b.ui.hasWork();i++)b.tick();check(state().robotGuide==="practice"&&state().tiles[0].phase==="dry","plant does not finish tutorial");for(let i=0;i<1500&&state().robotGuide!=="done";i++)b.tick();check(state().robotGuide==="done"&&state().agri.count===1,"actual foreground irrigation completes");
+// Boundary and old-save behavior.
+s=M.fresh();s.opened=true;s.harvested=7;s.batchDone=true;check(!M.robotReady(s),"seven not enough");s.harvested=8;s.batchDone=false;check(!M.robotReady(s),"batch required");s.batchDone=true;check(M.robotReady(s),"eight and batch sufficient");
+s.harvested=8;s.guide=false;saved[key]=JSON.stringify(s);b=boot();check(state().robotGuide==="open"&&!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden,"existing qualified save unlocks on reload");
+b.$("farm-robot").onclick();b.$("farm-robot-activate").onclick();s=state();s.harvested=4;saved[key]=JSON.stringify(s);b=boot();check(b.ui.robotActor()&&state().agri.unlocked,"previously activated robot preserved below new threshold");
 console.log("Agricultural robot and foreground batch assertions:",checks);
