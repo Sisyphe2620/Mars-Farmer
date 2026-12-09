@@ -52,7 +52,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  let robotView="overview",robotTab="tasks",robotModern=null,scopeSelection=new Set(),scopeDrag=null;
  if(botPanel.querySelector&&document.head&&agri.covered){
   const style=document.createElement("style");style.textContent=`
-#farm-robot-panel.robot-modern{background:#393238!important;border:3px ridge #77716a!important;max-height:min(65dvh,440px)!important}
+#farm-robot-panel.robot-modern{background:#393238!important;border:3px ridge #77716a!important;max-height:min(52dvh,380px)!important}
 #farm-robot-panel.robot-modern .farm-robot-body{padding:3px;min-height:0}
 #farm-robot-panel.robot-modern .farm-robot-body>div:not(.robot-console),#farm-robot-panel.robot-modern .farm-robot-body>section,#farm-robot-panel.robot-modern .farm-robot-body>button{display:none!important}
 #farm-robot-panel.robot-overview .farm-robot-footer,#farm-robot-panel.robot-modern:not(.robot-upgrade-tab) #farm-robot-upgrade{display:none!important}
@@ -93,7 +93,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
 #farm-robot-panel .rc-note{color:#bfb19c;font-size:11px;line-height:1.4;margin:3px 0}
 #farm-robot-panel .rc-plan{width:100%;min-height:34px;color:#e9d8b9;background:#312d2e}
 #farm-robot-panel .robot-console [hidden]{display:none!important}
-#farm-robot.rc-unmanaged{box-shadow:inset 0 0 0 2px #f2ad60!important}
+#farm-robot.rc-unmanaged{position:relative;box-shadow:inset 0 0 0 1px #f2ad60!important}#farm-robot.rc-unmanaged::after{content:'';position:absolute;top:3px;right:4px;width:7px;height:7px;background:#f2ad60;border-radius:50%;box-shadow:0 0 4px #f2ad60}
 @media(max-height:480px){#farm-robot-panel.robot-modern{max-height:47dvh!important}}
 `;document.head.append(style);
   robotModern=document.createElement("div");robotModern.className="robot-console";
@@ -151,7 +151,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
    const status=!r.unlocked?"等待激活":!r.enabled?"已暂停":r.task?r.task.op==="plant"?"自动播种":"自动浇水":r.returning?"返回工作站":r.inside?"工作站休眠":"田边待命";
    const light=!r.unlocked||!r.enabled||r.inside?"off":r.task?"work":r.returning?"return":"off";
    botPanel.classList.add("robot-modern");botPanel.classList.toggle("robot-overview",robotView==="overview");botPanel.classList.toggle("robot-upgrade-tab",robotView==="detail"&&robotTab==="upgrade");
-   botBtn.classList.toggle("rc-unmanaged",r.unlocked&&un.length>0);
+   botBtn.classList.toggle("rc-unmanaged",r.unlocked&&un.length>0);botBtn.setAttribute("aria-label",r.unlocked&&un.length?"机器人，"+un.length+" 格新农田未分配":"机器人");
    $("farm-robot-title").textContent=robotView==="overview"?"机器人调度中心":"农业机器人 · Lv."+r.level;
    robotModern.querySelector(".rc-overview").hidden=robotView!=="overview";el("detail").hidden=robotView!=="detail";
    el("lamp").dataset.state=light;el("detailLamp").dataset.state=light;el("listStatus").textContent="Lv."+r.level+" · "+status+(r.unlocked?" / "+managed.length+" 格":"");
@@ -164,7 +164,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
    el("total").textContent=p.length;el("managed").textContent=managed.length;el("missing").textContent=un.length;el("excluded").textContent=ex.length;
    el("missingRow").hidden=!r.unlocked||!un.length;for(const k of ["all","custom"]) {el(k).disabled=!r.unlocked;el(k).setAttribute("aria-pressed",String(mode()===k))}
    for(const {q,b} of mapButtons){b.disabled=s.tiles[q.id]?.phase==="raw";b.dataset.cover=agri.covered(q.id)?"managed":r.excluded?.includes(q.id)?"excluded":"missing";b.setAttribute("aria-pressed",String(scopeSelection.has(q.id)));const crop=agri.cropFor(q.id);b.textContent=crop>=0?C.names[crop].slice(0,1):"·"}
-   for(const k of ["include","exclude"])el(k).disabled=!r.unlocked||!scopeSelection.size;
+   el("include").disabled=!r.unlocked||!scopeSelection.size||mode()==="all";el("exclude").disabled=!r.unlocked||!scopeSelection.size;
    el("plan").hidden=!r.unlocked||r.level!==2;el("selectionLabel").textContent="已选择 "+scopeSelection.size+" 格 · 只改变未来播种，不更换现有作物";el("applyCrop").disabled=!scopeSelection.size;el("allCrop").disabled=!managed.length;
    el("level2Lamp").dataset.state=r.level===2?"work":"off";el("upgradeProgress").textContent=r.level===2?"已解锁":Math.min(r.count,C.agri.upgradeWaters)+"/"+C.agri.upgradeWaters+" 格自动浇水";
    if(popup==="robot"&&robotView==="overview"&&!drawing&&typeof requestAnimationFrame==="function"){drawing=true;requestAnimationFrame(animate)}
