@@ -6,16 +6,18 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  let saved=null,storageOK=true;try{saved=localStorage.getItem(saveKey)}catch(_){storageOK=false}let s=M.restore(saved);
  let batch=false,drag=null,selected=[],queue=[],active=null,review=false,message="",lastUI=0,now=Date.now();
  const readyEl=$("farm-ready"),cards=$("farm-seed-cards"),quick=$("farm-quick"),quickGrid=$("farm-quick-grid"),seedToggle=$("farm-seeds"),seedPop=$("farm-seed-pop"),inventory=$("farm-inventory");
- const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:$("sophie-terminal"),stage:$("base-stage")});window.MarsBaseTerminal=terminal;let popup="",lastGuideCrop=-1;
+ const sophieRoot=$("sophie-terminal");
+ const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot,stage:$("base-stage")});window.MarsBaseTerminal=terminal;let popup="",lastGuideCrop=-1;
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
  const labels={till:"开垦",plant:"播种",water:"浇水",harvest:"收获"};
  const seedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-seed-card";const icon=document.createElement("span");icon.className="farm-seed-icon";const detail=document.createElement("span");detail.className="farm-seed-info";const title=document.createElement("strong");title.textContent=name;const qty=document.createElement("span");qty.className="farm-seed-qty";detail.append(title,qty);b.append(icon,detail);cards.append(b);b.onclick=()=>{seed.value=String(i);closePopup();refresh(true)};return {b,icon,qty}});
+ const stockRows=C.names.map(name=>{const row=document.createElement("tr"),label=document.createElement("th"),crop=document.createElement("td"),seedQty=document.createElement("td");label.setAttribute("scope","row");label.textContent=name;row.append(label,crop,seedQty);$("farm-stock-rows").append(row);return {crop,seedQty}});
  const quickOrder=[...cells].sort((a,b)=>a.top-b.top||a.left-b.left);
  const quickButtons=quickOrder.map((q,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell";quickGrid.append(b);b.onclick=()=>{if(active||queue.length)return;if(batch){selected=selected.includes(q.id)?selected.filter(id=>id!==q.id):[...selected,q.id];refresh(true)}else {closePopup();chooseCell(q)}};return {b,q,i}});
- function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));positionTerminal()}
+ function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";sophieRoot.hidden=popup==="stock";seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));positionTerminal()}
  function closePopup(){if(popup)setPopup(popup)}
  seedToggle.onclick=()=>{if(!batch)setPopup("seeds")};
- quick.onclick=()=>setPopup("quick");inventory.onclick=()=>setPopup("stock");
+ quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
  function readyCount(){return cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest"&&!(active?.id===q.id&&active.phase==="deliver")).length}
  function service(q){const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
 
@@ -26,6 +28,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   let best=null,d=Infinity;for(const q of cells){if(x<q.left-5||x>q.left+q.w+5||y<q.top-5||y>q.top+q.h+5)continue;const v=(x-q.x)**2+(y-q.top-q.h/2)**2;if(v<d){best=q;d=v}}return best}
  function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function positionTerminal(g=M.guide(s,now,review)){
+  if(popup==="stock")return;
   const q=s.guide&&g.id>=0&&!batch&&!active&&!queue.length?cells[g.id]:null;
   const target=q?{top:(q.top-5)/H,bottom:(q.top+q.h+5)/H}:null;
   terminal.place({canvas:cv,target,avoidBottom:!!popup,protectedTop:32/H});
@@ -33,7 +36,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
   terminal.show(g.msg,now);terminal.collapse(!s.guide||batch);toggle.disabled=batch;
-  if(g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
+  if(popup!=="stock"&&g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
   readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;readyEl.hidden=terminal.isCollapsed()&&!ready;
@@ -45,7 +48,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
-  stats.textContent=C.names.map((name,i)=>name+" "+s.stock[i]+" / 种 "+s.seeds[i]).join(" · ");
+  for(let i=0;i<stockRows.length;i++){stockRows[i].crop.textContent=String(s.stock[i]);stockRows[i].seedQty.textContent=String(s.seeds[i])}
   notice.textContent=(busy?(active?labels[active.op]+(active.phase==="deliver"?" → 仓库":""):"准备作业")+" · 待处理 "+queue.length:batch?"已选 "+selected.length+" 格"+(js.length?" · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / "):""):"")+((busy||batch)&&message?" · ":"")+message+(storageOK?"":" · 本地存档不可用");
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);positionTerminal(g);
  }

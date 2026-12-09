@@ -75,3 +75,15 @@ main>footer>button{min-height:38px;font-size:12px}
 #sophie-terminal #farm-ready[hidden]{display:none}
 #sophie-terminal #farm-ready{padding:0 5px 2px;color:#e7ed9e}
 #sophie-terminal button:disabled{opacity:.65;cursor:default}
+
+/* Inventory has its own data panel, never the Sophie dialogue surface. */
+#sophie-terminal[hidden]{display:none!important}
+#farm-panel #farm-stock{padding:8px 10px;background:#41393e;color:#e9d8b9;border-color:#29262c;box-shadow:inset 0 1px #84766f,0 2px #291e22}
+#farm-panel .farm-stock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+#farm-panel .farm-stock-head strong{font-size:14px;letter-spacing:.5px}
+#farm-panel #farm-stock-close{min-height:32px;min-width:48px;padding:3px 8px}
+#farm-panel .farm-stock-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+#farm-panel .farm-stock-table th,#farm-panel .farm-stock-table td{padding:3px 6px;border-bottom:1px solid #66574f;text-align:right}
+#farm-panel .farm-stock-table th:first-child{text-align:left}
+#farm-panel .farm-stock-table thead{color:#d6c2a1;background:#302c30}
+#farm-panel .farm-stock-table td{color:#b4ed91}
