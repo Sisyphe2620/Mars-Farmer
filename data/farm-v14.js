@@ -27,5 +27,7 @@ window.MarsFarmConfig={
   "workSeconds": 0.38,
   "saveKey": "mars-farm-v014",
   "cells": 16,
+  "cellsPerPlot": 4,
+  "initialPreparedPlots": 2,
   "bobEncounter": {"enter": 15, "exit": 30, "replyDelay": 0.65, "firstEnd": 2.1, "duration": 2.9}
 };
