@@ -1,11 +1,11 @@
 ---
 name: mars-farmer-ui
-description: Design, review, prototype and implement mobile pixel-art game interfaces for Mars-Farmer (我在火星当农夫), including in-world building entrances, full-screen interiors, CRT consoles, HUDs, robot management, menus and asset preparation. Use when creating or revising this project's UI/UX or visual interaction designs.
+description: Design, review, prototype and implement retro 16-bit pixel-art mobile game interfaces, specialized for Mars-Farmer (我在火星当农夫), including in-world building entrances, full-screen interiors, CRT consoles, HUDs, robot management, menus and asset preparation. Use when creating or revising this project's UI/UX or visual interaction designs.
 ---
 
 # Mars Farmer UI Design Skill
 
-版本：V1.1-draft（待用户审阅，可迭代）。此文件是项目专属设计工作流，不是已验收的界面，也不授权自行改动运行代码。
+版本：V1.2-draft（待用户审阅，可迭代）。此文件是项目专属设计工作流，不是已验收的界面，也不授权自行改动运行代码。
 
 ## 1. 启动与决策优先级
 - 先核对最新 main，阅读 AGENTS.md、docs/HANDOFF.md、docs/PROGRESS.md，再阅读与本任务相关的 docs/GAME_DESIGN.md、docs/ART_STYLE.md、实际代码及运行截图。最新用户明确决定优先；历史文档与现状冲突时标明差异。
@@ -28,6 +28,14 @@ description: Design, review, prototype and implement mobile pixel-art game inter
 - 室外暖红橙基准不变。新室内优先从主游戏已有色板衍生（例如太阳能蓝 #34547D 或植物绿 #668453），采用低饱和复古冷色；具体蓝/绿选择、色阶及点缀待用户批准，不把紫色或任何新色板定为既定规范。
 - 参考图用于空间、色彩、像素表现或构图时明确分别参考哪项；保留原创项目机器人、设备和视觉身份。不要将一张外部参考图直接作为正式游戏运行素材；确认授权或以自制素材重建。
 
+### 3.1 复古像素游戏与卡带未来主义（Cassette Futurism）
+- 本 Skill 专用于复古像素风游戏 UI/UX；卡带未来主义适用于科幻设备，不是所有复古游戏的必选主题。
+- 卡带未来主义指 20 世纪 70–90 年代想象中的未来工业电子设备，不是把机器人、菜单条目或按钮画成磁带。禁止以磁带窗、双卷轴等字面造型替代机器人身份。
+- 采用一体式工业控制台、嵌入式 CRT/仪表、实体机械按键、等宽像素字体、分段刻度、设备编号、状态灯和实时数据；功能区明确且触控友好，避免现代网页卡片堆叠。
+- 材质：低饱和蓝绿工业外壳、略泛黄的米色塑料实体键帽、深色屏幕及荧光文字；少量像素化边缘磨损和掉漆表现使用痕迹，拒绝写实高密度纹理。
+- CRT 使用细横向扫描线、低强度噪点、适度荧光及可选逐字显示；噪点不得覆盖重要文字或影响对比度。机械键帽有清晰的像素高光、阴影和按压位移。禁止过亮霓虹和现代玻璃拟态。
+- 机器人保持项目原有像素身份；图标、数据与状态承担实际功能，装饰不抢夺可操作空间。色板及具体布局按当前项目画面验收。
+
 ## 4. 空间与透视（强制检查）
 - 区分室外固定 top-down 3/4（非严格等距）与特定室内采用的轴测剖视；不因此改变室外相机。
 - 室内先确定空间骨架与左右墙面、楼板、立柱、地板的投影轴。设备、工作台、机器人停放区、嵌墙显示器必须沿同一套轴测方向布置；不能将正面设备硬贴在倾斜空间中。楼层上下对应，结构与遮挡合理。
@@ -42,7 +50,7 @@ description: Design, review, prototype and implement mobile pixel-art game inter
 - 实现前先给布局/概念图，并说明哪些是装饰、真实控件和待开发内容；确认后才切片与接入。
 
 ## 6. 当前实例：机器人控制面板（V0.18.1，视觉待验收）
-- 用户明确放弃多层机器人工坊室内场景。采用纯代码卡带复古主义面板，不使用整张背景图；移除总览大型CRT。保留清晰真实按钮、低饱和蓝灰绿、实体标签、磁带窗和状态灯。
+- 用户明确放弃多层机器人工坊室内场景。采用纯代码卡带未来主义工业控制台，不使用整张背景图；取消磁带造型及双卷轴，保留机器人原有形象。采用低饱和蓝灰绿外壳、米色塑料实体按键、嵌入式 CRT（尺寸以可操作空间为准）、扫描线、噪点、等宽仪表数据及状态灯。
 - 农业机器人单页显示自动作业、管理范围、种植计划与升级，独立任务和精细选区折叠，保留旧存档及原任务。机器人列表可纵向滚动，保留现行地图/底部入口，本轮不增加建筑。
 - 不擅自修改已验收其他模块、经济或自动化等级。实际手机效果待验收。
 
@@ -61,3 +69,5 @@ description: Design, review, prototype and implement mobile pixel-art game inter
 - 2026-12-09 / V1.0-draft：整理已讨论的像素美术、室内透视、有限色相、交互减法、场景分层及机器人工坊方向。无运行代码修改。
 
 - 2026-12-09 / V1.1-draft：取消工坊室内方案，改为卡带复古主义程序面板；局部实例更新，不改变通用空间设计规则。
+
+- 2026-12-09 / V1.2-draft：明确专用于复古像素游戏；纠正卡带未来主义的字面磁带造型误解，新增 CRT 扫描线、噪点、米色塑料、机械按键、等宽仪表、轻微磨损及可读性规范。
