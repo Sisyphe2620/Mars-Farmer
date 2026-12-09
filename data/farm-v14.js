@@ -25,6 +25,7 @@ window.MarsFarmConfig={
     3
   ],
   "workSeconds": 0.38,
+  "waterSeconds": 0.65,
   "saveKey": "mars-farm-v014",
   "cells": 16,
   "cellsPerPlot": 4,

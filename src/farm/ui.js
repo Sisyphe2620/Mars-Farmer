@@ -24,10 +24,10 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function currentCrop(){return Number(seed.value)}
  function hit(x,y){const direct=cells.find(q=>x>=q.left&&x<q.left+q.w&&y>=q.top&&y<q.top+q.h);if(direct)return direct;if(roadNav.onRoad(x,y))return null;
   let best=null,d=Infinity;for(const q of cells){if(x<q.left-5||x>q.left+q.w+5||y<q.top-5||y>q.top+q.h+5)continue;const v=(x-q.x)**2+(y-q.top-q.h/2)**2;if(v<d){best=q;d=v}}return best}
- function jobs(ids){const crop=currentCrop(),tilledPlots=new Set();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now)).filter(j=>{if(j.op!=="till")return true;const k=Math.floor(j.id/4);if(tilledPlots.has(k))return false;tilledPlots.add(k);return true})}
+ function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function positionTerminal(g=M.guide(s,now,review)){
   const q=s.guide&&g.id>=0&&!batch&&!active&&!queue.length?cells[g.id]:null;
-  const target=q?(g.key==="till"?{top:(q.p.y-2)/H,bottom:(q.p.y+27)/H}:{top:(q.top-5)/H,bottom:(q.top+q.h+5)/H}):null;
+  const target=q?{top:(q.top-5)/H,bottom:(q.top+q.h+5)/H}:null;
   terminal.place({canvas:cv,target,avoidBottom:!!popup,protectedTop:32/H});
  }
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
@@ -75,19 +75,54 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   now=Date.now();terminal.tick(now);if(paused||document.querySelector("dialog[open]")){refresh();return}
   if(!active&&queue.length){while(queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,now)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}const q=cells[j.id],p=service(q);if(!roadNav.go(player,p.x,p.y)){message="作业道路不可达，已跳过该地块。";continue}active={...j,phase:"walk",elapsed:0};break}refresh(true)}
   if(active){const arrived=!player.route?.length&&Math.hypot(player.x-player.tx,player.y-player.ty)<=.6;
-   if(active.phase==="walk"&&arrived){active.phase="work";active.elapsed=0}
-   else if(active.phase==="work"){active.elapsed+=dt;if(active.elapsed>=C.workSeconds){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;setMessage("仓库道路不可达，作物保留。")}}else finish()}}
+   if(active.phase==="walk"&&arrived){active.phase="work";active.elapsed=0;if(active.op==="water")player.dir=cells[active.id].y>=player.y?0:3}
+   else if(active.phase==="work"){active.elapsed+=dt;if(active.elapsed>=duration(active)){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;setMessage("仓库道路不可达，作物保留。")}}else finish()}}
    else if(active.phase==="deliver"&&arrived)finish();
   }refresh();
  }
  function finish(){const j=active;if(M.apply(s,j.id,j.op,j.crop,now)){if(j.batch)s.batchDone=true;save();message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"")}else message="作业状态已变化，未重复结算。";active=null;refresh(true)}
  function plotReady(p){return M.plotReady(s,plots.indexOf(p))}
+ // Partition the existing soil texture into four non-overlapping regions.
+ // When every cell is ready, use the original full patch without seams.
+ function soilRegions(p){
+  const ready=cells.filter(q=>q.p===p&&s.tiles[q.id].phase!=="raw");
+  if(ready.length===4)return [{x:p.x-2,y:p.y-2,w:44,h:29}];
+  return ready.map(q=>{const i=q.id%4,right=i%2===1,lower=i>=2;return {x:p.x+(right?20:-2),y:p.y+(lower?13:-2),w:22,h:lower?14:15}});
+ }
+ function duration(j){return j.op==="water"?(C.waterSeconds||.65):C.workSeconds}
+ function waterPose(){
+  if(active?.op!=="water"||active.phase!=="work")return null;
+  const q=cells[active.id],sign=q.y>=player.y?1:-1;
+  const progress=Math.min(1,active.elapsed/duration(active)),tilt=Math.min(1,progress*5,(1-progress)*5);
+  return {q,sign,progress,tilt,dx:0,dy:sign*(tilt>.5?1:0)};
+ }
+ function watering(){
+  const p=waterPose();if(!p)return;
+  const {q,sign,progress,tilt}=p;
+  const x=Math.round(player.x+4),y=Math.round(player.y-7+p.dy);
+  // Small held can: dark outline, muted steel body, handle and tilted spout.
+  pixelRect(x-1,y-1,5,5,"#493831",false);
+  pixelRect(x,y,3,3,"#8b9da0",false);
+  pixelRect(x,y,3,1,"#c2c7b5",false);
+  pixelRect(x-2,y-2,3,1,"#736c62",false);
+  pixelRect(x-2,y-1,1,2,"#736c62",false);
+  const spoutY=y+(sign>0?2:-1)+(tilt>.5?sign:0);
+  pixelRect(x+3,spoutY,2,1,"#899b9d",false);
+  pixelRect(x+4,spoutY+(sign>0?1:-1),1,1,"#b5c5bc",false);
+  if(progress<.12||progress>.92)return;
+  for(let i=0;i<4;i++){
+   const a=(progress*4+i/4)%1;
+   const px=Math.round(x+4+(q.x-x-4)*a+(i%2?1:-1)*a);
+   const py=Math.round(spoutY+(q.y-5-spoutY)*a-3*4*a*(1-a));
+   pixelRect(px,py,1,2,a>.6?"#85b6c2":"#b6d6d7",false);
+  }
+ }
  function field(p){if(!s.opened)return true;for(const q of cells.filter(v=>v.p===p)){const t=s.tiles[q.id],stage=M.stage(t,now);if(t.phase!=="raw"){pixelRect(q.left+2,q.top+7,14,2,t.phase==="growing"?"#593e32":"#65402f");pixelRect(q.left+3,q.top+5,12,1,"#a56b46")}if(stage>=0&&!(active?.id===q.id&&active.phase==="deliver")){const id="Dgrowth_"+String(t.crop*4+stage).padStart(2,"0");movingShadow(id,q.x,q.y);draw(id,q.x,q.y);if(stage===3){pixelRect(q.x-1,q.y-15,2,2,"#f5db83",false)}else if(t.phase==="dry"){pixelRect(q.x+5,q.y-10,2,3,"#82a5b7",false)}}}return true}
  function overlay(){if(!s.opened)return;const g=M.guide(s,now,review);const mark=(q,col)=>{const x=q.left,y=q.top,w=q.w,h=q.h,k=3;c.fillStyle=col;for(const [a,b,dx,dy] of [[x,y,1,1],[x+w-1,y,-1,1],[x,y+h-1,1,-1],[x+w-1,y+h-1,-1,-1]]){c.fillRect(dx>0?a:a-k+1,b,k,1);c.fillRect(a,dy>0?b:b-k+1,1,k)}};
   if(batch)for(const q of cells)mark(q,selected.includes(q.id)?"#b6ed8b":"#b98b66");
   for(const q of cells)if(M.action(s.tiles[q.id],now)==="harvest"&&active?.id!==q.id){mark(q,Math.floor(now/500)%2?"#c6f68e":"#76b85c");pixelRect(q.x-2,q.top-3,4,2,"#c6f68e",false)}
-  if(s.guide&&g.id>=0&&!batch&&!active&&!queue.length&&g.key!=="wait"){const col=Math.floor(now/500)%2?"#a9ea7d":"#639d52";if(g.key==="till"){const p=cells[g.id].p;mark({left:p.x,top:p.y,w:40,h:25},col)}else mark(cells[g.id],col);}
-  if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/C.workSeconds)),2,"#a9ea7d",false)}if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6)}
+  if(s.guide&&g.id>=0&&!batch&&!active&&!queue.length&&g.key!=="wait"){const col=Math.floor(now/500)%2?"#a9ea7d":"#639d52";mark(cells[g.id],col);}
+  if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6)}
  }
- refresh(true);return {field,plotReady,overlay,tick,pointerUp,cancelJobs};
+ refresh(true);return {field,plotReady,soilRegions,waterPose,overlay,tick,pointerUp,cancelJobs};
 };
