@@ -27,11 +27,11 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function jobs(ids){const crop=currentCrop(),tilledPlots=new Set();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now)).filter(j=>{if(j.op!=="till")return true;const k=Math.floor(j.id/4);if(tilledPlots.has(k))return false;tilledPlots.add(k);return true})}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
-  terminal.show(g.msg,now);terminal.collapse(!s.guide||batch);
+  terminal.show(g.msg,now);terminal.collapse(!s.guide||batch);toggle.disabled=batch;
   if(g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
-  readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;
+  readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;readyEl.hidden=terminal.isCollapsed()&&!ready;
   for(let i=0;i<seedButtons.length;i++){const {b,icon,qty}=seedButtons[i];b.disabled=busy||!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()));b.classList.toggle("farm-target",s.guide&&g.key==="plant"&&g.crop===i&&!busy&&i!==currentCrop());qty.textContent="种子 ×"+s.seeds[i];if(!icon.firstChild&&seedIcon){const source=seedIcon(i);if(source){const img=document.createElement("img");img.src=source.toDataURL();img.alt="";img.style.width="100%";img.style.height="100%";img.style.objectFit="contain";img.style.imageRendering="pixelated";icon.append(img)}}}
   for(const {b,q,i} of quickButtons){const t=s.tiles[q.id],op=M.action(t,now);const status=op?labels[op]:t.phase==="growing"?"生长中":"等待";const n=String(i+1);b.textContent=n+" · "+status;b.dataset.ready=String(op==="harvest"&&!(active?.id===q.id&&active.phase==="deliver"));b.disabled=busy;b.setAttribute("aria-pressed",String(selected.includes(q.id)))}
 
@@ -45,7 +45,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);
  }
  open.onclick=()=>{if(s.opened)return;s.opened=true;save();setMessage("种子箱已开启。")};
- toggle.onclick=()=>{if(batch){leaveBatch();s.guide=true}else s.guide=!s.guide;review=s.guide;save();refresh(true)};
+ toggle.onclick=()=>{if(batch)return;s.guide=!s.guide;review=s.guide;save();refresh(true)};
  seed.onchange=()=>refresh(true);
  batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
  function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="manipulation"}

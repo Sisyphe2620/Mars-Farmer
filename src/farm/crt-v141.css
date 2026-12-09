@@ -70,3 +70,7 @@ main>#farm-panel{flex:none;position:relative;margin:0;padding:4px;border-width:2
 main>footer{flex:none;display:flex;gap:4px;margin:0}
 main>footer>button{min-height:38px;font-size:12px}
 @media(max-height:480px){main{gap:2px}#sophie-terminal{left:2px;transform:none;width:min(42%,220px)}#sophie-terminal .farm-screen{max-height:40cqh}main>footer>button{min-height:32px}}
+
+#sophie-terminal #farm-ready[hidden]{display:none}
+#sophie-terminal #farm-ready{padding:0 5px 2px;color:#e7ed9e}
+#sophie-terminal button:disabled{opacity:.65;cursor:default}
