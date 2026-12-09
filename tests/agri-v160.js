@@ -61,9 +61,9 @@ clock+=120000;b=boot();check(state().agri.count===4&&[0,4,8,12].every(id=>state(
 check(html.indexOf('class="farm-robot-footer"')<html.indexOf('id="farm-robot-confirm"')&&read("src/farm/crt-v141.css").includes(".farm-robot-footer{flex:none"),"start in non-scrolling footer");
 // Lv.2 upgrade from an existing Lv.1 save; actual automatic planting, watering and seed conservation.
 s=state();s.agri.count=7;s.robotGuide="done";s.guide=false;s.agri.enabled=false;s.tiles.forEach((q,i)=>{Object.assign(q,{phase:i<12?"tilled":"raw",crop:null,wateredAt:0})});s.seeds=[2,4,0,6];saved[key]=JSON.stringify(s);b=boot();
-b.$("farm-robot").onclick();check(b.$("farm-robot-upgrade").disabled,"upgrade locked at seven");
+b.$("farm-robot").onclick();check(b.$("farm-robot-upgrade").disabled&&b.$("farm-robot-upgrade").hidden,"upgrade locked at seven");
 s=state();s.agri.count=8;saved[key]=JSON.stringify(s);b=boot();check(state().robot2Guide==="upgrade"&&!b.$("sophie-screen").hidden,"Lv2 unlock opens Sophie");
-b.$("farm-robot").onclick();check(!b.$("farm-robot-upgrade").disabled,"upgrade enabled at eight");b.$("farm-robot-upgrade").onclick();check(state().agri.level===2&&!state().agri.enabled&&state().robot2Guide==="plan","upgrade preserves count and awaits plan");
+b.$("farm-robot").onclick();check(!b.$("farm-robot-upgrade").disabled&&!b.$("farm-robot-upgrade").hidden,"upgrade enabled at eight");check(html.indexOf('id="farm-robot-upgrade"')>html.indexOf('class="farm-robot-footer"'),"upgrade in fixed footer");b.$("farm-robot-upgrade").onclick();check(state().agri.level===2&&!state().agri.enabled&&state().robot2Guide==="plan","upgrade preserves count and awaits plan");
 check(b.$("farm-robot-confirm").disabled,"no planting plan blocks start");
 const plan=k=>b.$("farm-robot-plan-rows").children[k].children[1];for(const [k,crop] of [[0,0],[1,1],[2,2],[3,3]]){plan(k).value=String(crop);plan(k).onchange()}
 check(state().agri.plan.join()==="0,1,2,3"&&!b.$("farm-robot-confirm").disabled,"four independent plans");

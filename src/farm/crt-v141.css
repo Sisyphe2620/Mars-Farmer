@@ -133,3 +133,8 @@ main>footer>button{min-height:38px;font-size:12px}
 #farm-robot-plan .farm-robot-plan-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:3px;font-size:11px;padding:4px 0;border-bottom:1px solid #66574f}
 #farm-panel .farm-robot-plan-row select{width:100%;max-width:none;min-height:32px;font-size:12px}
 #farm-robot-plan .farm-robot-plan-row small{grid-column:1/-1;color:#b4ed91;font-size:10px}
+
+/* Upgrade and start/pause controls remain outside the scrollable robot body. */
+#farm-robot-panel .farm-robot-footer{flex-direction:column}
+#farm-robot-panel #farm-robot-upgrade:not([hidden]){flex:none;min-height:40px;touch-action:manipulation}
+@media(max-height:480px){#farm-robot-panel #farm-robot-upgrade:not([hidden]){min-height:32px}}
