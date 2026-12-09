@@ -138,3 +138,61 @@ main>footer>button{min-height:38px;font-size:12px}
 #farm-robot-panel .farm-robot-footer{flex-direction:column}
 #farm-robot-panel #farm-robot-upgrade:not([hidden]){flex:none;min-height:40px;touch-action:manipulation}
 @media(max-height:480px){#farm-robot-panel #farm-robot-upgrade:not([hidden]){min-height:32px}}
+
+/* V0.18.1 — cassette-futurist robot panel. No raster UI or runtime animation. */
+#base-dock #farm-robot-panel.robot-cassette:not([hidden]){--rc-dark:#25383c;--rc-shell:#607879;--rc-label:#c1c5a7;--rc-ink:#26393b;--rc-light:#d7d9b9;--rc-muted:#b3c4b5;background:var(--rc-dark);color:var(--rc-light);border:3px solid #82958b;border-radius:3px;box-shadow:inset 0 0 0 2px #18282d,0 4px #171e22;max-height:min(62dvh,470px);padding:7px;gap:6px}
+#farm-robot-panel.robot-modern .farm-robot-body>div:not(.robot-console),#farm-robot-panel.robot-modern .farm-robot-body>section,#farm-robot-panel.robot-modern .farm-robot-body>button{display:none!important}
+#farm-robot-panel.robot-overview .farm-robot-footer{display:none!important}
+#farm-robot-panel.robot-cassette .farm-stock-head{display:flex;align-items:center;gap:8px;padding:3px 4px;border-bottom:2px solid #85968a}
+#farm-robot-panel.robot-cassette .farm-stock-head strong{flex:1;font-size:15px;color:#e0dfc0}
+#farm-panel #farm-robot-panel.robot-cassette button{background:#aebba0;color:#26393b;border:2px solid #1c2d30;border-radius:2px;box-shadow:inset 0 2px #d7d9b9,inset 0 -3px #788c80;min-height:44px;font-size:13px}
+#farm-panel #farm-robot-panel.robot-cassette button:active{transform:translateY(1px);box-shadow:inset 0 2px #60766b}
+#farm-panel #farm-robot-panel.robot-cassette button[aria-pressed=true]{background:#46685e;color:#e6efc8;border-color:#a6b890;box-shadow:inset 0 2px #789383}
+#farm-panel #farm-robot-panel.robot-cassette button:disabled{opacity:1;color:#b2bfb5;background:#43585a;box-shadow:inset 0 2px #657d7b}
+#farm-panel #farm-robot-panel.robot-cassette #farm-robot-close{flex:none;min-width:58px;width:auto}
+#farm-robot-panel .robot-console{font-size:13px;color:#e0dfc0}
+#farm-robot-panel .robot-console [hidden]{display:none!important}
+#farm-robot-panel .rc-strip{display:flex;justify-content:space-between;gap:3px;padding:4px 2px;color:#b6c8b5;font:700 9px/1.3 ui-monospace,monospace;letter-spacing:.4px}
+#farm-robot-panel .rc-list{display:grid;gap:7px}
+#farm-panel #farm-robot-panel.robot-cassette .rc-tape{display:grid;grid-template-columns:64px minmax(0,1fr) 25px;gap:7px;align-items:center;text-align:left;position:relative;min-height:65px;padding:6px;background:#bfcaab;border:2px solid #192d30;box-shadow:inset 0 2px #e0dfc0,inset 0 -5px #7e9287,0 2px #121f24;color:#26393b}
+#farm-panel #farm-robot-panel.robot-cassette .rc-tape:disabled{background:#526968;color:#e0e5d4;box-shadow:inset 0 2px #748d85,inset 0 -4px #35494b,0 2px #121f24}
+#farm-robot-panel .rc-tape-label{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#farm-robot-panel .rc-tape-label strong{font-size:15px;line-height:1.2}
+#farm-robot-panel .rc-tape-label small{font-size:10px;line-height:1.2}
+#farm-robot-panel .rc-tape-label small:first-child{font:700 9px/1 ui-monospace,monospace;letter-spacing:1px}
+#farm-robot-panel .rc-reels{height:29px;background:#20383c;border:2px solid #172a2f;box-shadow:inset 0 0 0 2px #617a76;position:relative;display:flex;align-items:center;justify-content:space-around;padding:3px}
+#farm-robot-panel .rc-reels:before,#farm-robot-panel .rc-reels:after{content:"";width:13px;height:13px;box-sizing:border-box;border:3px dotted #7b968a;background:#263b40;outline:2px solid #a9b6a2;border-radius:50%}
+#farm-robot-panel .rc-tape-end{display:grid;justify-items:center;gap:6px;font-size:13px}
+#farm-robot-panel .rc-lamp{display:inline-block;width:9px;height:9px;flex:none;background:#35484a;border:1px solid #17292b;box-shadow:inset 0 1px #667e76}
+#farm-robot-panel .rc-lamp[data-state=work]{background:#a5d18b;box-shadow:0 0 3px #a5d18b}
+#farm-robot-panel .rc-lamp[data-state=return]{background:#91bccb}
+#farm-robot-panel .rc-detail-head{display:flex;gap:6px;align-items:center}
+#farm-robot-panel .rc-detail-head strong{flex:1;text-align:right;font:700 12px ui-monospace,monospace}
+#farm-robot-panel .rc-status{background:#182d31;color:#c3dba9;padding:8px;border:2px inset #657f79;margin:5px 0;font-size:12px}
+#farm-robot-panel .rc-section{margin:7px 0;padding:6px;background:#32494b;border:2px solid #5f7873}
+#farm-robot-panel .rc-section-title{font-weight:700;color:#d5dbbd;font-size:13px;border-bottom:1px solid #738b80;padding:0 0 5px;margin-bottom:5px}
+#farm-robot-panel .rc-note{color:#c6d2c4;font-size:12px;line-height:1.4;margin:5px 0}
+#farm-robot-panel .rc-line{display:flex;align-items:center;gap:5px;margin:5px 0}
+#farm-robot-panel .rc-line>span{flex:1}
+#farm-robot-panel .rc-actions{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}
+#farm-robot-panel .rc-actions button{flex:1 1 auto}
+#farm-robot-panel .rc-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;text-align:center}
+#farm-robot-panel .rc-summary>span{background:#20373b;padding:4px 1px;font-size:10px;color:#c1d0bf}
+#farm-robot-panel .rc-summary b{display:block;color:#e2e8ca;font-size:18px}
+#farm-robot-panel .rc-summary .rc-missing{color:#e0b87c}
+#farm-robot-panel .rc-plan{width:100%;min-height:44px;background:#20373b;color:#e0dfc0;border:2px solid #81958b;margin:3px 0;font-size:14px}
+#farm-robot-panel .rc-section>button{width:100%}
+#farm-robot-panel details{margin-top:5px;border-top:1px solid #67837c}
+#farm-robot-panel details summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;color:#d7dfc5;font-size:12px}
+#farm-robot-panel details summary:before{content:"+";font:700 16px monospace}
+#farm-robot-panel details[open] summary:before{content:"−"}
+#farm-robot-panel .rc-map{position:relative;background:#263b3c;border:2px inset #81958b;touch-action:none;overflow:hidden;min-height:75px}
+#farm-panel #farm-robot-panel.robot-cassette .rc-map button{position:absolute;min-height:0!important;padding:0!important;font-size:10px;border:1px solid #a8d67b;background:#426449;color:#f3ead2;touch-action:none;box-shadow:none}
+#farm-panel #farm-robot-panel.robot-cassette .rc-map button[data-cover=missing]{background:#a46639;border-color:#efb471}
+#farm-panel #farm-robot-panel.robot-cassette .rc-map button[data-cover=excluded]{background:#595050;border-color:#978984}
+#farm-panel #farm-robot-panel.robot-cassette .rc-map button[aria-pressed=true]{outline:2px solid #fff1bd;outline-offset:-2px;z-index:1}
+#farm-robot-panel .rc-map button:disabled{display:none}
+#farm-robot-panel.robot-cassette .farm-robot-footer{background:#263b3c;border-color:#617b76}
+#farm-robot.rc-unmanaged{position:relative;box-shadow:inset 0 0 0 1px #e0b87c!important}
+#farm-robot.rc-unmanaged:after{content:"";position:absolute;top:3px;right:4px;width:7px;height:7px;background:#e0b87c}
+@media(max-height:480px){#base-dock #farm-robot-panel.robot-cassette:not([hidden]){max-height:52dvh;padding:4px}}
