@@ -20,11 +20,11 @@ function settle(){for(let i=0;i<400;i++)tick()}
 const $=id=>doc.getElementById(id),hint=$("farm-hint"),cards=$("farm-seed-cards"),grid=$("farm-quick-grid");
 check(hint.textContent.length===1,"initial typing");tick(.15);check(hint.textContent.length>1,"typing advances");hint.onclick();check(hint.dataset.typing==="false","skip typing");
 $("farm-open").onclick();check(state().opened,"opened");check(cards.children.length===4,"four seed cards");cards.children[2].onclick();check($("farm-seed").value==="2","seed choice");
-check(tap(15,185),"expanded hit");settle();check(state().tiles[0].phase==="tilled","till");tap(28,185);settle();check(state().tiles[0].phase==="dry"&&state().tiles[0].crop===2,"plant");tap(28,185);settle();clock+=21000;ui.tick(.05,false);
+check(tap(15,185),"expanded hit");settle();check(state().tiles[0].phase==="dry"&&state().tiles[0].crop===2,"direct plant");tap(28,185);settle();clock+=21000;ui.tick(.05,false);
 check($("farm-ready").textContent.includes("1 格作物已成熟"),"ready count");$("farm-guide").onclick();ui.overlay();check(marks.some(m=>["#c6f68e","#76b85c"].includes(m[0])),"ready mark with guide hidden");check($("farm-ready").textContent.includes("1 格"),"ready with guide hidden");
 tap(28,185);settle();check(state().stock[2]===3&&state().tiles[0].phase==="tilled","harvest delivery");check(player.y===335,"warehouse road");
-$("farm-quick").onclick();check(!grid.hidden&&grid.children.length===16,"large field grid");grid.children[1].onclick();settle();check(state().tiles[1].phase==="tilled","quick till");
-$("farm-batch").onclick();grid.children[2].onclick();grid.children[3].onclick();check($("farm-confirm").textContent.includes("2 格"),"batch quick select");$("farm-confirm").onclick();settle();check(state().tiles[4].phase==="tilled"&&state().tiles[5].phase==="tilled","batch till");
+$("farm-quick").onclick();check(!grid.hidden&&grid.children.length===16,"large field grid");grid.children[1].onclick();settle();check(state().tiles[1].phase==="dry","quick plant");
+$("farm-batch").onclick();grid.children[2].onclick();grid.children[3].onclick();check($("farm-confirm").textContent.includes("2 格"),"batch quick select");$("farm-confirm").onclick();settle();check(state().tiles[4].phase==="dry"&&state().tiles[5].phase==="dry","batch plant");
 check(html.includes("y:280"),"robot road");for(let t=0;t<15;t+=.05)check(nav.onRoad(137+Math.abs((t*15)%70-35),280),"robot road points");
 check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(/V0\.14\.\d+/.test(html),"version");
 for(const x of [28,46,75,93])for(const y of [173,207,240]){const actor={x:125,y:180};for(const [a,b] of [[x,y],[191,335],[125,180]]){check(nav.go(actor,a,b),"path exists");for(let i=0;actor.route.length&&i<2000;i++){nav.step(actor,.025);check(nav.onRoad(actor.x,actor.y),"off road")}check(!actor.route.length&&Math.hypot(actor.x-a,actor.y-b)<1.01,"arrival")}}
