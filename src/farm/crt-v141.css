@@ -30,3 +30,43 @@
 
 /* Sophie terminal preserves intentional dialogue line breaks. */
 #farm-panel #farm-hint{white-space:pre-line}
+
+/* V0.15.0: the main scene fits the viewport, the CRT is non-modal, and
+   module-specific controls live in a compact dock. No new art is required. */
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+main{height:100vh;height:100dvh;max-height:100dvh;width:min(100%,520px);display:flex;flex-direction:column;gap:4px;padding: max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));overflow:hidden}
+main>header{flex:none;align-items:center;margin:0;min-height:28px;gap:6px}
+main>header h1{font-size:15px;flex:1}
+#base-tools{position:relative;font-size:12px;z-index:12}
+#base-tools summary{cursor:pointer;color:#d6c2a1;padding:6px}
+#base-tools nav{position:absolute;right:0;top:100%;width:126px;padding:5px;display:grid;background:#483a3e;border:2px solid #786157;gap:4px}
+#base-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:hidden;isolation:isolate}
+#base-stage #map{width:min(100%,calc((100dvh - 136px)*240/368));width:min(100%,calc(100cqh*240/368));height:auto;max-height:100%;max-width:100%;margin:0;aspect-ratio:240/368;box-sizing:border-box;touch-action:manipulation}
+#sophie-terminal{position:absolute;z-index:3;top:3px;left:50%;transform:translateX(-50%);width:min(96%,390px);pointer-events:none}
+#sophie-terminal .farm-bezel{pointer-events:auto;padding:4px;background:#41393e;border:2px solid #29262c;border-radius:5px;box-shadow:inset 0 2px #84766f,0 2px #1a1519}
+#sophie-terminal .farm-terminal-title{gap:5px;margin:0 2px 3px}
+#sophie-terminal .farm-terminal-title span:first-child{flex:1}
+#sophie-terminal button{flex:none;min-width:44px;min-height:30px;padding:0 5px;font-size:11px;color:#bbed9b;background:#344a34;border-color:#27332a;box-shadow:inset 0 1px #677e50}
+#sophie-terminal .farm-screen{padding:5px 7px;border-width:2px;border-radius:4px;max-height:min(115px,24cqh);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#sophie-terminal .farm-screen[hidden]{display:none}
+#sophie-terminal #farm-hint{font:600 12px/1.4 ui-monospace,"PingFang SC","Microsoft YaHei",monospace;color:#b4ed91;text-shadow:1px 1px #3b6439;white-space:pre-line;margin:0;min-height:0;cursor:pointer;overflow-wrap:anywhere}
+#sophie-terminal #farm-ready{font-size:11px;min-height:0;margin:2px 0 0}
+main>#info{flex:none;height:16px;min-height:0;margin:0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main>#farm-panel{flex:none;position:relative;margin:0;padding:4px;border-width:2px;border-radius:4px;z-index:5;min-width:0}
+#farm-panel #farm-actions:has(button[hidden]){display:none}
+#farm-panel .farm-row{margin:0;gap:4px}
+#farm-panel button{min-height:44px;font-size:12px;line-height:1.15;padding:3px 4px}
+#farm-panel .base-popover{position:absolute;z-index:6;bottom:calc(100% + 4px);left:0;right:0;margin:0;padding:5px;background:#74645e;border:2px solid #3e3034;border-radius:5px;box-shadow:0 2px 0 #291e22;max-height: min(36dvh,240px);overflow:auto;overscroll-behavior:contain}
+#farm-panel .farm-seed-cards{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:4px}
+#farm-panel .farm-seed-card{min-height:56px;flex-direction:column;gap:0;text-align:center;padding:3px 1px}
+#farm-panel .farm-seed-icon{width:22px;height:22px}
+#farm-panel .farm-seed-info{gap:0;align-items:center;font-size:11px}
+#farm-panel .farm-seed-qty{font-size:10px;white-space:nowrap}
+#farm-panel #farm-stock{padding:8px;font-size:13px;line-height:1.7}
+#farm-panel #farm-notice{font-size:10px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0}
+#farm-panel #farm-notice:empty{display:none}
+#farm-panel #farm-quick{width:auto}
+#farm-panel #farm-quick-grid{gap:3px;grid-template-columns:repeat(4,minmax(0,1fr))}
+main>footer{flex:none;display:flex;gap:4px;margin:0}
+main>footer>button{min-height:38px;font-size:12px}
+@media(max-height:480px){main{gap:2px}#sophie-terminal{left:2px;transform:none;width:min(42%,220px)}#sophie-terminal .farm-screen{max-height:40cqh}main>footer>button{min-height:32px}}

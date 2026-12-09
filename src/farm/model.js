@@ -1,10 +1,21 @@
 /* Independent farm state machine. */
 window.MarsFarmModel=(function farmModel(C){
  const size=C.cellsPerPlot||4, full=(1<<size)-1, initial=C.initialPreparedPlots??2;
- const fresh=()=>({v:2,opened:false,guide:true,batchDone:false,harvested:0,training:[0,0,0,0],harvestMask:0,seeds:C.initialSeeds.slice(),stock:[0,0,0,0],tiles:Array.from({length:C.cells},(_,i)=>({phase:i<initial*size?"tilled":"raw",crop:null,wateredAt:0}))});
+ const fresh=()=>({v:3,opened:false,guide:true,batchDone:false,harvested:0,training:[0,0,0,0],harvestMask:0,seeds:C.initialSeeds.slice(),stock:[0,0,0,0],tiles:Array.from({length:C.cells},(_,i)=>({phase:i<initial*size?"tilled":"raw",crop:null,wateredAt:0}))});
  const plotReady=(s,k)=>s.tiles.slice(k*size,(k+1)*size).some(q=>q.phase!=="raw");
  const integer=(x)=>Number.isSafeInteger(x)&&x>=0;
- function restore(raw){try{const s=JSON.parse(raw);if(!s||![1,2].includes(s.v)||typeof s.opened!=="boolean"||!Array.isArray(s.tiles)||s.tiles.length!==C.cells||![s.seeds,s.stock].every(a=>Array.isArray(a)&&a.length===4&&a.every(integer))||!integer(s.harvested))return fresh();for(const q of s.tiles){if(!q||!["raw","tilled","dry","growing"].includes(q.phase)||((q.phase==="dry"||q.phase==="growing")&&(!integer(q.crop)||q.crop>3))||(q.phase==="growing"&&(!Number.isFinite(q.wateredAt)||q.wateredAt<0)))return fresh()}if(s.v===1){const progress=s.harvested>0||s.batchDone||s.tiles.some(q=>q.phase!=="raw");s.v=2;s.training=progress?[full,full,full,full]:[0,0,0,0];s.harvestMask=progress?15:0;if(!progress)s.tiles=fresh().tiles;else for(let k=0;k<4;k++)if(k<initial||plotReady(s,k))for(const q of s.tiles.slice(k*size,(k+1)*size))if(q.phase==="raw")q.phase="tilled";}
+ function restore(raw){try{const s=JSON.parse(raw);if(!s||![1,2,3].includes(s.v)||typeof s.opened!=="boolean"||!Array.isArray(s.tiles)||s.tiles.length!==C.cells||![s.seeds,s.stock].every(a=>Array.isArray(a)&&a.length===4&&a.every(integer))||!integer(s.harvested))return fresh();for(const q of s.tiles){if(!q||!["raw","tilled","dry","growing"].includes(q.phase)||((q.phase==="dry"||q.phase==="growing")&&(!integer(q.crop)||q.crop>3))||(q.phase==="growing"&&(!Number.isFinite(q.wateredAt)||q.wateredAt<0)))return fresh()}if(s.v<3){
+  // V1 migration incorrectly treated any prepared soil as all four deliveries.
+  // Stock is never spent in versions 1/2, so it is reliable delivery evidence.
+  const actual=s.stock.reduce((mask,n,k)=>mask|(n>0?1<<k:0),0);
+  const suspect=s.v===1||s.harvestMask!==actual;
+  if(suspect){
+   s.training=Array.from({length:4},(_,k)=>{let mask=0;for(let j=0;j<size;j++){const q=s.tiles[k*size+j];if(q.phase==="growing"&&q.crop===k)mask|=1<<j;}return actual&(1<<k)?full:mask;});
+   s.harvestMask=actual;if(actual!==15)s.batchDone=false;
+  }
+  for(let k=0;k<4;k++)if(k<initial||plotReady(s,k))for(const q of s.tiles.slice(k*size,(k+1)*size))if(q.phase==="raw")q.phase="tilled";
+  s.v=3;
+ }
  if(!Array.isArray(s.training)||s.training.length!==4||!s.training.every(x=>integer(x)&&x<=full)||!integer(s.harvestMask)||s.harvestMask>15)return fresh();
  return {...s,guide:s.guide!==false,batchDone:!!s.batchDone};}catch(_){return fresh()}}
  function stage(q,now){if(q.phase==="dry")return 0;if(q.phase!=="growing")return -1;const ratio=Math.max(0,(now-q.wateredAt)/C.growthMs[q.crop]);return ratio>=1?3:Math.min(2,Math.floor(ratio*3))}
@@ -33,8 +44,8 @@ window.MarsFarmModel=(function farmModel(C){
   // No correct seed available: keep other useful farm actions accessible.
   return {key:"free",id:-1,msg:"暂时没有足够的"+names[k]+"种子。先照料或收获其他作物吧。"};
  }
- if(s.harvestMask!==15){const id=s.tiles.findIndex(q=>action(q,now)==="harvest");if(id>=0)return {key:"harvest",id,msg:"四种作物已经种下。"+msg.harvest};const water=s.tiles.findIndex(q=>q.phase==="dry");if(water>=0)return {key:"water",id:water,msg:msg.water};const growing=s.tiles.findIndex(q=>q.phase==="growing");if(growing>=0)return {key:"wait",id:growing,msg:msg.wait};const missing=names.findIndex((_,k)=>!(s.harvestMask&(1<<k)));const empty=s.tiles.findIndex(q=>q.phase==="tilled");if(empty>=0&&s.seeds[missing]>0)return {key:"plant",id:empty,crop:missing,msg:"我们还没有收获"+names[missing]+"。选择这种种子，再播种一次吧。"};return {key:"free",id:-1,msg:"可以按自己的节奏继续照料农场。"};}
- if(!s.batchDone)return {key:"batch",id:-1,msg:"四种农产品都已入库。这是个不错的开始。\n接下来试试批量操作吧，一次可以选择多块土地。"};
+ if(s.harvestMask!==15){const id=s.tiles.findIndex(q=>action(q,now)==="harvest");if(id>=0)return {key:"harvest",id,msg:"四种作物已经种下。"+msg.harvest};const water=s.tiles.findIndex(q=>q.phase==="dry");if(water>=0)return {key:"water",id:water,msg:msg.water};const growing=s.tiles.findIndex(q=>q.phase==="growing");if(growing>=0)return {key:"wait",id:growing,msg:"四种作物都已种下。接下来，我们需要给它们一点时间。"+msg.wait};const missing=names.findIndex((_,k)=>!(s.harvestMask&(1<<k)));const empty=s.tiles.findIndex(q=>q.phase==="tilled");if(empty>=0&&s.seeds[missing]>0)return {key:"plant",id:empty,crop:missing,msg:"我们还没有收获"+names[missing]+"。选择这种种子，再播种一次吧。"};return {key:"free",id:-1,msg:"可以按自己的节奏继续照料农场。"};}
+ if(!s.batchDone)return {key:"batch",id:-1,msg:"四种农产品都已实际入库。这是个不错的开始。\n接下来试试批量操作吧，一次可以选择多块土地。"};
  return {key:"done",id:-1,msg:"你已经掌握了开垦和种植。看看我们的农场，比刚来时大了不少。接下来，按自己的节奏来吧。"};
  }
  return {fresh,restore,stage,action,can,apply,guide,plotReady};
