@@ -7,14 +7,14 @@ class El{constructor(){this.children=[];this.style={};this.dataset={};this.attri
 const extract=name=>JSON.parse(html.match(new RegExp("const "+name+"=(\\[[^\\n]+\\]);"))[1].replace(/([a-z]+):/g,'"$1":'));
 const roads=extract("roads"),plots=extract("plots"),saved={};
 const storage={getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v},key="mars-farm-v014";
-for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/road-nav.js","src/base/terminal.js","src/base/offline.js"])new Function("window",read(p))(w);
+for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/road-nav.js","src/base/terminal.js","src/base/offline.js","src/farm/agri-robot.js"])new Function("window",read(p))(w);
 const C=w.MarsFarmConfig,M=w.MarsFarmModel;
 function boot(){
  const els={},doc={getElementById:id=>els[id]??(els[id]=new El()),createElement:()=>new El(),querySelector:()=>null,hidden:false};
  new Function("window","document","localStorage","Date",read("src/farm/ui.js"))(w,doc,storage,{now:()=>clock});
  const nav=w.createMarsRoadNav(roads,240,368),player={x:125,y:180,tx:125,ty:180,dir:0},$=id=>doc.getElementById(id);
  const ui=w.createMarsFarmUI({cv:new El(),c:{fillRect(){}},plots,player,draw(){},pixelRect(){},movingShadow(){},W:240,H:368,roadNav:nav},C,M);
- return {ui,player,nav,doc,$,tap:(x,y)=>ui.pointerUp({stopImmediatePropagation(){}},x,y),tick(dt=.05){clock+=dt*1000;nav.step(player,dt);ui.tick(dt,false)}};
+ return {ui,player,nav,doc,$,tap:(x,y)=>ui.pointerUp({stopImmediatePropagation(){}},x,y),tick(dt=.05){clock+=dt*1000;if(!ui.hasWork())nav.step(player,dt);ui.tick(dt,false)}};
 }
 const state=()=>JSON.parse(saved[key]);
 function select(b,ids){b.$("farm-batch").onclick();b.$("farm-quick").onclick();for(const i of ids)b.$("farm-quick-grid").children[i].onclick();b.$("farm-confirm").onclick()}

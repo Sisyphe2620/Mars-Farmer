@@ -362,3 +362,9 @@
 ## V0.15.5 — 农场离线作业
 - 通用有限事件时间轴 src/base/offline.js；农场将当前工作阶段、排队任务、角色道路位置和时间戳与农场状态同一记录保存。离线按原路线36逻辑像素/秒、作业时长及入库时间结算，浇水记录实际完成时间；仅执行玩家已确认的任务，保留未完成部分。页面隐藏/关闭、重新进入、其他模块返回适用；手动暂停不补算暂停时间，取消任务持久化。现有存档兼容；浏览器本地单标签存档，未实现跨设备同步或反作弊。
 - V0.15.1 assertions: 61；Farm road/CRT regression assertions: 11382；Sophie/Bob assertions: 147；Offline regression assertions: 21，共11611项模拟断言通过；真实手机锁屏、关闭重开及Pages待验收。未开发机器人、建筑自动生产。
+
+
+## V0.16.0 — 农业机器人 Lv.1 / 连续批量收获
+- 前台与离线统一使用真实时间事件推进，避免重复移动与分离的到达判定；增加连续四次前台收获往返仓库回归。未在用户手机上复现原卡住的具体原因。保留只对已可收获的选中地块建立收获任务的规则。
+- 新增独立农业机器人（复用C06、程序水箱和水滴）；四种作物实际入库、新手训练及批量操作后免费激活；默认四块农田，可逐块关闭，自动浇水，手动作业优先，持久化开关、任务及时间，支持离线。仅Lv.1，不自动播种/收获，不引入正式经济。参数为测试值。
+- V0.15.1 assertions: 61；Farm road/CRT regression assertions: 11377；Sophie/Bob assertions: 147；Offline regression assertions: 21；Agricultural robot and foreground batch assertions: 13，共11619项模拟断言通过；真实手机布局、触控及Pages待验收。

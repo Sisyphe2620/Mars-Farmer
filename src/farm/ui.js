@@ -10,12 +10,19 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const sophieRoot=$("sophie-terminal");
  const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot,stage:$("base-stage")});window.MarsBaseTerminal=terminal;let popup="",lastGuideCrop=-1;
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
+ const agri=window.createMarsAgri(s,C,M,roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
+ const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status");
+ const botPlots=plots.map((p,k)=>{const b=document.createElement("button");b.type="button";b.textContent=["左上","右上","左下","右下"][k]+"农田";$("farm-robot-plots").append(b);b.onclick=()=>{agri.assign(k,Date.now());save();refresh(true)};return b});
+ botBtn.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("robot")};
+ $("farm-robot-close").onclick=()=>{if(popup==="robot")closePopup()};
+ botActivate.onclick=()=>{if(agri.activate(Date.now())){save();setMessage("农业机器人 Lv.1 已激活。")}};
+ botSwitch.onclick=()=>{if(agri.r.unlocked){agri.enabled(!agri.r.enabled,Date.now());save();refresh(true)}};
  const labels={till:"开垦",plant:"播种",water:"浇水",harvest:"收获"};
  const seedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-seed-card";const icon=document.createElement("span");icon.className="farm-seed-icon";const detail=document.createElement("span");detail.className="farm-seed-info";const title=document.createElement("strong");title.textContent=name;const qty=document.createElement("span");qty.className="farm-seed-qty";detail.append(title,qty);b.append(icon,detail);cards.append(b);b.onclick=()=>{seed.value=String(i);closePopup();refresh(true)};return {b,icon,qty}});
  const stockRows=C.names.map(name=>{const row=document.createElement("tr"),label=document.createElement("th"),crop=document.createElement("td"),seedQty=document.createElement("td");label.setAttribute("scope","row");label.textContent=name;row.append(label,crop,seedQty);$("farm-stock-rows").append(row);return {crop,seedQty}});
  const quickOrder=[...cells].sort((a,b)=>a.top-b.top||a.left-b.left);
  const quickButtons=quickOrder.map((q,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell";quickGrid.append(b);b.onclick=()=>{if(active||queue.length)return;if(batch){selected=selected.includes(q.id)?selected.filter(id=>id!==q.id):[...selected,q.id];refresh(true)}else {closePopup();chooseCell(q)}};return {b,q,i}});
- function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";sophieRoot.hidden=popup==="stock";seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));positionTerminal()}
+ function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";botPanel.hidden=popup!=="robot";sophieRoot.hidden=popup==="stock"||popup==="robot";botBtn.setAttribute("aria-expanded",String(popup==="robot"));seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));positionTerminal()}
  function closePopup(){if(popup)setPopup(popup)}
  seedToggle.onclick=()=>{if(!batch)setPopup("seeds")};
  quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
@@ -55,7 +62,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   let best=null,d=Infinity;for(const q of cells){if(x<q.left-5||x>q.left+q.w+5||y<q.top-5||y>q.top+q.h+5)continue;const v=(x-q.x)**2+(y-q.top-q.h/2)**2;if(v<d){best=q;d=v}}return best}
  function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
  function positionTerminal(g=M.guide(s,now,review)){
-  if(popup==="stock")return;
+  if(popup==="stock"||popup==="robot")return;
   const q=s.guide&&g.id>=0&&!batch&&!active&&!queue.length?cells[g.id]:null;
   const target=q?{top:(q.top-5)/H,bottom:(q.top+q.h+5)/H}:null;
   terminal.place({canvas:cv,target,avoidBottom:!!popup,protectedTop:32/H});
@@ -63,7 +70,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
   terminal.show(g.msg,now);terminal.collapse(!s.guide||batch);toggle.disabled=batch;
-  if(popup!=="stock"&&g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
+  if(popup!=="stock"&&popup!=="robot"&&g.key==="plant"&&g.crop!==lastGuideCrop){lastGuideCrop=g.crop;if(s.guide&&!batch&&!busy&&g.crop!==currentCrop()&&popup!=="seeds")setPopup("seeds")}
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
   readyEl.textContent=ready?"◆ "+ready+" 格作物已成熟 · 点击绿框收获":"暂无成熟作物"+countdown;readyEl.hidden=terminal.isCollapsed()&&!ready;
@@ -72,6 +79,11 @@ window.createMarsFarmUI=function farmUI(A,C,M){
 
   open.hidden=s.opened;$("farm-controls").hidden=!s.opened;toggle.setAttribute("aria-pressed",String(s.guide));
   batchBtn.setAttribute("aria-pressed",String(batch));batchBtn.textContent=batch?"框选中":"批量操作";seedToggle.hidden=batch||busy;inventory.hidden=batch||busy;quick.hidden=busy;batchBtn.disabled=busy;seed.disabled=busy;
+  botBtn.hidden=batch||busy;botBtn.classList.toggle("farm-target",s.guide&&agri.ready()&&!agri.r.unlocked&&!busy);
+  botActivate.hidden=agri.r.unlocked;botActivate.disabled=!agri.ready();botSwitch.hidden=!agri.r.unlocked;botSwitch.textContent=agri.r.enabled?"暂停自动浇水":"开启自动浇水";botSwitch.setAttribute("aria-pressed",String(agri.r.enabled));
+  $("farm-robot-plots").hidden=!agri.r.unlocked;
+  for(let k=0;k<botPlots.length;k++)botPlots[k].setAttribute("aria-pressed",String(!!(agri.r.mask&(1<<k))));
+  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"完成四种作物入库、新手种植与批量作业后解锁。"):("Lv.1 · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格");
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
@@ -84,7 +96,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  seed.onchange=()=>refresh(true);
  batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
  function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="manipulation"}
- function enqueue(js,isBatch){if(!js.length)return;now=Date.now();lastWork=now;queue.push(...js.map(j=>({...j,batch:isBatch})));leaveBatch();save();setMessage("");}
+ function enqueue(js,isBatch){if(!js.length)return;now=Date.now();lastWork=now;queue.push(...js.map(j=>({...j,batch:isBatch})));agri.advance(now);leaveBatch();save();setMessage("");}
  confirm.onclick=()=>enqueue(jobs(selected),selected.length>1);
  function cancelJobs(){queue=[];active=null;leaveBatch();roadNav.stop(player);lastWork=now=Date.now();save();setMessage("已取消未完成作业；已完成的收获和播种保留。")}
  cancel.onclick=cancelJobs;
@@ -111,53 +123,49 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function completeWork(at){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;message="仓库道路不可达，作物保留。"}}else finish(at)}
  function finish(at){const j=active;active=null;if(M.apply(s,j.id,j.op,j.crop,at)){if(j.batch)s.batchDone=true;message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"");return true}message="作业状态已变化，未重复结算。";return false}
  function distanceLeft(){let d=0,x=player.x,y=player.y;for(const p of player.route||[]){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
- // Called before the first visible frame after a suspension.
- function resume(at=Date.now(),force=false){
-  now=at;
-  if(held){lastWork=at;return false}
-  if(!active&&!queue.length){lastWork=at;return false}
-  const gap=Math.max(0,at-lastWork);
-  if(!force&&gap<1000)return false;
-  let completed=0,delivered=0,counts={};replaying=true;
+ // One event timeline for both foreground and offline work.
+ function advanceWork(at,offline=false){
+  now=at;if(held)return false;
+  let completed=0,delivered=0,counts={},changed=false;replaying=true;
   try{
    window.MarsOffline.run(lastWork,at,(cursor,budget)=>{
-    if(!active){startNext(cursor);if(!active)return null}
+    if(!active){startNext(cursor);changed=true;if(!active)return null}
     const j=active,work=j.phase==="work";
     const ms=work?Math.max(0,(duration(j)-j.elapsed)*1000):distanceLeft()/36*1000;
     const used=Math.min(budget,ms);
     if(work)j.elapsed+=used/1000;else roadNav.step(player,used/1000);
-    if(used+1e-6<ms)return null; // partial interval preserved
+    if(used+1e-6<ms)return null;
     const eventAt=cursor+used;
+    changed=agri.advance(eventAt)||changed;
     if(!work){if(j.phase==="walk")beginWork();else if(finish(eventAt)){completed++;delivered++;counts.harvest=(counts.harvest||0)+1}}
     else if(j.op==="harvest")completeWork(eventAt);
     else {const ok=finish(eventAt);if(ok){completed++;counts[j.op]=(counts[j.op]||0)+1}}
-    return used;
+    changed=true;return used;
    });
+   changed=agri.advance(at)||changed;
   }finally{replaying=false}
-  lastWork=at;save();
-  if(completed)message="离线完成 "+completed+" 格 · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / ")+(delivered?" · 已运入仓库":"");
-  else if(gap>=1000&&(active||queue.length))message="已恢复离线作业进度";
-  refresh(true);return true;
+  lastWork=at;
+  if(offline&&completed)message="离线完成 "+completed+" 格 · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / ")+(delivered?" · 已运入仓库":"");
+  if(changed||((active||queue.length||agri.r.unlocked)&&at-lastSaved>=1000))save();
+  refresh(changed);return changed;
+ }
+ function resume(at=Date.now(),force=false){
+  now=at;if(held){lastWork=at;return false}
+  const gap=Math.max(0,at-lastWork);
+  if(!force&&gap<1000)return false;
+  if(!active&&!queue.length&&!agri.r.unlocked){lastWork=at;return false}
+  advanceWork(at,true);return true;
  }
  function setPaused(value){
-  const at=Date.now();if(value&&!held)resume(at,true);
-  held=!!value;lastWork=now=at;if(active||queue.length)save();
+  const at=Date.now();if(value&&!held)advanceWork(at);
+  held=!!value;agri.pause(value,at);lastWork=now=at;if(active||queue.length||agri.r.unlocked)save();
  }
  function tick(dt,paused){
   now=Date.now();terminal.tick(now);
   if(paused){if(!held)setPaused(true);refresh();return}
   if(held)setPaused(false);
   if(document.hidden||document.querySelector("dialog[open]")){refresh();return}
-  lastWork=now;
-  let changed=false;
-  if(!active&&queue.length){startNext(now);changed=true}
-  if(active){const arrived=!player.route?.length&&Math.hypot(player.x-player.tx,player.y-player.ty)<=.6;
-   if(active.phase==="walk"&&arrived){beginWork();changed=true}
-   else if(active.phase==="work"){active.elapsed+=dt;if(active.elapsed>=duration(active)){completeWork(now);changed=true}}
-   else if(active.phase==="deliver"&&arrived){finish(now);changed=true}
-  }
-  if(changed||((active||queue.length)&&now-lastSaved>=1000))save();
-  refresh(changed);
+  if(active||queue.length||agri.r.unlocked)advanceWork(now);else {lastWork=now;refresh()}
  }
  function plotReady(p){return M.plotReady(s,plots.indexOf(p))}
  // Partition the existing soil texture into four non-overlapping regions.
@@ -203,9 +211,14 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(s.guide&&g.id>=0&&!batch&&!active&&!queue.length&&g.key!=="wait"){const col=Math.floor(now/500)%2?"#a9ea7d":"#639d52";mark(cells[g.id],col);}
   if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}}
  }
- // Held tools and carried produce stay above the actor, separate from ground markers.
- function overlay(){if(!s.opened||!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
+ function robotActor(){return agri.r.unlocked?agri.actor:null}
+ function robotEffect(){if(!agri.r.unlocked)return;const a=agri.actor,j=agri.r.task;pixelRect(a.x-3,a.y-10,6,4,"#493831",false);pixelRect(a.x-2,a.y-9,4,2,"#82a5b7",false);
+  if(j?.phase!=="water")return;const q=cells[j.id],p=j.elapsed/C.agri.waterSeconds;
+  for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,2,"#85b6c2",false)}
  }
- restoreWork();refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save};
+ // Held tools and carried produce stay above the actor, separate from ground markers.
+ function overlay(){if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
+ }
+ restoreWork();if(agri.r.unlocked){agri.pause(false,agri.r.held?now:agri.r.at);agri.advance(now);save()}refresh(true);
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,hasWork:()=>!!active||queue.length>0,robotActor};
 };

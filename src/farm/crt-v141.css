@@ -87,3 +87,5 @@ main>footer>button{min-height:38px;font-size:12px}
 #farm-panel .farm-stock-table th:first-child{text-align:left}
 #farm-panel .farm-stock-table thead{color:#d6c2a1;background:#302c30}
 #farm-panel .farm-stock-table td{color:#b4ed91}
+
+#farm-panel #farm-robot-panel{background:#41393e;color:#e9d8b9;padding:8px}#farm-robot-status{color:#b4ed91;font-size:12px;line-height:1.5;margin:4px 0}#farm-panel #farm-robot-plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px}#farm-panel #farm-robot-plots[hidden]{display:none}#farm-panel #farm-robot-switch,#farm-panel #farm-robot-activate{width:100%}#farm-panel #farm-robot-close{min-height:32px}

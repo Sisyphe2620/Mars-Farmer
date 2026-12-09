@@ -46,7 +46,7 @@ window.MarsFarmModel=(function farmModel(C){
  }
  if(s.harvestMask!==15){const id=s.tiles.findIndex(q=>action(q,now)==="harvest");if(id>=0)return {key:"harvest",id,msg:"四种作物已经种下。"+msg.harvest};const water=s.tiles.findIndex(q=>q.phase==="dry");if(water>=0)return {key:"water",id:water,msg:msg.water};const growing=s.tiles.findIndex(q=>q.phase==="growing");if(growing>=0)return {key:"wait",id:growing,msg:"四种作物都已种下。接下来，我们需要给它们一点时间。"+msg.wait};const missing=names.findIndex((_,k)=>!(s.harvestMask&(1<<k)));const empty=s.tiles.findIndex(q=>q.phase==="tilled");if(empty>=0&&s.seeds[missing]>0)return {key:"plant",id:empty,crop:missing,msg:"我们还没有收获"+names[missing]+"。选择这种种子，再播种一次吧。"};return {key:"free",id:-1,msg:"可以按自己的节奏继续照料农场。"};}
  if(!s.batchDone)return {key:"batch",id:-1,msg:"四种农产品都已实际入库。这是个不错的开始。\n接下来试试批量操作吧，一次可以选择多块土地。"};
- return {key:"done",id:-1,msg:"你已经掌握了开垦和种植。看看我们的农场，比刚来时大了不少。接下来，按自己的节奏来吧。"};
+ return {key:"done",id:-1,msg:s.agri?.unlocked?"农业机器人已经接入基地。你可以随时调整它负责的农田，也可以继续亲手种植。":"你已经掌握了开垦和种植。基地有一台待激活的农业机器人。打开机器人面板，让它帮你照料农田吧。"};
  }
  return {fresh,restore,stage,action,can,apply,guide,plotReady};
 })(window.MarsFarmConfig);
