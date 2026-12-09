@@ -14,9 +14,10 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  if(r.task&&(!eligible(r.task.id)||!["walk","water"].includes(r.task.phase)||!Number.isFinite(r.task.elapsed)||r.task.elapsed<0||r.task.elapsed>conf.waterSeconds)){r.task=null;nav.stop(actor)}
  if(r.unlocked)s.agri=r;else delete s.agri;
  function stop(){r.task=null;nav.stop(actor)}
- function activate(at,startEnabled=true){if(!ready()||r.unlocked)return false;r.unlocked=true;r.enabled=!!startEnabled;r.at=at;r.held=false;s.agri=r;return true}
+ function activate(at,startEnabled=true){if(!ready()||r.unlocked)return false;r.unlocked=true;r.enabled=!!startEnabled;if(!startEnabled)r.mask=0;r.at=at;r.held=false;s.agri=r;return true}
  function enabled(v,at){if(!r.unlocked)return;advance(at);r.enabled=!!v;r.at=at;if(!v)stop()}
- function assign(k,at){if(!r.unlocked||k<0||k>3)return;advance(at);r.mask^=1<<k;if(r.task&&!eligible(r.task.id))stop()}
+ function setMask(mask,at){if(!r.unlocked||!Number.isInteger(mask)||mask<0||mask>15)return;advance(at);r.mask=mask;if(r.task&&!eligible(r.task.id))stop()}
+ function assign(k,at){if(Number.isInteger(k)&&k>=0&&k<4)setMask(r.mask^(1<<k),at)}
  function distance(){let d=0,x=actor.x,y=actor.y;for(const p of actor.route){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
  function advance(at){
   if(!r.unlocked||at<r.at)return false;
@@ -39,5 +40,5 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
   r.at=at;return changed;
  }
  function pause(v,at){if(!r.unlocked)return;if(v&&!r.held)advance(at);r.held=!!v;r.at=at}
- return {r,actor,ready,activate,enabled,assign,advance,pause};
+ return {r,actor,ready,activate,enabled,assign,setMask,advance,pause};
 };

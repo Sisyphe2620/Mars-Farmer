@@ -11,7 +11,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot});window.MarsBaseTerminal=terminal;let popup="";
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
  const agri=window.createMarsAgri(s,C,M,roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
- const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm");
+ const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm"),botAll=$("farm-robot-all"),botCount=$("farm-robot-count");
  let robotExpanded=false,robotFinished=false;
  // A new module can request attention independently of the old farm guide preference.
  function robotTeaching(){return ["open","activate","assign","practice"].includes(s.robotGuide)}
@@ -30,7 +30,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   switch(s.robotGuide){
    case "open":return "收获里程碑和批量作业已完成。工作站有一台农业机器人可以启用。点击下方高亮的「机器人」。";
    case "activate":return popup==="robot"?"这台机器人可以替你浇水。点击「激活机器人」，我们来设置它负责的区域。":"点击「机器人」，打开控制面板并激活它。";
-   case "assign":return popup==="robot"?"绿色农田按钮表示由机器人负责。选择至少一块农田，再点击「确认分配」。":"打开机器人面板，选择负责的农田并确认分配。";
+   case "assign":return popup==="robot"?"带勾的农田表示已选中。可以逐块选择，也可以点击「全选」，然后点击「开始浇水」。":"打开机器人面板，选择负责的农田并点击「开始浇水」。";
    case "practice":
     if(!agri.r.mask)return "还没有分配农田。打开机器人面板，至少选择一块农田。";
     if(!agri.r.enabled)return "自动浇水已暂停。打开机器人面板，点击「开启自动浇水」。";
@@ -41,6 +41,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   }
  }
  const botPlots=plots.map((p,k)=>{const b=document.createElement("button");b.type="button";b.textContent=["左上","右上","左下","右下"][k]+"农田";$("farm-robot-plots").append(b);b.onclick=()=>{agri.assign(k,Date.now());save();refresh(true)};return b});
+ botAll.onclick=()=>{if(!agri.r.unlocked)return;agri.setMask(agri.r.mask===15?0:15,Date.now());save();refresh(true)};
  botBtn.onclick=()=>{if(!batch&&!active&&!queue.length&&agri.ready()){if(s.robotGuide==="open")setRobotStep("activate");setPopup("robot");refresh(true)}};
  $("farm-robot-close").onclick=()=>{if(popup==="robot"){closePopup();refresh(true)}};
  botActivate.onclick=()=>{if(agri.activate(Date.now(),!robotTeaching())){if(robotTeaching())setRobotStep("assign");save();setMessage("农业机器人 Lv.1 已激活。")}};
@@ -110,8 +111,12 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   botActivate.classList.toggle("farm-target",s.robotGuide==="activate");
   botConfirm.classList.toggle("farm-target",s.robotGuide==="assign"&&!!agri.r.mask);
   botSwitch.classList.toggle("farm-target",s.robotGuide==="practice"&&!agri.r.enabled);
-  $("farm-robot-plots").hidden=!agri.r.unlocked;
-  for(let k=0;k<botPlots.length;k++)botPlots[k].setAttribute("aria-pressed",String(!!(agri.r.mask&(1<<k))));
+  $("farm-robot-plots").hidden=!agri.r.unlocked;$("farm-robot-selection").hidden=!agri.r.unlocked;
+  const selectedPlots=botPlots.filter((_,k)=>!!(agri.r.mask&(1<<k))).length;
+  botCount.textContent="已选 "+selectedPlots+" / 4 块农田";
+  botAll.textContent=selectedPlots===4?"取消全选":"全选";botAll.setAttribute("aria-pressed",String(selectedPlots===4));
+  botConfirm.textContent=selectedPlots?"开始浇水（"+selectedPlots+" 块）":"请选择农田";
+  for(let k=0;k<botPlots.length;k++){const selected=!!(agri.r.mask&(1<<k));botPlots[k].textContent=(selected?"✓ ":"□ ")+["左上","右上","左下","右下"][k]+"农田";botPlots[k].setAttribute("aria-pressed",String(selected))}
   botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv.1 · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格");
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
