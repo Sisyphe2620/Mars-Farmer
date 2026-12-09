@@ -40,7 +40,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
     if(!agri.r.mask)return "还没有分配农田。打开机器人面板，至少选择一块农田。";
     if(!agri.r.enabled)return "自动浇水已暂停。打开机器人面板，点击「开启自动浇水」。";
     if(agri.r.task||cells.some(q=>(agri.r.mask&(1<<Math.floor(q.id/4)))&&s.tiles[q.id].phase==="dry"))return "机器人会沿道路前往缺水的农田。观察它完成第一次自动浇水吧。";
-    return "机器人正在待命。请在它负责的农田播下一颗种子；若农田已有作物，成熟后先收获。播种后不用手动浇水，交给机器人吧。";
+    return "机器人会在田边等待30秒，随后返回工作站。请在它负责的农田播下一颗种子；若农田已有作物，成熟后先收获。播种后不用手动浇水，交给机器人吧。";
    case "done":return "第一次自动浇水完成！以后只要在负责的农田播种，它就会自动灌溉。离开基地也能继续作业，你仍可以亲自照料农田。";
    default:return "";
   }
@@ -130,7 +130,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   botUpgrade.disabled=!agri.canUpgrade();botUpgrade.classList.toggle("farm-target",s.robot2Guide==="upgrade");
   botPlan.hidden=!agri.r.unlocked||agri.r.level!==2;
   for(let k=0;k<planRows.length;k++){const {sel,status}=planRows[k],crop=agri.r.plan[k],assigned=!!(agri.r.mask&(1<<k));if(sel.value!==String(crop))sel.value=String(crop);status.textContent=!assigned?"未分配":crop<0?"只浇水":("种子 "+s.seeds[crop]+(s.seeds[crop]===0?" · 缺种":""))}
-  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv."+agri.r.level+" · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":agri.r.task.op==="plant"?"播种中":"浇水中"):"待命")+" · 已浇灌 "+agri.r.count+" 格"+(agri.r.level===2?" · 已播种 "+agri.r.sown+" 格":""));
+  botStatus.textContent=!agri.r.unlocked?(agri.ready()?"基础灌溉模块已就绪，可免费激活。":"累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。"):("Lv."+agri.r.level+" · "+(!agri.r.enabled?"暂停":agri.r.task?(agri.r.task.phase==="walk"?"前往农田":agri.r.task.op==="plant"?"播种中":"浇水中"):agri.r.inside?"工作站待命":agri.r.returning?"返回工作站":"田边待命 "+Math.max(0,Math.ceil((C.agri.idleReturnMs-agri.r.idleMs)/1000))+" 秒")+" · 已浇灌 "+agri.r.count+" 格"+(agri.r.level===2?" · 已播种 "+agri.r.sown+" 格":""));
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
@@ -258,8 +258,8 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(s.guide&&g.id>=0&&!batch&&!active&&!queue.length&&g.key!=="wait"){const col=Math.floor(now/500)%2?"#a9ea7d":"#639d52";mark(cells[g.id],col);}
   if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}}
  }
- function robotActor(){return agri.r.unlocked?agri.actor:null}
- function robotEffect(){if(!agri.r.unlocked)return;const a=agri.actor,j=agri.r.task;pixelRect(a.x-3,a.y-10,6,4,"#493831",false);pixelRect(a.x-2,a.y-9,4,2,"#82a5b7",false);
+ function robotActor(){return agri.r.unlocked&&!agri.r.inside?agri.actor:null}
+ function robotEffect(){if(!robotActor())return;const a=agri.actor,j=agri.r.task;pixelRect(a.x-3,a.y-10,6,4,"#493831",false);pixelRect(a.x-2,a.y-9,4,2,"#82a5b7",false);
   if(!j||j.phase==="walk")return;const q=cells[j.id],p=j.elapsed/(j.op==="plant"?C.agri.plantSeconds:C.agri.waterSeconds);
   for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,j.op==="plant"?1:2,j.op==="plant"?"#e3bd76":"#85b6c2",false)}
  }

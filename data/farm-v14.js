@@ -26,7 +26,7 @@ window.MarsFarmConfig={
   ],
   "workSeconds": 0.38,
   "waterSeconds": 0.65,
-  "agri": {"unlockHarvests":8,"upgradeWaters":8,"speed":32,"waterSeconds":0.8,"plantSeconds":0.75,"home":{"x":182,"y":280}},
+  "agri": {"unlockHarvests":8,"upgradeWaters":8,"speed":32,"waterSeconds":0.8,"plantSeconds":0.75,"idleReturnMs":30000,"home":{"x":182,"y":268}},
   "saveKey": "mars-farm-v014",
   "cells": 16,
   "cellsPerPlot": 4,

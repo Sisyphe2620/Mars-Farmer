@@ -79,4 +79,29 @@ b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-c
 const harvestedId=s.tiles.findIndex(q=>q.crop===0&&q.phase==="growing"),x=28+(harvestedId%2)*18,y=185+Math.floor(harvestedId/2)*11;
 b.tap(x,y);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();check(state().harvested===9&&state().stock[0]===2,"manual harvest actual warehouse delivery");
 clock+=120000;b=boot();s=state();check(s.agri.sown===7&&s.seeds[0]===0&&s.tiles.slice(0,4).filter(q=>q.crop===0&&q.phase==="growing").length===2,"returned seed replanted in correct region");
+// Real road path, 30-second idle boundary, indoor rendering, wake and offline replay.
+s=M.fresh();s.opened=true;s.harvested=8;s.batchDone=true;s.guide=false;s.robotGuide="done";
+s.agri={unlocked:true,enabled:true,mask:1,at:clock,held:false,count:1,level:1,actor:{x:28,y:173,tx:28,ty:173,dir:0,route:[],walk:false},task:null};
+saved[key]=JSON.stringify(s);b=boot();check(!!b.ui.robotActor(),"legacy idle robot visible");
+b.tick(29.9);b.ui.checkpoint();check(state().agri.idleMs>=29900-1&&!state().agri.returning&&!state().agri.inside,"wait 29.9 seconds at field");
+b.tick(.1);b.ui.checkpoint();check(state().agri.returning&&!state().agri.inside&&b.ui.robotActor(),"return starts after 30 seconds");
+const door=b.nav.nearest(C.agri.home.x,C.agri.home.y);check(state().agri.actor.route.at(-1).x===door.x&&state().agri.actor.route.at(-1).y===door.y,"road route leads to station entrance");
+b.tick(1);b.ui.checkpoint();const mid=state();check(mid.agri.returning&&mid.agri.actor.x!==28,"walks instead of teleport");
+b=boot();check(state().agri.returning&&b.ui.robotActor(),"return restored mid-route");
+clock+=30000;b=boot();check(state().agri.inside&&!state().agri.returning&&!b.ui.robotActor(),"offline arrival inside and sprite hidden");
+check(state().agri.actor.x===door.x&&state().agri.actor.y===door.y,"inside anchored at station door");
+b.$("farm-robot").onclick();check(b.$("farm-robot-status").textContent.includes("工作站待命"),"station standby status");b.$("farm-robot-close").onclick();
+b.tap(28,185);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();b.tick(.1);b.ui.checkpoint();check(!state().agri.inside&&b.ui.robotActor()&&state().agri.task?.op==="water","manual sow wakes indoor robot");
+clock+=30000;b=boot();check(state().tiles[0].phase==="growing"&&state().agri.count===2,"wake completes irrigation");
+clock+=60000;b=boot();check(state().agri.inside&&!b.ui.robotActor(),"returns again after next idle interval");
+s=state();s.tiles[1]={phase:"dry",crop:0,wateredAt:0};s.agri.enabled=false;saved[key]=JSON.stringify(s);clock+=60000;b=boot();check(state().agri.inside&&state().tiles[1].phase==="dry","paused indoor robot does not wake");
+b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();b.tick(.1);b.ui.checkpoint();check(!state().agri.inside&&state().agri.task?.id===1,"resume wakes robot");
+clock+=60000;b=boot();check(state().agri.count===3,"resumed work done");
+// New task interrupts return, no full round trip or timer carryover.
+s=state();s.agri.inside=false;s.agri.returning=false;s.agri.idleMs=30000;s.agri.actor={x:28,y:173,tx:28,ty:173,dir:0,route:[],walk:false};s.agri.task=null;saved[key]=JSON.stringify(s);b=boot();check(state().agri.returning,"return scheduled");
+s=state();s.tiles[2]={phase:"dry",crop:1,wateredAt:0};saved[key]=JSON.stringify(s);b=boot();check(!state().agri.returning&&state().agri.task?.id===2&&state().agri.idleMs===0,"new dry crop interrupts return");
+// Lv.2 sowing is also a wake trigger; no seed stock means standby instead.
+clock+=60000;b=boot();s=state();s.agri.level=2;s.agri.plan=[2,-1,-1,-1];s.robot2Guide="done";s.tiles[3]={phase:"tilled",crop:null,wateredAt:0};s.seeds[2]=0;saved[key]=JSON.stringify(s);clock+=60000;b=boot();check(state().agri.inside&&state().tiles[3].phase==="tilled","Lv2 no seeds stays inside");
+s=state();s.seeds[2]=1;saved[key]=JSON.stringify(s);b=boot();check(!state().agri.inside&&state().agri.task?.op==="plant","Lv2 new available seed wakes robot");
+clock+=60000;b=boot();check(state().tiles[3].crop===2&&state().tiles[3].phase==="growing"&&state().seeds[2]===0,"Lv2 sow and water after wake");
 console.log("Agricultural robot and foreground batch assertions:",checks);

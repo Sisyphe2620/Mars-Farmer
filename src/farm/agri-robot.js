@@ -13,6 +13,10 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  r.plan=Array.from({length:4},(_,k)=>Number.isInteger(r.plan?.[k])&&r.plan[k]>=0&&r.plan[k]<4?r.plan[k]:-1);
  if(!Number.isSafeInteger(r.sown)||r.sown<0)r.sown=0;
  const actor=r.actor;
+ r.idleMs=Number.isFinite(r.idleMs)?Math.max(0,Math.min(conf.idleReturnMs,r.idleMs)):0;
+ r.inside=r.inside===true&&actor.x===home.x&&actor.y===home.y&&!r.task;
+ const routeEnd=actor.route.at(-1);r.returning=r.returning===true&&!r.inside&&!r.task&&!!routeEnd&&routeEnd.x===home.x&&routeEnd.y===home.y;
+ if(r.inside)nav.stop(actor);
  function jobFor(id){if(!Number.isInteger(id)||id<0||id>=cells.length||!(r.mask&(1<<Math.floor(id/4)))||reserved(id))return null;
   const tile=s.tiles[id],crop=r.plan[Math.floor(id/4)];
   if(tile.phase==="dry")return {id,op:"water",crop:tile.crop};
@@ -23,7 +27,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  if(r.task&&!r.task.op){r.task.op="water";r.task.crop=s.tiles[r.task.id]?.crop}
  if(r.task&&(!eligible(r.task)||!["walk",r.task.op].includes(r.task.phase)||!Number.isFinite(r.task.elapsed)||r.task.elapsed<0||r.task.elapsed>duration(r.task))){r.task=null;nav.stop(actor)}
  if(r.unlocked)s.agri=r;else delete s.agri;
- function stop(){r.task=null;nav.stop(actor)}
+ function stop(){r.task=null;r.returning=false;nav.stop(actor)}
  function activate(at,startEnabled=true){if(!ready()||r.unlocked)return false;r.unlocked=true;r.enabled=!!startEnabled;if(!startEnabled)r.mask=0;r.at=at;r.held=false;s.agri=r;return true}
  function enabled(v,at){if(!r.unlocked)return;advance(at);r.enabled=!!v;r.at=at;if(!v)stop()}
  function setMask(mask,at){if(!r.unlocked||!Number.isInteger(mask)||mask<0||mask>15)return;advance(at);r.mask=mask;if(r.task&&!eligible(r.task))stop()}
@@ -41,14 +45,27 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
    if(r.task&&!eligible(r.task)){stop();changed=true}
    if(!r.task){
     const candidates=cells.map(q=>jobFor(q.id)).filter(Boolean).sort((a,b)=>(a.op==="water"?0:1)-(b.op==="water"?0:1)||Math.hypot(cells[a.id].x-actor.x,cells[a.id].y-actor.y)-Math.hypot(cells[b.id].x-actor.x,cells[b.id].y-actor.y)||a.id-b.id);
-    for(const j of candidates){const p=service(cells[j.id]);if(nav.go(actor,p.x,p.y)){r.task={...j,phase:"walk",elapsed:0};changed=true;break}}
-    if(!r.task)return null;
+    for(const j of candidates){const p=service(cells[j.id]);if(nav.go(actor,p.x,p.y)){r.task={...j,phase:"walk",elapsed:0};r.idleMs=0;r.returning=false;r.inside=false;changed=true;break}}
+    if(!r.task){
+     if(r.inside)return null;
+     if(!r.returning){
+      const remaining=Math.max(0,conf.idleReturnMs-r.idleMs),wait=Math.min(remaining,budget);
+      r.idleMs+=wait;
+      if(wait<remaining)return null;
+      if(!nav.go(actor,home.x,home.y))return null;
+      r.returning=true;changed=true;return wait;
+     }
+     const ms=distance()/conf.speed*1000,used=Math.min(ms,budget);
+     nav.step(actor,used/1000,conf.speed);
+     if(used+1e-6<ms)return null;
+     actor.x=home.x;actor.y=home.y;nav.stop(actor);r.returning=false;r.inside=true;changed=true;return used;
+    }
    }
    const j=r.task,work=j.phase!=="walk",ms=work?Math.max(0,(duration(j)-j.elapsed)*1000):distance()/conf.speed*1000,used=Math.min(ms,budget);
    if(work)j.elapsed+=used/1000;else nav.step(actor,used/1000,conf.speed);
    if(used+1e-6<ms)return null;
    if(!work){j.phase=j.op;j.elapsed=0;actor.dir=cells[j.id].y>=actor.y?0:3;nav.stop(actor)}
-   else {if(eligible(j)&&M.apply(s,j.id,j.op,j.crop,cursor+used)){if(j.op==="water")r.count++;else r.sown++}stop()}
+   else {if(eligible(j)&&M.apply(s,j.id,j.op,j.crop,cursor+used)){if(j.op==="water")r.count++;else r.sown++}r.idleMs=0;stop()}
    changed=true;return used;
   });
   r.at=at;return changed;
