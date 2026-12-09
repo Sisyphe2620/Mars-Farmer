@@ -368,3 +368,8 @@
 - 前台与离线统一使用真实时间事件推进，避免重复移动与分离的到达判定；增加连续四次前台收获往返仓库回归。未在用户手机上复现原卡住的具体原因。保留只对已可收获的选中地块建立收获任务的规则。
 - 新增独立农业机器人（复用C06、程序水箱和水滴）；四种作物实际入库、新手训练及批量操作后免费激活；默认四块农田，可逐块关闭，自动浇水，手动作业优先，持久化开关、任务及时间，支持离线。仅Lv.1，不自动播种/收获，不引入正式经济。参数为测试值。
 - V0.15.1 assertions: 61；Farm road/CRT regression assertions: 11377；Sophie/Bob assertions: 147；Offline regression assertions: 21；Agricultural robot and foreground batch assertions: 13，共11619项模拟断言通过；真实手机布局、触控及Pages待验收。
+
+
+## V0.16.1 — 天空两步引导与一体化底部控制台
+- 道路移动、查看建筑两步提示置于地图天空右侧，真实成功操作依次推进，存档独立记录，完成后不重复。建筑名称暂时显示在天空后消失。Sophie脱离地图覆盖层，下移与按钮面板无缝连接；宽度跟随实际画布边框，地图底边对齐。库存及机器人弹出面板保留独立逻辑，取消旧自动浮动避让。地图可用高度随底部控制台调整，未修改地图素材和玩法。
+- V0.15.1 assertions: 61；Farm road/CRT regression assertions: 11377；Sophie/Bob assertions: 147；Offline regression assertions: 21；Agricultural robot and foreground batch assertions: 13；Base sky hint and console assertions: 23，共11642项模拟断言通过；实际手机显示、触控及Pages待验收。
