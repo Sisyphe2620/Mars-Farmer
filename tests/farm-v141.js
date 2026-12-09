@@ -26,7 +26,7 @@ tap(28,185);settle();check(state().stock[2]===3&&state().tiles[0].phase==="tille
 $("farm-quick").onclick();check(!grid.hidden&&grid.children.length===16,"large field grid");grid.children[1].onclick();settle();check(state().tiles[1].phase==="dry","quick plant");
 $("farm-batch").onclick();$("farm-quick").onclick();grid.children[2].onclick();grid.children[3].onclick();check($("farm-confirm").textContent.includes("2 格"),"batch quick select");$("farm-confirm").onclick();settle();check(state().tiles[4].phase==="dry"&&state().tiles[5].phase==="dry","batch plant");
 check(html.includes("y:280"),"robot road");for(let t=0;t<15;t+=.05)check(nav.onRoad(137+Math.abs((t*15)%70-35),280),"robot road points");
-check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.15.0"),"version");
+check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.15.1"),"version");
 for(const x of [28,46,75,93])for(const y of [173,207,240]){const actor={x:125,y:180};for(const [a,b] of [[x,y],[191,335],[125,180]]){check(nav.go(actor,a,b),"path exists");for(let i=0;actor.route.length&&i<2000;i++){nav.step(actor,.025);check(nav.onRoad(actor.x,actor.y),"off road")}check(!actor.route.length&&Math.hypot(actor.x-a,actor.y-b)<1.01,"arrival")}}
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new Function(m[1]);
 console.log("Farm road/CRT regression assertions:",checks);
