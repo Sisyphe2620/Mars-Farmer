@@ -118,11 +118,15 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   }
  }
  function field(p){if(!s.opened)return true;for(const q of cells.filter(v=>v.p===p)){const t=s.tiles[q.id],stage=M.stage(t,now);if(t.phase!=="raw"){pixelRect(q.left+2,q.top+7,14,2,t.phase==="growing"?"#593e32":"#65402f");pixelRect(q.left+3,q.top+5,12,1,"#a56b46")}if(stage>=0&&!(active?.id===q.id&&active.phase==="deliver")){const id="Dgrowth_"+String(t.crop*4+stage).padStart(2,"0");movingShadow(id,q.x,q.y);draw(id,q.x,q.y);if(stage===3){pixelRect(q.x-1,q.y-15,2,2,"#f5db83",false)}else if(t.phase==="dry"){pixelRect(q.x+5,q.y-10,2,3,"#82a5b7",false)}}}return true}
- function overlay(){if(!s.opened)return;const g=M.guide(s,now,review);const mark=(q,col)=>{const x=q.left,y=q.top,w=q.w,h=q.h,k=3;c.fillStyle=col;for(const [a,b,dx,dy] of [[x,y,1,1],[x+w-1,y,-1,1],[x,y+h-1,1,-1],[x+w-1,y+h-1,-1,-1]]){c.fillRect(dx>0?a:a-k+1,b,k,1);c.fillRect(a,dy>0?b:b-k+1,1,k)}};
+ // Ground markers and crop progress must be painted before world actors.
+ function groundOverlay(){if(!s.opened)return;const g=M.guide(s,now,review);const mark=(q,col)=>{const x=q.left,y=q.top,w=q.w,h=q.h,k=3;c.fillStyle=col;for(const [a,b,dx,dy] of [[x,y,1,1],[x+w-1,y,-1,1],[x,y+h-1,1,-1],[x+w-1,y+h-1,-1,-1]]){c.fillRect(dx>0?a:a-k+1,b,k,1);c.fillRect(a,dy>0?b:b-k+1,1,k)}};
   if(batch)for(const q of cells)mark(q,selected.includes(q.id)?"#b6ed8b":"#b98b66");
   for(const q of cells)if(M.action(s.tiles[q.id],now)==="harvest"&&active?.id!==q.id){mark(q,Math.floor(now/500)%2?"#c6f68e":"#76b85c");pixelRect(q.x-2,q.top-3,4,2,"#c6f68e",false)}
   if(s.guide&&g.id>=0&&!batch&&!active&&!queue.length&&g.key!=="wait"){const col=Math.floor(now/500)%2?"#a9ea7d":"#639d52";mark(cells[g.id],col);}
-  if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6)}
+  if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}}
  }
- refresh(true);return {field,plotReady,soilRegions,waterPose,overlay,tick,pointerUp,cancelJobs};
+ // Held tools and carried produce stay above the actor, separate from ground markers.
+ function overlay(){if(!s.opened||!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
+ }
+ refresh(true);return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs};
 };
