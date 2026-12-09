@@ -26,10 +26,22 @@ check(!b.ui.hasWork()&&state().stock[0]===8&&state().harvested===4,"four foregro
 check(!state().work&&b.player.x===191&&b.player.y===335,"queue cleared only after final delivery");
 s=M.fresh();s.opened=true;s.guide=false;s.training=[15,15,15,15];s.harvestMask=15;s.batchDone=true;
 s.tiles[0]={phase:"dry",crop:0,wateredAt:0};s.tiles[4]={phase:"dry",crop:1,wateredAt:0};saved[key]=JSON.stringify(s);b=boot();
-check(!b.ui.robotActor(),"not auto unlocked");b.$("farm-robot").onclick();check(!b.$("farm-robot-panel").hidden&&b.$("sophie-terminal").hidden,"independent robot panel");b.$("farm-robot-activate").onclick();check(state().agri.enabled&&b.ui.robotActor(),"activate");
-b.$("farm-robot-plots").children[1].onclick();b.$("farm-robot-close").onclick();clock+=60000;b=boot();
-check(state().tiles[0].phase==="growing"&&state().tiles[4].phase==="dry","assigned plots only offline");check(state().agri.count===1&&state().tiles[0].wateredAt<clock,"historical irrigation");b=boot();check(state().agri.count===1,"no duplicate water");
+check(!b.ui.robotActor(),"not auto unlocked");
+check(!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden&&state().robotGuide==="open","first unlock reopens collapsed Sophie");b.$("farm-hint").onclick();check(b.$("farm-hint").textContent.includes("机器人"),"intro");
+b.$("farm-robot").onclick();check(!b.$("farm-robot-panel").hidden&&!b.$("sophie-terminal").hidden&&state().robotGuide==="activate","robot panel and Sophie coexist");
+b.$("farm-robot-activate").onclick();check(!state().agri.enabled&&b.ui.robotActor()&&state().robotGuide==="assign","activate before dispatch");check(!b.$("farm-robot-confirm").hidden&&b.$("farm-robot-switch").hidden,"assignment confirmation");
+clock+=60000;b=boot();check(state().agri.count===0&&state().tiles[0].phase==="dry"&&state().robotGuide==="assign"&&!b.$("sophie-screen").hidden,"assignment survives reload no premature irrigation");
+b.$("farm-robot").onclick();for(const k of [0,1,2,3])b.$("farm-robot-plots").children[k].onclick();check(b.$("farm-robot-confirm").disabled,"zero assignments cannot confirm");b.$("farm-robot-confirm").onclick();check(state().robotGuide==="assign","empty confirm ignored");
+b.$("farm-robot-plots").children[0].onclick();b.$("farm-robot-confirm").onclick();check(state().agri.enabled&&state().robotGuide==="practice"&&b.$("farm-robot-panel").hidden,"confirm starts robot and closes panel");check(!b.$("sophie-screen").hidden,"practice guide open");
+clock+=60000;b=boot();
+check(state().tiles[0].phase==="growing"&&state().tiles[4].phase==="dry","assigned plots only offline");check(state().agri.count===1&&state().tiles[0].wateredAt<clock,"historical irrigation");check(state().robotGuide==="done"&&!b.$("sophie-screen").hidden,"completion after real water");b.$("farm-hint").onclick();check(b.$("farm-hint").textContent.includes("第一次自动浇水完成"),"completion message");b=boot();check(state().agri.count===1&&b.$("sophie-screen").hidden,"no duplicate water or repeat tutorial");
 b.$("farm-robot").onclick();b.$("farm-robot-plots").children[1].onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();clock+=60000;b=boot();check(state().tiles[4].phase==="dry","switch off persists");
 b.$("farm-robot").onclick();b.$("farm-robot-switch").onclick();b.$("farm-robot-close").onclick();b.tap(75,185);for(let i=0;i<1500&&b.ui.hasWork();i++)b.tick();check(state().tiles[4].phase==="growing"&&state().agri.count===1,"manual priority no double water");
 check(state().stock.every(n=>n===0),"irrigation no stock credit");check(state().tiles[1].phase==="tilled","no unapproved planting");
+// Fresh unlock on an actual manual batch completion, not just on load.
+s=M.fresh();s.opened=true;s.guide=false;s.training=[15,15,15,15];s.harvestMask=15;s.tiles[0]={phase:"growing",crop:0,wateredAt:clock-60000};s.tiles[1]={phase:"growing",crop:0,wateredAt:clock-60000};saved[key]=JSON.stringify(s);b=boot();
+check(b.$("farm-robot").hidden&&b.$("sophie-screen").hidden,"locked button absent");
+select(b,[0,1]);for(let i=0;i<6000&&b.ui.hasWork();i++)b.tick();check(state().robotGuide==="open"&&!b.$("farm-robot").hidden&&!b.$("sophie-screen").hidden,"actual unlock automatically expands");
+b.$("farm-guide").onclick();b.tick(.3);check(b.$("sophie-screen").hidden,"manual collapse respected during same step");b.$("farm-robot").onclick();check(!b.$("sophie-screen").hidden,"next step reopens");
+b.$("farm-robot-activate").onclick();b.$("farm-robot-confirm").onclick();b.$("farm-hint").onclick();check(b.$("farm-hint").textContent.includes("播下"),"no dry crop prompts sowing");b.tap(28,185);for(let i=0;i<1500&&b.ui.hasWork();i++)b.tick();check(state().robotGuide==="practice"&&state().tiles[0].phase==="dry","plant does not finish tutorial");for(let i=0;i<1500&&state().robotGuide!=="done";i++)b.tick();check(state().robotGuide==="done"&&state().agri.count===1,"actual foreground irrigation completes");
 console.log("Agricultural robot and foreground batch assertions:",checks);
