@@ -77,7 +77,9 @@ main>footer>button{min-height:38px;font-size:12px}
 #sophie-terminal button:disabled{opacity:.65;cursor:default}
 
 /* Inventory has its own data panel, never the Sophie dialogue surface. */
-#sophie-terminal[hidden]{display:none!important}
+/* A temporarily hidden terminal still reserves its existing dock space. */
+#base-dock #sophie-terminal[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+#base-dock #sophie-terminal[hidden] *{pointer-events:none!important}
 #farm-panel #farm-stock{padding:8px 10px;background:#41393e;color:#e9d8b9;border-color:#29262c;box-shadow:inset 0 1px #84766f,0 2px #291e22}
 #farm-panel .farm-stock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 #farm-panel .farm-stock-head strong{font-size:14px;letter-spacing:.5px}
@@ -106,7 +108,7 @@ main>footer>button{min-height:38px;font-size:12px}
 @media(max-height:480px){#base-dock{margin-top:-2px}#base-dock #sophie-terminal .farm-screen{max-height:38px}#base-dock #farm-action-row button{min-height:32px;font-size:9px;padding:2px 1px}#base-dock #sophie-terminal .farm-terminal-title{letter-spacing:0;font-size:8px}#base-dock #sophie-terminal button{min-width:30px;min-height:24px}}
 
 /* Robot lesson: Sophie stays visible, robot popover opens above the entire dock. */
-#base-dock:has(#farm-robot-panel:not([hidden])) #farm-panel{position:static}
+#base-dock:has(#sophie-terminal:not([hidden])):has(#farm-robot-panel:not([hidden])) #farm-panel{position:static}
 #base-dock #farm-robot-panel{bottom:calc(100% + 4px)}
 #farm-panel #farm-robot-confirm{width:100%;margin-top:5px;color:#d6edaa;background:#344a34;border-color:#27332a;box-shadow:inset 0 2px #677e50}
 

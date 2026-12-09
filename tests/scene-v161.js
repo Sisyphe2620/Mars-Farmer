@@ -19,4 +19,9 @@ check(dock.style.v["--map-width"]==="320px","exact canvas width");check(stage.st
 for(const width of [180,240,375,500]){box={...box,width,height:width*368/240};a.layout();check(dock.style.v["--map-width"]===width+"px","resize matches canvas");check(parseFloat(stage.style.v["--sky-width"])<width,"sky stays within canvas")}
 const html=read("index.html"),css=read("src/farm/crt-v141.css");
 check(html.includes('id="sky-hints"')&&html.includes('id="base-dock"><section id="sophie-terminal"'),"separate sky and fixed dock");check(html.includes('if(moved)baseChrome.road()')&&html.includes('baseChrome.building(hit[3])'),"real interactions drive hints");check(css.includes("width:var(--map-width,100%)")&&css.includes("gap:0")&&css.includes("inset:auto;transform:none;width:100%"),"same width no overlay");
+// Hidden Sophie is visually absent but must remain in flex layout; stock stays out of flow.
+check(css.includes("#base-dock #sophie-terminal[hidden]{display:block!important;visibility:hidden;pointer-events:none}"),"reserve hidden terminal space");
+check(css.includes("#base-dock #sophie-terminal[hidden] *{pointer-events:none!important}"),"hidden controls cannot intercept taps");
+check(css.includes("#base-dock:has(#sophie-terminal:not([hidden])):has(#farm-robot-panel:not([hidden])) #farm-panel{position:static}"),"robot panel anchors above entire dock only when Sophie visible");
+check(css.includes("#farm-panel .base-popover{position:absolute"),"stock overlay never consumes layout space");
 console.log("Base sky hint and console assertions:",checks);
