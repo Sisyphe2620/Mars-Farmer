@@ -5,6 +5,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const saveKey=typeof location!=="undefined"&&new URLSearchParams(location.search).get("farmTutorial")==="1"?C.saveKey+"-tutorial-v143":C.saveKey;
  let saved=null,storageOK=true;try{saved=localStorage.getItem(saveKey)}catch(_){storageOK=false}let s=M.restore(saved);
  let batch=false,drag=null,selected=[],queue=[],active=null,review=false,message="",lastUI=0,now=Date.now();
+ let lastWork=now,lastSaved=now,held=false,replaying=false;
  const readyEl=$("farm-ready"),cards=$("farm-seed-cards"),quick=$("farm-quick"),quickGrid=$("farm-quick-grid"),seedToggle=$("farm-seeds"),seedPop=$("farm-seed-pop"),inventory=$("farm-inventory");
  const sophieRoot=$("sophie-terminal");
  const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot,stage:$("base-stage")});window.MarsBaseTerminal=terminal;let popup="",lastGuideCrop=-1;
@@ -21,7 +22,33 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function readyCount(){return cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest"&&!(active?.id===q.id&&active.phase==="deliver")).length}
  function service(q){const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
 
- const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(s));storageOK=true}catch(_){storageOK=false}};
+ // Farm state and pending work are committed in a single localStorage record.
+ const save=()=>{if(replaying)return;
+  if(active||queue.length)s.work={at:lastWork,held,queue:queue.map(j=>({...j})),active:active?{...active}:null,actor:{x:player.x,y:player.y,dir:player.dir,tx:player.tx,ty:player.ty,route:(player.route||[]).map(p=>({...p}))}};else delete s.work;
+  try{localStorage.setItem(saveKey,JSON.stringify(s));storageOK=true;lastSaved=Date.now()}catch(_){storageOK=false}
+ };
+ function validJob(j){return j&&Number.isInteger(j.id)&&j.id>=0&&j.id<cells.length&&["till","plant","water","harvest"].includes(j.op)&&Number.isInteger(j.crop)&&j.crop>=0&&j.crop<4}
+ function restoreWork(){
+  const w=s.work;if(!w)return;
+  delete s.work;
+  if(!s.opened||!Number.isFinite(w.at)||w.at<0||!Array.isArray(w.queue)||w.queue.length>cells.length)return;
+  const a=w.actor,point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&roadNav.onRoad(p.x,p.y);
+  if(!point(a)||!Array.isArray(a.route)||a.route.length>W*H||!a.route.every(point))return;
+  if(w.active&&(!validJob(w.active)||!["walk","work","deliver"].includes(w.active.phase)||!Number.isFinite(w.active.elapsed)||w.active.elapsed<0||w.active.elapsed>duration(w.active)+.1||(w.active.phase==="deliver"&&(w.active.op!=="harvest"||w.active.carry!==s.tiles[w.active.id].crop))))return;
+  const seen=new Set();if(w.active)seen.add(w.active.id);
+  queue=w.queue.filter(j=>{if(!validJob(j)||seen.has(j.id))return false;seen.add(j.id);return true}).map(j=>({id:j.id,op:j.op,crop:j.crop,batch:!!j.batch}));
+  active=w.active?{id:w.active.id,op:w.active.op,crop:w.active.crop,batch:!!w.active.batch,phase:w.active.phase,elapsed:w.active.elapsed,carry:w.active.carry}:null;
+  Object.assign(player,{x:a.x,y:a.y,dir:[0,1,2,3].includes(a.dir)?a.dir:0,walk:false,route:[],tx:a.x,ty:a.y});
+  if(active&&active.phase!=="work"){
+   const p=active.phase==="deliver"?{x:191,y:335}:service(cells[active.id]);
+   // Preserve the exact remaining path when its end still matches this job.
+   const dest=roadNav.nearest(p.x,p.y),end=a.route.at(-1);
+   if(dest&&end&&end.x===dest.x&&end.y===dest.y){player.route=a.route.map(p=>({...p}));player.tx=dest.x;player.ty=dest.y}
+   else if(!roadNav.go(player,p.x,p.y))active=null;
+  }
+  lastWork=w.held?now:Math.min(now,w.at);held=false;
+  if(active||queue.length){resume(now,true);save()}
+ }
  function setMessage(m){message=m;refresh(true)}
  function currentCrop(){return Number(seed.value)}
  function hit(x,y){const direct=cells.find(q=>x>=q.left&&x<q.left+q.w&&y>=q.top&&y<q.top+q.h);if(direct)return direct;if(roadNav.onRoad(x,y))return null;
@@ -57,9 +84,9 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  seed.onchange=()=>refresh(true);
  batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
  function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="manipulation"}
- function enqueue(js,isBatch){if(!js.length)return;queue.push(...js.map(j=>({...j,batch:isBatch})));leaveBatch();setMessage("");}
+ function enqueue(js,isBatch){if(!js.length)return;now=Date.now();lastWork=now;queue.push(...js.map(j=>({...j,batch:isBatch})));leaveBatch();save();setMessage("");}
  confirm.onclick=()=>enqueue(jobs(selected),selected.length>1);
- function cancelJobs(){queue=[];active=null;leaveBatch();roadNav.stop(player);setMessage("已取消未完成作业；已完成的收获和播种保留。")}
+ function cancelJobs(){queue=[];active=null;leaveBatch();roadNav.stop(player);lastWork=now=Date.now();save();setMessage("已取消未完成作业；已完成的收获和播种保留。")}
  cancel.onclick=cancelJobs;
  function coords(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left-2)*W/(r.width-4),(e.clientY-r.top-2)*H/(r.height-4)]}
  function selectRect(x,y){if(!drag)return;const l=Math.min(x,drag.x),r=Math.max(x,drag.x),top=Math.min(y,drag.y),bottom=Math.max(y,drag.y);selected=cells.filter(q=>q.left<r+.01&&q.left+q.w>l&&q.top<bottom+.01&&q.top+q.h>top).map(q=>q.id);refresh(true)}
@@ -74,16 +101,64 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   chooseCell(q);return true;
  }
  function chooseCell(q){const js=jobs([q.id]);if(js.length)enqueue(js,false);else{const t=s.tiles[q.id];setMessage(t.phase==="growing"?"作物尚未成熟。":t.phase==="tilled"?"这种种子不足，请选择其他品种。":"目前没有可执行的作业。")}}
- function tick(dt,paused){
-  now=Date.now();terminal.tick(now);if(paused||document.querySelector("dialog[open]")){refresh();return}
-  if(!active&&queue.length){while(queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,now)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}const q=cells[j.id],p=service(q);if(!roadNav.go(player,p.x,p.y)){message="作业道路不可达，已跳过该地块。";continue}active={...j,phase:"walk",elapsed:0};break}refresh(true)}
-  if(active){const arrived=!player.route?.length&&Math.hypot(player.x-player.tx,player.y-player.ty)<=.6;
-   if(active.phase==="walk"&&arrived){active.phase="work";active.elapsed=0;if(active.op==="water")player.dir=cells[active.id].y>=player.y?0:3}
-   else if(active.phase==="work"){active.elapsed+=dt;if(active.elapsed>=duration(active)){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;setMessage("仓库道路不可达，作物保留。")}}else finish()}}
-   else if(active.phase==="deliver"&&arrived)finish();
-  }refresh();
+ function startNext(at){
+  while(!active&&queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,at)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}
+   const p=service(cells[j.id]);if(!roadNav.go(player,p.x,p.y)){message="作业道路不可达，已跳过该地块。";continue}
+   active={...j,phase:"walk",elapsed:0};
+  }
  }
- function finish(){const j=active;if(M.apply(s,j.id,j.op,j.crop,now)){if(j.batch)s.batchDone=true;save();message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"")}else message="作业状态已变化，未重复结算。";active=null;refresh(true)}
+ function beginWork(){active.phase="work";active.elapsed=0;if(active.op==="water")player.dir=cells[active.id].y>=player.y?0:3}
+ function completeWork(at){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;message="仓库道路不可达，作物保留。"}}else finish(at)}
+ function finish(at){const j=active;active=null;if(M.apply(s,j.id,j.op,j.crop,at)){if(j.batch)s.batchDone=true;message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"");return true}message="作业状态已变化，未重复结算。";return false}
+ function distanceLeft(){let d=0,x=player.x,y=player.y;for(const p of player.route||[]){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
+ // Called before the first visible frame after a suspension.
+ function resume(at=Date.now(),force=false){
+  now=at;
+  if(held){lastWork=at;return false}
+  if(!active&&!queue.length){lastWork=at;return false}
+  const gap=Math.max(0,at-lastWork);
+  if(!force&&gap<1000)return false;
+  let completed=0,delivered=0,counts={};replaying=true;
+  try{
+   window.MarsOffline.run(lastWork,at,(cursor,budget)=>{
+    if(!active){startNext(cursor);if(!active)return null}
+    const j=active,work=j.phase==="work";
+    const ms=work?Math.max(0,(duration(j)-j.elapsed)*1000):distanceLeft()/36*1000;
+    const used=Math.min(budget,ms);
+    if(work)j.elapsed+=used/1000;else roadNav.step(player,used/1000);
+    if(used+1e-6<ms)return null; // partial interval preserved
+    const eventAt=cursor+used;
+    if(!work){if(j.phase==="walk")beginWork();else if(finish(eventAt)){completed++;delivered++;counts.harvest=(counts.harvest||0)+1}}
+    else if(j.op==="harvest")completeWork(eventAt);
+    else {const ok=finish(eventAt);if(ok){completed++;counts[j.op]=(counts[j.op]||0)+1}}
+    return used;
+   });
+  }finally{replaying=false}
+  lastWork=at;save();
+  if(completed)message="离线完成 "+completed+" 格 · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / ")+(delivered?" · 已运入仓库":"");
+  else if(gap>=1000&&(active||queue.length))message="已恢复离线作业进度";
+  refresh(true);return true;
+ }
+ function setPaused(value){
+  const at=Date.now();if(value&&!held)resume(at,true);
+  held=!!value;lastWork=now=at;if(active||queue.length)save();
+ }
+ function tick(dt,paused){
+  now=Date.now();terminal.tick(now);
+  if(paused){if(!held)setPaused(true);refresh();return}
+  if(held)setPaused(false);
+  if(document.hidden||document.querySelector("dialog[open]")){refresh();return}
+  lastWork=now;
+  let changed=false;
+  if(!active&&queue.length){startNext(now);changed=true}
+  if(active){const arrived=!player.route?.length&&Math.hypot(player.x-player.tx,player.y-player.ty)<=.6;
+   if(active.phase==="walk"&&arrived){beginWork();changed=true}
+   else if(active.phase==="work"){active.elapsed+=dt;if(active.elapsed>=duration(active)){completeWork(now);changed=true}}
+   else if(active.phase==="deliver"&&arrived){finish(now);changed=true}
+  }
+  if(changed||((active||queue.length)&&now-lastSaved>=1000))save();
+  refresh(changed);
+ }
  function plotReady(p){return M.plotReady(s,plots.indexOf(p))}
  // Partition the existing soil texture into four non-overlapping regions.
  // When every cell is ready, use the original full patch without seams.
@@ -131,5 +206,6 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // Held tools and carried produce stay above the actor, separate from ground markers.
  function overlay(){if(!s.opened||!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
- refresh(true);return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs};
+ restoreWork();refresh(true);
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save};
 };
