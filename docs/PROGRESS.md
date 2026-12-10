@@ -431,3 +431,7 @@
 ## V0.20.0 — 横向地图第一阶段：240×368逻辑视口及初始基地坐标不变，左右各一屏预留土地，世界范围[-240,480)，像素对齐连续拖动。普通手势横滑不触发作业；批量仍框选，屏幕坐标统一加镜头偏移。左右地形缓存、复用旧素材、无新图集；左/右对应既有sector-01/02首次通关存档状态（暂定映射，不新增奖励）。尚不能建造或跨区寻路，16格农田与存档保持原样；下一阶段扩展道路、可增长农田及建筑占地模型。手机实机视觉/触控及Pages待确认。
 
 - 模拟回归（非浏览器）：World camera assertions: 18；Farm road/CRT regression assertions: 11377；Agricultural robot and foreground batch assertions: 90；Warehouse shutter assertions: 17；Cassette UI simulated assertions: 21；V0.19 harvest and mining assertions: 13；inline script parses。
+
+## 2026-12-09 外部 AI 交接（运行时仍为 V0.20.0）
+- 核实 V0.20.0 代码提交 7ebc76dbc2e8ce5c4c389191a22144864d3dbe90 的 Pages workflow 已成功。手机实机仍待验收。
+- HANDOFF.md 更新最新接手须知，修正旧 Vercel 测试地址，明确 B09 美术问题及三座新建筑候选图未入库，区分已实现和待办；仅文档改动，不修改运行时代码、不升版本、不声称重新运行游戏测试。
