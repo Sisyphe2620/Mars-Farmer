@@ -62,7 +62,9 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  function distance(){let d=0,x=actor.x,y=actor.y;for(const p of actor.route){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
  function advance(at){
   if(!r.unlocked||at<r.at)return false;
-  if(!r.enabled||r.held){r.at=at;return false}
+  // V0.24.1: in the story the robot needs its workstation (and farmland) built first; time passes without work.
+  const baseOk=!globalThis.MarsBaseHas||(globalThis.MarsBaseHas("robot")&&globalThis.MarsBaseHas("farmland"));
+  if(!r.enabled||r.held||!baseOk){r.at=at;return false}
   let changed=false;
   let events=0;
   window.MarsOffline.run(r.at,at,(cursor,budget)=>{

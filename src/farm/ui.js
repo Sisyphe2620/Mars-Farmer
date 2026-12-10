@@ -366,7 +366,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(active){mark(cells[active.id],"#f5db83");if(active.phase==="work"){const q=cells[active.id];pixelRect(q.x-4,q.y-17,8,2,"#4c302a",false);pixelRect(q.x-4,q.y-17,Math.max(1,Math.floor(8*active.elapsed/duration(active))),2,"#a9ea7d",false)}}
  }
  function warehouseVisitors(){const robot=robotActor();return [{x:player.x,y:player.y,delivering:active?.phase==="deliver"},...(robot?[{x:robot.x,y:robot.y,delivering:agri.r.task?.phase==="deliver"}]:[])]}
- function robotActor(){return agri.r.unlocked&&!agri.r.inside?agri.actor:null}
+ function robotActor(){return agri.r.unlocked&&!agri.r.inside&&(!window.MarsBaseHas||window.MarsBaseHas("robot"))?agri.actor:null}
  function robotEffect(){if(!robotActor())return;const a=agri.actor,j=agri.r.task;pixelRect(a.x-3,a.y-10,6,4,"#493831",false);pixelRect(a.x-2,a.y-9,4,2,j?.op==="harvest"?"#d8ae67":j?.op==="plant"?"#9db578":"#82a5b7",false);
   if(!j||j.phase==="walk")return;if(j.phase==="deliver"){draw("D05_"+String(j.crop).padStart(2,"0"),a.x+5,a.y-8);return}const q=cells[j.id],p=j.elapsed/(j.op==="harvest"?C.agri.harvestSeconds:j.op==="plant"?C.agri.plantSeconds:C.agri.waterSeconds);if(j.op==="harvest"){pixelRect(q.x-4+Math.floor(p*7),q.y-5,4,1,"#d7bd9f",false);return}
   for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,j.op==="plant"?1:2,j.op==="plant"?"#e3bd76":"#85b6c2",false)}

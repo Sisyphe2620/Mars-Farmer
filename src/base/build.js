@@ -8,12 +8,13 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    for(const k of Object.keys(a.built||{}))if(byKey[k])s.built[k]=true;
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&!s.built[q.key]&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt}));
    s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
-   if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};return s}}catch(_){}
+   if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
   // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
   let legacy=false;try{legacy=!!storage.getItem(farmLegacyKey)}catch(_){}
   return fresh(legacy?"test":"story");
  }
  let s=load();
+ if(s.mode==="story"&&s.wipe){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.saveKey&&k!==C.backupKey)keys.push(k)}}catch(_){}for(const k of keys)try{storage.removeItem(k)}catch(_){}delete s.wipe}
  const save=()=>{try{storage.setItem(C.saveKey,JSON.stringify(s))}catch(_){}};save();
  const story=()=>s.mode==="story";
  const has=key=>!story()||!!byKey[key]?.start||!!s.built[key];
@@ -50,7 +51,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const backup={};for(const k of keys)backup[k]=storage.getItem(k);
   try{if(!story()||!storage.getItem(C.backupKey))storage.setItem(C.backupKey,JSON.stringify(backup))}catch(_){}
   for(const k of keys)try{storage.removeItem(k)}catch(_){}
-  s=fresh("story");save()}
+  s=fresh("story");s.wipe=true;save()}
  function restoreTest(){let backup=null;try{backup=JSON.parse(storage.getItem(C.backupKey))}catch(_){}
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}

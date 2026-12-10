@@ -39,6 +39,7 @@ const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&ag
 const t=store({"mars-farm-v014":"FARM","mars-pig-v011":"PIG","other":"keep"});const tb=w.createMarsBaseBuild(C,t,"mars-farm-v014");check(!tb.story(),"test mode");
 tb.newStory();check(tb.story()&&!t.getItem("mars-farm-v014")&&!t.getItem("mars-pig-v011")&&t.getItem("other")==="keep"&&t.getItem(C.backupKey),"new story clears mars saves, keeps backup");
 tb.finishIntro();tb.miningWin(true);tb.newStory();check(JSON.parse(t.getItem(C.backupKey))["mars-farm-v014"]==="FARM","restarting story keeps the original test backup");
+{t.setItem("mars-farm-v014","LATE");const nb=w.createMarsBaseBuild(C,t,"mars-farm-v014");check(nb.story()&&!t.getItem("mars-farm-v014")&&!nb.state.wipe,"late module save during reload is wiped on next load");t.setItem("mars-farm-v014","PLAYED");w.createMarsBaseBuild(C,t,"mars-farm-v014");check(t.getItem("mars-farm-v014")==="PLAYED","wipe only once")}
 tb.restoreTest();check(!tb.story()&&t.getItem("mars-farm-v014")==="FARM"&&t.getItem("mars-pig-v011")==="PIG","restore test saves");
 // Static wiring.
 const html=read("index.html");
@@ -46,4 +47,5 @@ check(html.includes("baseBuild.placed()")&&html.includes("mars:mining-win")&&htm
 check(read("src/terraforming/ui-v10.js").includes('new CustomEvent("mars:mining-win"'),"mining win event");
 for(const sp of Object.values(C.sprites)){const png=fs.readFileSync(path.join(__dirname,"..",sp.src));check(png.readUInt32BE(16)===sp.w&&png.readUInt32BE(20)===sp.h,"sprite size "+sp.src)}
 {const R=C.rocket,png=fs.readFileSync(path.join(__dirname,"..",R.src));check(png.readUInt32BE(16)===R.w&&png.readUInt32BE(20)===R.h&&html.includes("c.drawImage(rocketImg"),"rocket sprite")}
+check(read("src/farm/agri-robot.js").includes('globalThis.MarsBaseHas("robot")&&globalThis.MarsBaseHas("farmland")')&&read("src/farm/ui.js").includes('window.MarsBaseHas("robot"))?agri.actor:null'),"agri robot idle until workstation and farmland exist");
 console.log("V0.23 construction/story assertions:",checks);
