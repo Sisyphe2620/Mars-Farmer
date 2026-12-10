@@ -26,7 +26,7 @@ window.MarsFarmConfig={
   ],
   "workSeconds": 0.38,
   "waterSeconds": 0.65,
-  "agri": {"unlockHarvests":8,"upgradeWaters":8,"speed":32,"waterSeconds":0.8,"plantSeconds":0.75,"idleReturnMs":30000,"home":{"x":182,"y":268}},
+  "agri": {"unlockHarvests":8,"upgradeWaters":8,"speed":32,"waterSeconds":0.8,"plantSeconds":0.75,"harvestSeconds":0.9,"upgradeSows":8,"warehouse":{"x":191,"y":335},"idleReturnMs":30000,"home":{"x":182,"y":268}},
   "warehouseDoor": {"x":191,"y":335,"approachRadius":18,"holdRadius":13,"openSeconds":0.30,"closeSeconds":0.30,"closeDelay":0.40,"spriteRect":{"x":39,"y":32,"w":34,"h":22}},
   "saveKey": "mars-farm-v014",
   "cells": 16,

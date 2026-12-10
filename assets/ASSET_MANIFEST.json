@@ -321,6 +321,12 @@
       "implementation": "reuse",
       "sourceAsset": "B06",
       "status": "planned_pending_implementation"
+    },
+    {
+      "id": "B09",
+      "implementation": "procedural",
+      "status": "prototype_pending_visual_review",
+      "note": "矿石采掘站：B09_00，72×60 atlas-equivalent, 36×30 logical, clickable mining entrance"
     }
   ]
 }

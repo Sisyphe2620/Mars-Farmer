@@ -423,3 +423,7 @@
 ## V0.18.2 — 卡带未来主义修正：取消双磁带卷轴及磁带外形，采用一体式低饱和蓝绿色工业控制台、米色塑料机械键帽、编号及状态灯；紧凑CRT显示真实农业机器人状态和管理农田数，复用C06_00原图集，静态扫描线与稀疏噪点、轻微边缘磨损。保留四类机器人、所有自动化操作、地图入口及存档，不增加新资产或玩法。
 - 模拟回归（原测试脚本在连接环境中执行，非真实浏览器）：Farm road/CRT regression assertions: 11377；Agricultural robot and foreground batch assertions: 90；Warehouse shutter assertions: 17；Cassette UI simulated assertions: 21。手机视觉、实际触控及Pages部署待验收。
 - 改动：src/farm/ui.js、src/farm/crt-v141.css、index.html、机器人面板与版本测试、设计与交接文档。Skill V1.2-draft 已独立提交。
+
+## V0.19.0 — 基地新增程序像素采掘站 B09（左下），点击进入原矿石拓荒，不改关卡；保留底部文字入口作为备用。机器人工作站点击打开已解锁控制台。Lv.3 农业机器人：暂定完成 Lv.2 教学及累计自动播种8格后免费升级，独立开关，成熟作物收割后沿道路运往仓库才增加库存、返种并释放地块；已管理区域可继续按种植计划循环，手动作业优先，旧存档不自动升级。离线自动化单次最多240个事件，超出部分不追算（原型经济防护）。手机实机视觉及部署待验收。
+
+- 模拟回归：tests/agri-v160.js: Agricultural robot and foreground batch assertions: 90；tests/robot-cassette-v181.js: Cassette UI simulated assertions: 21；tests/farm-v141.js: Farm road/CRT regression assertions: 11377；tests/warehouse-v172.js: Warehouse shutter assertions: 17；tests/harvest-v190.js: V0.19 harvest and mining assertions: 13。连接环境非真实浏览器。
