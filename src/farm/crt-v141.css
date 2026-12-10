@@ -217,3 +217,28 @@ main>footer>button{min-height:38px;font-size:12px}
 #farm-robot-panel .rc-bottom{border-top:1px solid #768782;margin-top:5px}
 #farm-robot-panel.robot-cassette .farm-stock-head:before{content:"";width:3px;height:3px;background:#b6b9a1;box-shadow:1px 8px #7f9187;flex:none}
 @media(max-height:480px){#base-dock #farm-robot-panel.robot-cassette:not([hidden]){max-height:62dvh;padding:4px}}
+/* V0.21.0 map-as-menu: legacy row buttons are internal only; four-key dock; field context popup. */
+#farm-seeds,#farm-batch,#farm-quick,#farm-inventory,#farm-robot{display:none!important}
+#farm-action-row:not(:has(button:not([hidden]):not(#farm-seeds):not(#farm-batch):not(#farm-quick):not(#farm-inventory):not(#farm-robot))){display:none!important}
+#base-dock #farm-panel:not(:has(#farm-actions:not([hidden]))):not(:has(#farm-notice:not(:empty))):not(:has(#farm-action-row button:not([hidden]):not(#farm-seeds):not(#farm-batch):not(#farm-quick):not(#farm-inventory):not(#farm-robot))){padding:0;border-top-width:0;min-height:2px}
+main>footer#main-dock{gap:5px;padding:5px 0 0}
+#main-dock>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:42px;font:700 13px/1.1 ui-monospace,monospace;letter-spacing:1px;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;border-radius:4px;box-shadow:inset 0 2px #f2e6cc,inset 0 -3px #a99a83,0 2px #2a2427}
+#main-dock>button:active{box-shadow:inset 0 2px #a99a83;transform:translateY(1px)}
+#main-dock>button[hidden]{display:none}
+#main-dock>button.dock-soon{color:#6e655b;background:#c3b79f}
+#main-dock>button small{font:600 9px/1.2 system-ui;color:#7d7064;letter-spacing:0}
+#main-dock>button[aria-expanded=true]{background:#e9c98c}
+#more-panel .more-list{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+#more-panel .more-note{margin:6px 0 0;font-size:11px;color:#efe1c4}
+#sophie-terminal #farm-ready[data-action=harvest]{cursor:pointer;color:#1f2a1b;background:#b6e99c;border-radius:3px;margin:2px 4px 3px;padding:3px 6px;box-shadow:inset 0 -2px #76a85e;animation:mf-ready 1s steps(2) infinite}
+@keyframes mf-ready{50%{background:#d6f5b0}}
+#farm-cell-pop{position:absolute;z-index:4;transform:translate(-50%,calc(-100% - 6px));display:flex;flex-direction:column;gap:4px;min-width:96px;max-width:min(78%,230px);padding:5px;background:#263b3c;border:2px solid #1b2425;border-radius:5px;box-shadow:inset 0 0 0 1px #617b76,0 2px 0 #1b1416;color:#b6e99c;font:600 11px/1.3 ui-monospace,monospace}
+#farm-cell-pop[hidden]{display:none}
+#farm-cell-pop .farm-cell-text{opacity:.85}
+#farm-cell-pop .farm-cell-seeds{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#farm-cell-pop .farm-cell-seeds[hidden]{display:none}
+#farm-cell-pop button{min-height:34px;font:700 12px ui-monospace,monospace;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;box-shadow:inset 0 2px #f2e6cc,inset 0 -2px #a99a83}
+#farm-cell-pop button[aria-pressed=true]{background:#b6e99c}
+#farm-cell-pop button[hidden]{display:none}
+#farm-cell-pop button:disabled{opacity:.45}
+#more-panel .farm-stock-head strong{flex:1}#more-panel .farm-stock-head button{flex:none;min-width:56px}

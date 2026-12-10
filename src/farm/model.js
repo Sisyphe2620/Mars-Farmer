@@ -26,16 +26,16 @@ window.MarsFarmModel=(function farmModel(C){
  function robotReady(s){return s.opened&&(s.agri?.unlocked===true||(s.harvested>=C.agri.unlockHarvests&&s.batchDone))}
  function guide(s,now,review=false){
   if(!s.opened)return {key:"open",id:-1,msg:"基地系统启动完成。氧气供应正常，能源储备充足。\n你好，我是 Sophie，你的基地智能助手。\n我检查过物资了。打开种子箱吧。"};
-  if(robotReady(s))return {key:"done",id:-1,msg:s.agri?.unlocked?"农业机器人已经接入基地。你可以随时调整它负责的农田，也可以继续亲手种植。":"机器人已解锁。点击下方机器人按钮，激活自动灌溉。"};
+  if(robotReady(s))return {key:"done",id:-1,msg:s.agri?.unlocked?"农业机器人已经接入基地。你可以随时调整它负责的农田，也可以继续亲手种植。":"机器人已解锁。点击地图上冒出气泡的机器人工作站，激活自动灌溉。"};
   const target=C.agri.unlockHarvests;
   const progress="\n机器人解锁：收获入库 "+Math.min(s.harvested,target)+"/"+target+" 格 · 批量作业 "+(s.batchDone?"已完成":"待完成")+"。";
   const say=(key,id,msg)=>({key,id,msg:msg+progress});
   const mature=s.tiles.findIndex(q=>action(q,now)==="harvest"),dry=s.tiles.findIndex(q=>q.phase==="dry"),empty=s.seeds.some(n=>n>0)?s.tiles.findIndex(q=>q.phase==="tilled"):-1,raw=s.tiles.findIndex(q=>q.phase==="raw"),growing=s.tiles.findIndex(q=>q.phase==="growing");
   const actionable=s.tiles.filter(q=>["till","water","harvest"].includes(action(q,now))||(q.phase==="tilled"&&empty>=0)).length;
-  if(!s.batchDone&&s.harvested>=target&&actionable>=2)return say("batch",-1,"已经收获足够的农产品。试试批量操作：选择至少两格可作业农田，再点击执行。");
-  if(mature>=0)return say("harvest",mature,"作物成熟了。点击绿色标记收获，运到仓库才计入收获进度。");
+  if(!s.batchDone&&s.harvested>=target&&actionable>=2)return say("batch",-1,"已经收获足够的农产品。试试批量操作：手指按住农田，连续划过至少两格，松手即可执行。");
+  if(mature>=0)return say("harvest",mature,"作物成熟了。点击绿框农田收获，或点 Sophie 下方的成熟提示一键收获；运到仓库才计入收获进度。");
   if(dry>=0)return say("water",dry,"种子已经播下。点击高亮的农田浇水，作物就会开始生长。");
-  if(empty>=0)return say("plant",empty,s.harvested===0&&growing<0?"这些种子经过基因适应性改造，可以在火星农业环境中生长。选择喜欢的种子，点击高亮农田播种。":"选择任意品种的种子，在空农田播种吧。");
+  if(empty>=0)return say("plant",empty,s.harvested===0&&growing<0?"这些种子经过基因适应性改造，可以在火星农业环境中生长。点击高亮农田，在弹出的种子里选择播种。":"点击空农田，选择任意种子播种吧。");
   if(growing>=0)return say("wait",growing,"作物正在生长，成熟后我会提醒你。");
   if(raw>=0&&s.seeds.some(n=>n>0))return say("till",raw,"还可以开垦更多土地，扩大农场。品种与位置由你决定。");
   return say("free",-1,"按自己的节奏经营农场吧。");

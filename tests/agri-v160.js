@@ -14,7 +14,7 @@ function boot(){
  new Function("window","document","localStorage","Date",read("src/farm/ui.js"))(w,doc,storage,{now:()=>clock});
  const nav=w.createMarsRoadNav(roads,240,368),player={x:125,y:180,tx:125,ty:180,dir:0},$=id=>doc.getElementById(id);
  const ui=w.createMarsFarmUI({cv:new El(),c:{fillRect(){}},plots,player,draw(){},pixelRect(){},movingShadow(){},W:240,H:368,roadNav:nav},C,M);
- return {ui,player,nav,doc,$,tap:(x,y)=>ui.pointerUp({stopImmediatePropagation(){}},x,y),tick(dt=.05){clock+=dt*1000;if(!ui.hasWork())nav.step(player,dt);ui.tick(dt,false)}};
+ return {ui,player,nav,doc,$,tap:(x,y)=>{const r=ui.pointerUp({stopImmediatePropagation(){}},x,y),pop=doc.getElementById("base-stage").children.find(e=>e.id==="farm-cell-pop"),act=pop&&pop.children.find(e=>e.id==="farm-cell-act");if(pop&&!pop.hidden&&act&&!act.hidden&&!act.disabled)act.onclick();return r},tick(dt=.05){clock+=dt*1000;if(!ui.hasWork())nav.step(player,dt);ui.tick(dt,false)}};
 }
 const state=()=>JSON.parse(saved[key]);
 function select(b,ids){b.$("farm-batch").onclick();b.$("farm-quick").onclick();for(const i of ids)b.$("farm-quick-grid").children[i].onclick();b.$("farm-confirm").onclick()}

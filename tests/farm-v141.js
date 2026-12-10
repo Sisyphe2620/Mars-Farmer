@@ -14,7 +14,7 @@ const extract=name=>JSON.parse(html.match(new RegExp("const "+name+"=(\\[[^\\n]+
 const roads=extract("roads"),plots=extract("plots"),nav=w.createMarsRoadNav(roads,240,368),player={x:125,y:180,tx:125,ty:180};
 let checks=0;const check=(v,msg)=>{assert.ok(v,msg);checks++};
 const marks=[],pixels=[],cv=new El(),ui=w.createMarsFarmUI({cv,c:{fillStyle:"",fillRect(...args){marks.push([this.fillStyle,...args])}},plots,player,draw(){},pixelRect(...args){pixels.push(args)},movingShadow(){},W:240,H:368,roadNav:nav,seedIcon:()=>null},w.MarsFarmConfig,w.MarsFarmModel);
-const state=()=>JSON.parse(saved["mars-farm-v014"]),tap=(x,y)=>ui.pointerUp({stopImmediatePropagation(){}},x,y);
+const state=()=>JSON.parse(saved["mars-farm-v014"]),tap=(x,y)=>{const r=ui.pointerUp({stopImmediatePropagation(){}},x,y),pop=doc.getElementById("base-stage").children.find(e=>e.id==="farm-cell-pop"),act=pop&&pop.children.find(e=>e.id==="farm-cell-act");if(pop&&!pop.hidden&&act&&!act.hidden&&!act.disabled)act.onclick();return r};
 function tick(dt=.05){clock+=dt*1000;if(!ui.hasWork())nav.step(player,dt);ui.tick(dt,false);check(nav.onRoad(player.x,player.y),"off road")}
 function settle(){for(let i=0;i<400;i++)tick()}
 const $=id=>doc.getElementById(id),hint=$("farm-hint"),cards=$("farm-seed-cards"),grid=$("farm-quick-grid");
@@ -36,7 +36,7 @@ check(w.MarsFarmModel.restore(JSON.stringify(state())).tiles.slice(12,16).every(
 const frameCode=html.slice(html.indexOf("function render(){"),html.indexOf("function loop(ts)"));check(frameCode.indexOf("farm.groundOverlay()")>frameCode.indexOf("plots.forEach(fieldCrops)")&&frameCode.indexOf("farm.groundOverlay()")<frameCode.indexOf("objects.sort"),"field frames drawn after crops before actor sprites");check(html.includes("render();if(farm)farm.overlay();bobEncounter.draw"),"held effects and speech above scene");
 check(html.includes("farm.soilRegions(p)")&&html.includes("farm?.waterPose()"),"render uses soil regions and pose");
 check(html.includes("y:280"),"robot road");for(let t=0;t<15;t+=.05)check(nav.onRoad(137+Math.abs((t*15)%70-35),280),"robot road points");
-check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.20.0"),"version");
+check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.21.0"),"version");
 for(const x of [28,46,75,93])for(const y of [173,207,240]){const actor={x:125,y:180};for(const [a,b] of [[x,y],[191,335],[125,180]]){check(nav.go(actor,a,b),"path exists");for(let i=0;actor.route.length&&i<2000;i++){nav.step(actor,.025);check(nav.onRoad(actor.x,actor.y),"off road")}check(!actor.route.length&&Math.hypot(actor.x-a,actor.y-b)<1.01,"arrival")}}
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new Function(m[1]);
 console.log("Farm road/CRT regression assertions:",checks);
