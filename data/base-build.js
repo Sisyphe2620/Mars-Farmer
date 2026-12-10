@@ -12,6 +12,8 @@ window.MarsBaseBuildConfig={
   B14_00:{src:"assets/buildings/B14_seed_lab.png",w:100,h:69},
   B15_00:{src:"assets/buildings/B15_landing_pad_empty.png",w:88,h:82}
  },
+ // Intro / cargo rocket: separate sprite drawn above the pad; flame stays procedural. nozzle = px above the leg line (native px).
+ rocket:{src:"assets/buildings/B15_rocket.png",w:36,h:59,nozzle:5},
  // place: [spriteId, worldX, worldY (bottom anchor), label]. Fixed build sites for now; free placement comes with land expansion.
  catalog:[
   {key:"pad",name:"着陆台",start:true,place:[["B15_00",-176,204,"着陆台"]]},

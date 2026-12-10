@@ -458,3 +458,5 @@
 - 改动：data/base-build.js、src/base/build.js（新增）、src/base/world-camera.js（pan）、index.html、src/farm/ui.js（Sophie剧情覆盖、summary、气泡门控）、src/terraforming/ui-v10.js（胜利事件）、src/farm/crt-v141.css、tests/build-v230.js（新增40项）。
 - 测试：Node 模拟16组全部通过；本地 Chrome 390×844 实测开场动画、跳过、拓荒得矿、建造面板、虚线选址、施工进度、测试存档东西两侧建筑显示，无 JS 错误。手机实机待验收。
 - 下一步：第二至四章细节、贸易与金币、火箭独立精灵替换、自由选址。
+
+## V0.23.1 — 开场火箭换为用户提供的独立火箭精灵（assets/buildings/B15_rocket.png，36×59 原生像素，去洋红），尾焰仍为程序绘制，图片未加载时回退程序火箭；宇航员出舱位置移到着陆台右前方。测试：Node 16组通过；本地 Chrome 截图确认火箭落在台面中央。手机实机待验收。

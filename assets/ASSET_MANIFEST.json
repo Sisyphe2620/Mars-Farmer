@@ -409,6 +409,18 @@
       ],
       "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10; states: empty / with rocket (B15_landing_pad_rocket.png, same frame & anchor). Pad details differ slightly between the two AI images, so rocket is a full-state swap, not a separable layer"
+    },
+    {
+      "id": "B15_rocket",
+      "path": "buildings/B15_rocket.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        36,
+        59
+      ],
+      "status": "placed_v0.23.1_intro",
+      "note": "separate rocket for landing/launch animation; legs line = bottom, nozzle 5px above; flame procedural"
     }
   ]
 }

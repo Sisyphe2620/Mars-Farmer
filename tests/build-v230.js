@@ -46,4 +46,5 @@ const html=read("index.html");
 check(html.includes("baseBuild.placed()")&&html.includes("mars:mining-win")&&html.includes('id="build-panel"')&&html.includes('id="new-story"')&&html.includes('id="restore-test"'),"index wiring");
 check(read("src/terraforming/ui-v10.js").includes('new CustomEvent("mars:mining-win"'),"mining win event");
 for(const sp of Object.values(C.sprites)){const png=fs.readFileSync(path.join(__dirname,"..",sp.src));check(png.readUInt32BE(16)===sp.w&&png.readUInt32BE(20)===sp.h,"sprite size "+sp.src)}
+{const R=C.rocket,png=fs.readFileSync(path.join(__dirname,"..",R.src));check(png.readUInt32BE(16)===R.w&&png.readUInt32BE(20)===R.h&&html.includes("c.drawImage(rocketImg"),"rocket sprite")}
 console.log("V0.23 construction/story assertions:",checks);
