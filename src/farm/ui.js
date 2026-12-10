@@ -181,7 +181,8 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const stockTotal=()=>s.stock.reduce((a,b)=>a+(b|0),0);
  function storeFull(){const cap=A.storeCap?.();return cap!=null&&Number.isFinite(cap)&&stockTotal()>=cap}
  function fullMessage(){const name=A.storeName?.()||"仓库";return name+"储物已满（"+stockTotal()+"/"+A.storeCap?.()+"）"+(name==="生活基地"?"，建造仓库可以扩容。":"。")}
- function jobs(ids){const crop=currentCrop(),full=storeFull();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now)&&!(full&&j.op==="harvest"))}
+ const plotOn=id=>!window.MarsPlotOn||window.MarsPlotOn(Math.floor(id/4));
+ function jobs(ids){const crop=currentCrop(),full=storeFull();return [...new Set(ids)].filter(id=>plotOn(id)&&!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now)&&!(full&&j.op==="harvest"))}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
   syncRobotGuide(busy);syncLevelGuide(busy);

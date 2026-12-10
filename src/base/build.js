@@ -9,7 +9,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    const rectOk=r=>r&&[r.x,r.y,r.w,r.h].every(Number.isFinite)&&r.w>0&&r.h>0&&r.w<2000&&r.h<2000;
    s.paved=(Array.isArray(a.paved)?a.paved:[]).filter(rectOk).map(r=>({x:r.x,y:r.y,w:r.w,h:r.h}));
    const ptOk=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
-   for(const [k,list] of Object.entries(a.multi||{}))if(byKey[k]?.multi&&Array.isArray(list))s.multi[k]=list.filter(ptOk).map(p=>({x:Math.round(p.x),y:Math.round(p.y)}));
+   for(const [k,list] of Object.entries(a.multi||{}))if(byKey[k]?.multi&&Array.isArray(list))s.multi[k]=list.filter(ptOk).slice(0,byKey[k].max||Infinity).map(p=>({x:Math.round(p.x),y:Math.round(p.y)}));
    for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||byKey[q.key].multi||!s.built[q.key])&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{}),...(byKey[q.key].multi&&ptOk(q.pos)?{pos:{x:q.pos.x,y:q.pos.y}}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
    s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
@@ -27,18 +27,20 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  // Built roads: the start road plus every paved segment (test layout: all).
  function roads(){const out=(C.startRoads||[]).map(r=>({...r}));for(const i of C.catalog)if(i.roads&&has(i.key))out.push(...i.roads.map(r=>({...r})));out.push(...s.paved.map(r=>({...r})));return out}
  // Farmland (area items) can be moved too: pos = top-left of the first area rect.
- function areaOf(key,pos){const i=byKey[key];if(!i?.area)return [];const p=pos||s.pos[key];if(!p)return i.area.map(r=>({...r}));const dx=p.x-i.area[0].x,dy=p.y-i.area[0].y;return i.area.map(r=>({...r,x:r.x+dx,y:r.y+dy}))}
+ function areaOf(key,pos){const i=byKey[key];if(!i?.area)return [];
+  if(i.multi){const a=i.area[0],one=p=>({x:p.x,y:p.y,w:a.w,h:a.h});if(pos)return [one(pos)];if(!story())return (i.testArea||i.area).map(r=>({...r}));return [...(s.multi[key]||[]),...s.sites.filter(q=>q.key===key&&q.pos).map(q=>q.pos)].map(one)}
+  const p=pos||s.pos[key];if(!p)return i.area.map(r=>({...r}));const dx=p.x-i.area[0].x,dy=p.y-i.area[0].y;return i.area.map(r=>({...r,x:r.x+dx,y:r.y+dy}))}
  const roadCost=rects=>Math.max(1,Math.ceil(rects.reduce((n,r)=>n+Math.max(r.w,r.h),0)/(byKey.road?.orePer||8)));
  // V0.25: free placement. pos = chosen anchor of the first sprite; the rest keep their relative offsets.
  // Multi items (e.g. solar panels): one sprite per build, any number of them.
  function placeOf(key,pos){const i=byKey[key];if(!i?.place.length)return [];
   if(i.multi&&story()){const one=p=>[i.place[0][0],p.x,p.y,i.place[0][3]];if(pos)return [one(pos)];return [...(s.multi[key]||[]),...s.sites.filter(q=>q.key===key&&q.pos).map(q=>q.pos)].map(one)}
   const p=pos||s.pos[key];if(!p)return i.place.map(q=>[...q]);const dx=p.x-i.place[0][1],dy=p.y-i.place[0][2];return i.place.map(([id,x,y,l])=>[id,x+dx,y+dy,l])}
- function placed(){const out=[];for(const i of C.catalog)if(has(i.key)){const list=i.multi&&story()?(s.multi[i.key]||[]).map(p=>[i.place[0][0],p.x,p.y,i.place[0][3]]):placeOf(i.key);for(const p of list)out.push([...p,i.key])}return out}
+ function placed(){const out=[];for(const i of C.catalog)if(has(i.key)){const list=i.multi&&story()&&i.place.length?(s.multi[i.key]||[]).map(p=>[i.place[0][0],p.x,p.y,i.place[0][3]]):placeOf(i.key);for(const p of list)out.push([...p,i.key])}return out}
  function sites(now){return s.sites.map(q=>({key:q.key,place:q.pos&&byKey[q.key].multi?placeOf(q.key,q.pos):placeOf(q.key),rects:q.rects||null,progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
  function status(i){
   if(i.repeat){if(i.chapter>chapter())return "locked";return s.ore>=1?"ok":"poor"}
-  if(i.multi&&story()){if(i.chapter>chapter())return "locked";const c=i.cost||{};return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
+  if(i.multi&&story()){if(i.chapter>chapter())return "locked";if(i.max&&(s.multi[i.key]||[]).length+s.sites.filter(q=>q.key===i.key).length>=i.max)return "built";const c=i.cost||{};return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
   if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
   if(i.chapter>chapter())return "locked";const c=i.cost||{};
   if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}

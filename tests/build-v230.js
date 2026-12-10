@@ -19,7 +19,7 @@ check(legacy.roads().length===C.startRoads.length+C.catalog.reduce((n,i)=>n+(i.r
 // Chapter 1: initial stock covers the essentials.
 check(b.view().filter(v=>v.status!=="locked").every(v=>v.chapter===1)&&b.view().find(v=>v.key==="robot").lockText.includes("第2章"),"later chapters locked");
 const essentials=["mining","solar","water","farmland"];check(essentials.reduce((n,k)=>n+b.item(k).cost.ore,0)<=C.startOre,"start ore covers the four essentials");
-let clock=1000;for(const k of essentials){check(b.step({})===k,"step "+k);check(b.start(k,clock,k==="solar"?{x:95,y:110}:undefined),"start "+k);check(b.message(clock+1,{}).startsWith("施工中："+b.item(k).name),"progress message "+k);clock+=b.item(k).buildMs;b.tick(clock,{});check(b.has(k),"built "+k)}
+let clock=1000;for(const k of essentials){check(b.step({})===k,"step "+k);check(b.start(k,clock,k==="solar"?{x:95,y:110}:k==="farmland"?{x:17,y:179}:undefined),"start "+k);check(b.message(clock+1,{}).startsWith("施工中："+b.item(k).name),"progress message "+k);clock+=b.item(k).buildMs;b.tick(clock,{});check(b.has(k),"built "+k)}
 check(b.state.ore===60-essentials.reduce((n,k)=>n+b.item(k).cost.ore,0),"ore spent");check(b.step({opened:false})==="seeds"&&b.step({opened:true})===null,"seeds step hands over to farm guide");
 // Roads: paved segments join the network.
 b.state.ore=4;check(!b.start("roadMain",clock),"4 ore not enough for a road");check(b.miningWin(true)===C.orePerWin+C.oreFirstClear,"mining win pays ore");
@@ -50,8 +50,10 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  const ore=q.state.ore;check(q.start("road",0,{rects})&&q.state.ore===ore-q.roadCost(rects)&&q.sites(1)[0].rects.length===2,"road site with rects");
  check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");q.tick(999999,{});
  check(q.roads().some(r=>r.x===90&&r.h===52)&&q.roads().some(r=>r.x===200)&&q.view().find(v=>v.key==="road").status==="ok","paved and repeatable");
- check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland")[0].x===120&&q.areaOf("farmland")[0].w===87,"farmland placed freely");
- check(JSON.stringify(legacy.areaOf("farmland"))===JSON.stringify(C.catalog.find(i=>i.key==="farmland").area),"test layout farmland unchanged")}
+ check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland").length===1&&q.areaOf("farmland")[0].w===40,"one plot per farmland build");
+ for(const x of [20,70,170]){q.state.ore+=20;check(q.start("farmland",0,{x,y:300}),"plot "+x)}q.state.ore+=20;check(!q.start("farmland",0,{x:10,y:200})&&q.view().find(v=>v.key==="farmland").status==="built","at most 4 plots");
+ q.tick(999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
+ check(legacy.areaOf("farmland").length===4,"test layout keeps all four plots")}
 {const h=read("index.html"),u=read("src/farm/ui.js");check(h.includes("function applyFarmland()")&&h.includes("farm?.relayout?.()")&&h.includes("function draftRects(")&&u.includes("function relayout()")&&u.includes("A.freeService?.()"),"free road + farmland wiring")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");

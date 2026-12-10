@@ -28,7 +28,7 @@ window.MarsBaseBuildConfig={
   {key:"solar",name:"太阳能板",chapter:1,multi:true,cost:{ore:5},buildMs:10000,desc:"每次建一块光伏板，可以多建几块",place:[["B03_00",95,110,"太阳能板"],["B03_00",95,137,"太阳能板"]]},
   {key:"road",name:"修路",chapter:1,repeat:true,orePer:8,msPer:120,cost:{ore:1},desc:"自由画路：点起点和终点，Bob 铺设。每 8 格长度 1 矿石，路上行走速度翻倍",place:[]},
   {key:"water",name:"水资源提取站",chapter:1,cost:{ore:16},buildMs:20000,desc:"从冻土中提取水，生存和灌溉都离不开它",place:[["B04_01",183,197,"水资源提取站"]]},
-  {key:"farmland",name:"开垦农田",chapter:1,cost:{ore:10},buildMs:15000,desc:"在生活舱西南的空地开出四块田",place:[],area:[{x:17,y:179,w:87,h:58}]},
+  {key:"farmland",name:"开垦农田",chapter:1,multi:true,max:4,cost:{ore:10},buildMs:12000,desc:"每次开垦一块田（4 格），最多 4 块",place:[],area:[{x:17,y:179,w:40,h:29}],testArea:[{x:17,y:179,w:40,h:29},{x:64,y:179,w:40,h:29},{x:17,y:208,w:40,h:29},{x:64,y:208,w:40,h:29}]},
   {key:"roadMain",preset:true,name:"修路 · 南北主干道",chapter:1,cost:{ore:6},buildMs:15000,desc:"Bob 铺设路面，路上行走速度翻倍",place:[],roads:[{x:119,y:154,w:14,h:190}]},
   {key:"roadFarm",preset:true,name:"修路 · 农田小路",chapter:1,cost:{ore:6},buildMs:15000,desc:"农田两侧的小路",place:[],roads:[{x:22,y:170,w:106,h:7},{x:22,y:204,w:106,h:6}]},
   {key:"roadStore",preset:true,name:"修路 · 仓库支路",chapter:2,cost:{ore:6},buildMs:12000,desc:"通往仓库门口",place:[],roads:[{x:126,y:332,w:90,h:12},{x:184,y:325,w:14,h:15}]},
