@@ -60,13 +60,20 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  function miningWin(first){if(!story())return 0;const n=Math.max(0,Math.min(C.orePerWin+(first?C.oreFirstClear:0),cap("ore")-s.ore));s.ore+=n;s.wins++;save();return n}
  function step(farm){if(!story()||!s.introDone)return null;
   for(const k of ["mining","solar","water","farmland"])if(!has(k))return k;
-  return farm?.opened?null:"seeds"}
+  if(!farm?.opened)return "seeds";
+  // V0.27: the farm guide wants the robot but the workstation is not built yet.
+  if(farm.robotReady&&!has("robot"))return "robotStation";
+  return null}
  function message(now,farm){if(!story()||!s.introDone)return null;
   if(s.announce&&now-s.announce.at<C.announceMs)return s.announce.text;
   const id=step(farm);if(!id)return null;const site=s.sites.find(q=>q.key===id);
   if(site)return "施工中："+byKey[id].name+"。进度条在工地上方。\n施工机器人会处理好一切，你可以先去做别的事。";
+  if(id==="robotStation"){const it=byKey.robot,c=it.cost?.ore||0,ch=chapter();
+   if(ch<it.chapter){const miss=(C.chapters[ch-1]?.need||[]).filter(k=>!has(k)).map(k=>byKey[k].name);return "农业机器人已经准备好了，但它需要一座纳米机器人工作站。\n工作站属于第"+it.chapter+"章，先完成第"+ch+"章："+(miss.length?"还差 "+miss.join("、"):"把第一批作物收进库存")+"。"}
+   const base="农业机器人已经准备好了，但它需要一个家。点击底部「建造」，建一座纳米机器人工作站（矿石 "+c+"）。";
+   return s.ore<c?base+"\n矿石还差 "+(c-s.ore)+" 块——"+(has("mining")?"点击采掘站进入矿石拓荒，Bob 会去挖。":"先建一座采掘站。"):base}
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
-  if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"）"}
+  if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
  function finishIntro(){s.introDone=true;save()}
  // Starting the story backs up every Mars save so the full test layout can be restored later.

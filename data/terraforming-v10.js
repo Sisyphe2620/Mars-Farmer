@@ -109,6 +109,21 @@ globalThis.MarsTerraformingV10Config = {
           "r3"
         ]
       ]
+    },
+    {
+      "id": "starter",
+      "name": "采掘站周边矿脉",
+      "starter": true,
+      "slots": 1,
+      "rows": [
+        ".bbbb.",
+        "bbbbbb",
+        "bbbbbb",
+        ".bbbb."
+      ],
+      "queues": [
+        ["b5", "b5", "b5", "b5"]
+      ]
     }
   ],
   "haul": {

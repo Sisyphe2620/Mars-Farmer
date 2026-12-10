@@ -55,6 +55,12 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  q.tick(999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
  check(legacy.areaOf("farmland").length===4,"test layout keeps all four plots")}
 {const h=read("index.html"),u=read("src/farm/ui.js");check(h.includes("function applyFarmland()")&&h.includes("farm?.relayout?.()")&&h.includes("function draftRects(")&&u.includes("function relayout()")&&u.includes("A.freeService?.()"),"free road + farmland wiring")}
+// V0.27 guidance: robot ready but no workstation -> Sophie points to the build menu / mining.
+{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();for(const k of ["mining","water"]){q.state.ore+=30;q.start(k,0)}q.state.ore+=30;q.start("solar",0,{x:95,y:110});q.state.ore+=30;q.start("farmland",0,{x:17,y:179});q.tick(9e9,{opened:true,harvested:8});
+ q.state.ore=3;const f={opened:true,harvested:8,robotReady:true};check(q.step(f)==="robotStation"&&q.message(9e9+1e6,f).includes("纳米机器人工作站")&&q.message(9e9+1e6,f).includes("采掘站"),"robot ready, no station, low ore -> build + mine hint");
+ q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);q.tick(9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
+ const q2=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q2.finishIntro();check(q2.step({opened:true,robotReady:true})==="mining","story steps still come first")}
+{const h=read("index.html");check(h.includes("window.MarsMiningStarter=()=>baseBuild.story()&&!baseBuild.has('robot')")&&read("src/terraforming/ui-v10.js").includes("function pickLevel()"),"one-robot starter vein before the workstation")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");
 // New story backs up the test saves; restore brings them back.
