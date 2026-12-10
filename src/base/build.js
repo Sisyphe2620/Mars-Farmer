@@ -1,7 +1,7 @@
 /* V0.23.0 base construction + story progress. Pure state; rendering and input live in index.html. */
 window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey){
  const byKey=Object.fromEntries(C.catalog.map(i=>[i.key,i]));
- function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:0,coins:0,wins:0,built:{},sites:[],chapters:[],announce:null}}
+ function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},sites:[],chapters:[],announce:null}}
  function load(){
   try{const a=JSON.parse(storage.getItem(C.saveKey));if(a&&a.version===1){const s=fresh(a.mode==="story"?"story":"test");
    s.introDone=!!a.introDone||s.mode==="test";for(const k of ["ore","coins","wins"])s[k]=Math.max(0,Math.floor(a[k])||0);
@@ -18,6 +18,8 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const story=()=>s.mode==="story";
  const has=key=>!story()||!!byKey[key]?.start||!!s.built[key];
  const chapter=()=>{for(const ch of C.chapters)if(!s.chapters.includes(ch.n))return ch.n;return C.chapters.length+1};
+ // Built roads: the start road plus every paved segment (test layout: all).
+ function roads(){const out=(C.startRoads||[]).map(r=>({...r}));for(const i of C.catalog)if(i.roads&&has(i.key))out.push(...i.roads.map(r=>({...r})));return out}
  function placed(){const out=[];for(const i of C.catalog)if(has(i.key))for(const p of i.place)out.push([...p,i.key]);return out}
  function sites(now){return s.sites.map(q=>({key:q.key,place:byKey[q.key].place,progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
  function status(i){
@@ -33,15 +35,14 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const ch=evaluate(now,farm);if(done.length||ch)save();return done.map(q=>q.key)}
  function miningWin(first){if(!story())return 0;const n=C.orePerWin+(first?C.oreFirstClear:0);s.ore+=n;s.wins++;save();return n}
  function step(farm){if(!story()||!s.introDone)return null;
-  if(!s.wins&&!s.ore&&!has("solar")&&!s.sites.length)return "mine";
-  for(const k of ["solar","water","warehouse"])if(!has(k))return k;
+  for(const k of ["mining","solar","warehouse","farmland"])if(!has(k))return k;
   return farm?.opened?null:"seeds"}
  function message(now,farm){if(!story()||!s.introDone)return null;
   if(s.announce&&now-s.announce.at<C.announceMs)return s.announce.text;
   const id=step(farm);if(!id)return null;const site=s.sites.find(q=>q.key===id);
   if(site)return "施工中："+byKey[id].name+"。进度条在工地上方。\n施工机器人会处理好一切，你可以先去做别的事。";
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
-  if(msg&&id!=="mine"&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"）"}
+  if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"）"}
   return msg}
  function finishIntro(){s.introDone=true;save()}
  // Starting the story backs up every Mars save so the full test layout can be restored later.
@@ -54,5 +55,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},story,has,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},story,has,roads,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
 };

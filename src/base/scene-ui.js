@@ -2,7 +2,7 @@
 window.createMarsSceneUI=function({stage,map,dock,hint,status,storage,key,clock=()=>Date.now()}){
  let step=0,expires=0;
  try{const n=Number(storage().getItem(key));if(n===1||n===2)step=n}catch(_){}
- function render(){hint.hidden=step===2;hint.textContent=step===0?"点击道路移动宇航员":step===1?"点击建筑查看名称":""}
+ function render(){hint.hidden=step===2;hint.textContent=step===0?"点击地面移动宇航员，路上走得更快":step===1?"点击建筑查看名称":""}
  function setStep(n){if(n<=step)return;step=n;try{storage().setItem(key,String(step))}catch(_){}render()}
  function show(text,ms=2600){status.textContent=text;status.hidden=!text;expires=clock()+ms}
  function tick(){if(!status.hidden&&clock()>=expires){status.hidden=true;status.textContent=""}}

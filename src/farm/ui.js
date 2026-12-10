@@ -12,7 +12,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const sophieRoot=$("sophie-terminal");
  const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot});window.MarsBaseTerminal=terminal;let popup="";
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
- const agri=window.createMarsAgri(s,C,M,roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
+ const agri=window.createMarsAgri(s,C,M,A.robotNav||roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
  const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm"),botAll=$("farm-robot-all"),botCount=$("farm-robot-count");
  let robotExpanded=false,robotFinished=false,robot2Finished=false;
  const botUpgrade=$("farm-robot-upgrade"),botPlan=$("farm-robot-plan");
@@ -152,7 +152,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const w=s.work;if(!w)return;
   delete s.work;
   if(!s.opened||!Number.isFinite(w.at)||w.at<0||!Array.isArray(w.queue)||w.queue.length>cells.length)return;
-  const a=w.actor,point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&roadNav.onRoad(p.x,p.y);
+  const a=w.actor,point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(roadNav.inWorld||roadNav.onRoad)(p.x,p.y);
   if(!point(a)||!Array.isArray(a.route)||a.route.length>W*H||!a.route.every(point))return;
   if(w.active&&(!validJob(w.active)||!["walk","work","deliver"].includes(w.active.phase)||!Number.isFinite(w.active.elapsed)||w.active.elapsed<0||w.active.elapsed>duration(w.active)+.1||(w.active.phase==="deliver"&&(w.active.op!=="harvest"||w.active.carry!==s.tiles[w.active.id].crop))))return;
   const seen=new Set();if(w.active)seen.add(w.active.id);
@@ -283,7 +283,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
    window.MarsOffline.run(lastWork,at,(cursor,budget)=>{
     if(!active){startNext(cursor);changed=true;if(!active)return null}
     const j=active,work=j.phase==="work";
-    const ms=work?Math.max(0,(duration(j)-j.elapsed)*1000):distanceLeft()/36*1000;
+    const ms=work?Math.max(0,(duration(j)-j.elapsed)*1000):(roadNav.timeLeft?roadNav.timeLeft(player,36):distanceLeft()/36)*1000;
     const used=Math.min(budget,ms);
     if(work)j.elapsed+=used/1000;else roadNav.step(player,used/1000);
     if(used+1e-6<ms)return null;

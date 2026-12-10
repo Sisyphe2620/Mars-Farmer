@@ -17,6 +17,6 @@ const html=read("index.html"),ui=read("src/farm/ui.js");
 check(html.includes("c.translate(-camera.x,0);render();if(farm)farm.overlay()"),"same transform for all world drawing");
 check(html.includes("camera.worldX(sx)")&&ui.includes("A.cameraX?.()"),"tap and batch share camera coordinate");
 check(html.includes("farm?.isBatchMode()")&&ui.includes('batch?"none":"pan-y"'),"batch gesture isolated");
-check(html.includes("buildBackground();buildSideBackgrounds();plots.forEach(fieldGround)"),"cached terrain");
+check(html.includes("buildBackground();paintRoads();buildSideBackgrounds();plots.forEach(fieldGround)"),"cached terrain");
 check(html.includes('canvas id="map" width="480" height="736"'),"unchanged resolution");
 console.log("World camera assertions:",n);

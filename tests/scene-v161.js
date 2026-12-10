@@ -8,7 +8,7 @@ const style=()=>({v:{},getPropertyValue(k){return this.v[k]},setProperty(k,v){th
 const stage={getBoundingClientRect:()=>stageBox,style:style()},map={getBoundingClientRect:()=>box},dock={style:style()},hint={},status={},saved={};
 const storage=()=>({getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v});
 const boot=(key="normal")=>w.createMarsSceneUI({stage,map,dock,hint,status,storage,key,clock:()=>now});
-let a=boot();check(hint.textContent==="点击道路移动宇航员"&&!hint.hidden,"first hint only");
+let a=boot();check(hint.textContent==="点击地面移动宇航员，路上走得更快"&&!hint.hidden,"first hint only");
 a.building("温室");check(a.step()===0&&status.textContent==="温室","early building cannot skip step one");
 now+=2600;a.tick();check(status.hidden,"temporary name clears");
 a.road();check(a.step()===1&&hint.textContent==="点击建筑查看名称","road advances second");a.road();check(a.step()===1,"repeat road no skip");
@@ -18,7 +18,7 @@ a=boot();check(hint.hidden,"complete stays hidden on reload");check(boot("tutori
 check(dock.style.v["--map-width"]==="320px","exact canvas width");check(stage.style.v["--sky-left"]==="123.80000000000001px"||Math.abs(parseFloat(stage.style.v["--sky-left"])-123.8)<.01,"sky starts right of earth");
 for(const width of [180,240,375,500]){box={...box,width,height:width*368/240};a.layout();check(dock.style.v["--map-width"]===width+"px","resize matches canvas");check(parseFloat(stage.style.v["--sky-width"])<width,"sky stays within canvas")}
 const html=read("index.html"),css=read("src/farm/crt-v141.css");
-check(html.includes('id="sky-hints"')&&html.includes('id="base-dock"><section id="sophie-terminal"'),"separate sky and fixed dock");check(html.includes('if(moved)baseChrome.road()')&&html.includes('baseChrome.building(hit[3])'),"real interactions drive hints");check(css.includes("width:var(--map-width,100%)")&&css.includes("gap:0")&&css.includes("inset:auto;transform:none;width:100%"),"same width no overlay");
+check(html.includes('id="sky-hints"')&&html.includes('id="base-dock"><section id="sophie-terminal"'),"separate sky and fixed dock");check(html.includes('if(freeNav.go(player,x,y)){baseChrome.road()')&&html.includes('baseChrome.building(hit[3])'),"real interactions drive hints");check(css.includes("width:var(--map-width,100%)")&&css.includes("gap:0")&&css.includes("inset:auto;transform:none;width:100%"),"same width no overlay");
 // Hidden Sophie is visually absent but must remain in flex layout; stock stays out of flow.
 check(css.includes("#base-dock #sophie-terminal[hidden]{display:block!important;visibility:hidden;pointer-events:none}"),"reserve hidden terminal space");
 check(css.includes("#base-dock #sophie-terminal[hidden] *{pointer-events:none!important}"),"hidden controls cannot intercept taps");
