@@ -1,0 +1,58 @@
+/* V0.23.0 base construction + story progress. Pure state; rendering and input live in index.html. */
+window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey){
+ const byKey=Object.fromEntries(C.catalog.map(i=>[i.key,i]));
+ function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:0,coins:0,wins:0,built:{},sites:[],chapters:[],announce:null}}
+ function load(){
+  try{const a=JSON.parse(storage.getItem(C.saveKey));if(a&&a.version===1){const s=fresh(a.mode==="story"?"story":"test");
+   s.introDone=!!a.introDone||s.mode==="test";for(const k of ["ore","coins","wins"])s[k]=Math.max(0,Math.floor(a[k])||0);
+   for(const k of Object.keys(a.built||{}))if(byKey[k])s.built[k]=true;
+   s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&!s.built[q.key]&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt}));
+   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
+   if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};return s}}catch(_){}
+  // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
+  let legacy=false;try{legacy=!!storage.getItem(farmLegacyKey)}catch(_){}
+  return fresh(legacy?"test":"story");
+ }
+ let s=load();
+ const save=()=>{try{storage.setItem(C.saveKey,JSON.stringify(s))}catch(_){}};save();
+ const story=()=>s.mode==="story";
+ const has=key=>!story()||!!byKey[key]?.start||!!s.built[key];
+ const chapter=()=>{for(const ch of C.chapters)if(!s.chapters.includes(ch.n))return ch.n;return C.chapters.length+1};
+ function placed(){const out=[];for(const i of C.catalog)if(has(i.key))for(const p of i.place)out.push([...p,i.key]);return out}
+ function sites(now){return s.sites.map(q=>({key:q.key,place:byKey[q.key].place,progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
+ function status(i){
+  if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
+  if(i.chapter>chapter())return "locked";const c=i.cost||{};
+  if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}
+ function view(){return C.catalog.filter(i=>!i.start).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.cost||{},chapter:i.chapter,status:status(i),lockText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
+ function start(key,now){const i=byKey[key];if(!i||status(i)!=="ok")return false;const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,startAt:now,finishAt:now+(i.buildMs||20000)});save();return true}
+ function evaluate(now,farm){let changed=false;for(const ch of C.chapters){if(s.chapters.includes(ch.n))continue;if(ch.n!==chapter())break;
+   if(ch.need.every(has)&&(farm?.harvested||0)>=(ch.harvest||0)){s.chapters.push(ch.n);s.announce={text:"第"+ch.n+"章「"+ch.name+"」完成。\n"+ch.done,at:now};changed=true}else break}
+  return changed}
+ function tick(now,farm){if(!story())return [];const done=s.sites.filter(q=>q.finishAt<=now);if(done.length){for(const q of done)s.built[q.key]=true;s.sites=s.sites.filter(q=>q.finishAt>now)}
+  const ch=evaluate(now,farm);if(done.length||ch)save();return done.map(q=>q.key)}
+ function miningWin(first){if(!story())return 0;const n=C.orePerWin+(first?C.oreFirstClear:0);s.ore+=n;s.wins++;save();return n}
+ function step(farm){if(!story()||!s.introDone)return null;
+  if(!s.wins&&!s.ore&&!has("solar")&&!s.sites.length)return "mine";
+  for(const k of ["solar","water","warehouse"])if(!has(k))return k;
+  return farm?.opened?null:"seeds"}
+ function message(now,farm){if(!story()||!s.introDone)return null;
+  if(s.announce&&now-s.announce.at<C.announceMs)return s.announce.text;
+  const id=step(farm);if(!id)return null;const site=s.sites.find(q=>q.key===id);
+  if(site)return "施工中："+byKey[id].name+"。进度条在工地上方。\n施工机器人会处理好一切，你可以先去做别的事。";
+  const msg=C.steps.find(q=>q.id===id)?.msg||null;
+  if(msg&&id!=="mine"&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"）"}
+  return msg}
+ function finishIntro(){s.introDone=true;save()}
+ // Starting the story backs up every Mars save so the full test layout can be restored later.
+ function newStory(){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
+  const backup={};for(const k of keys)backup[k]=storage.getItem(k);
+  try{if(!story()||!storage.getItem(C.backupKey))storage.setItem(C.backupKey,JSON.stringify(backup))}catch(_){}
+  for(const k of keys)try{storage.removeItem(k)}catch(_){}
+  s=fresh("story");save()}
+ function restoreTest(){let backup=null;try{backup=JSON.parse(storage.getItem(C.backupKey))}catch(_){}
+  const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
+  if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
+  s=load();if(s.mode!=="test"){s=fresh("test");}save()}
+ return {get state(){return s},story,has,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+};

@@ -50,7 +50,7 @@ check(b.ui.openRobot()&&!b.$("farm-robot-panel").hidden,"robot station opens pan
 b.rects.length=0;b.ui.overlay();check(!b.rects.some(r=>r[4]==="#d0722f"),"bubble hidden while panel open");
 // Static structure: four-key dock, legacy controls hidden, building routes.
 const dock=html.match(/<footer id="main-dock"[^]*?<\/footer>/)[0];
-check(["dock-stock","dock-build","dock-diary","dock-more"].every(id=>dock.includes('id="'+id+'"'))&&(dock.match(/即将开放/g)||[]).length===2,"four-key dock with placeholders");
+check(["dock-stock","dock-build","dock-diary","dock-more"].every(id=>dock.includes('id="'+id+'"'))&&(dock.match(/即将开放/g)||[]).length===1,"four-key dock, diary placeholder");
 check(/id="tf-open" type="button" hidden/.test(dock)&&/id="mp-open" type="button" hidden/.test(dock),"mini-game text entries hidden");
 check(!html.includes('id="base-tools"')&&/id="more-panel"[^]*id="pause"[^]*id="grid"[^]*id="reset"/.test(html),"debug tools moved into 更多");
 check(html.includes("hit[0]==='B05_01')document.getElementById('mp-open').click()")&&html.includes("hit[0]==='B07_01')farm?.openStock()")&&html.includes("hit[0]==='B06_01')farm?.openRobot()"),"buildings route to modules");

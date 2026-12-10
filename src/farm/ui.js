@@ -6,7 +6,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const panel=$("farm-panel"),hint=$("farm-hint"),notice=$("farm-notice"),seed=$("farm-seed"),open=$("farm-open"),batchBtn=$("farm-batch"),confirm=$("farm-confirm"),cancel=$("farm-cancel"),toggle=$("farm-guide"),stats=$("farm-stock");
  const saveKey=typeof location!=="undefined"&&new URLSearchParams(location.search).get("farmTutorial")==="1"?C.saveKey+"-tutorial-v143":C.saveKey;
  let saved=null,storageOK=true;try{saved=localStorage.getItem(saveKey)}catch(_){storageOK=false}let s=M.restore(saved);
- let batch=false,drag=null,swipe=null,cellPop=null,robotAlert=false,selected=[],queue=[],active=null,review=false,message="",lastUI=0,now=Date.now();
+ let lastStory=null,batch=false,drag=null,swipe=null,cellPop=null,robotAlert=false,selected=[],queue=[],active=null,review=false,message="",lastUI=0,now=Date.now();
  let lastWork=now,lastSaved=now,held=false,replaying=false;
  const readyEl=$("farm-ready"),cards=$("farm-seed-cards"),quick=$("farm-quick"),quickGrid=$("farm-quick-grid"),seedToggle=$("farm-seeds"),seedPop=$("farm-seed-pop"),inventory=$("farm-inventory");
  const sophieRoot=$("sophie-terminal");
@@ -178,7 +178,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const busy=!!active||queue.length>0;
   syncRobotGuide(busy);syncLevelGuide(busy);
   const levelLesson=levelTeaching()||robot2Finished,robotLesson=robotTeaching()||robotFinished||levelLesson;
-  terminal.show(levelLesson?levelHint():robotLesson?robotHint():g.msg,now);terminal.collapse(batch||(robotLesson?!robotExpanded:!s.guide));toggle.disabled=batch;
+  const storyMsg=window.MarsStory?.message?.()||null;if(storyMsg&&storyMsg!==lastStory){s.guide=true}lastStory=storyMsg;terminal.show(storyMsg||(levelLesson?levelHint():robotLesson?robotHint():g.msg),now);terminal.collapse(batch||(storyMsg?!s.guide:robotLesson?!robotExpanded:!s.guide));toggle.disabled=batch;
   sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotLesson);
   const ready=readyCount();let countdown="";
   if(s.guide&&g.key==="wait"&&g.id>=0){const q=s.tiles[g.id];countdown=" · 约 "+Math.max(0,Math.ceil((q.wateredAt+C.growthMs[q.crop]-now)/1000))+" 秒";}
@@ -372,12 +372,12 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,j.op==="plant"?1:2,j.op==="plant"?"#e3bd76":"#85b6c2",false)}
  }
  // Map attention bubble above the robot station (position from data config).
- function robotBubble(){if(!robotAlert)return;const b=C.mapBubbles?.robotStation||{x:182,y:236},bob=Math.floor(now/400)%2,x=b.x-5,y=b.y-bob;pixelRect(x,y,11,9,"#3e2b27",false);pixelRect(x+1,y+1,9,7,"#efe1c4",false);pixelRect(x+4,y+9,3,1,"#3e2b27",false);pixelRect(x+5,y+10,1,1,"#3e2b27",false);pixelRect(x+5,y+2,1,3,"#d0722f",false);pixelRect(x+5,y+6,1,1,"#d0722f",false)}
+ function robotBubble(){if(!robotAlert||(window.MarsBaseHas&&!window.MarsBaseHas("robot")))return;const b=C.mapBubbles?.robotStation||{x:182,y:236},bob=Math.floor(now/400)%2,x=b.x-5,y=b.y-bob;pixelRect(x,y,11,9,"#3e2b27",false);pixelRect(x+1,y+1,9,7,"#efe1c4",false);pixelRect(x+4,y+9,3,1,"#3e2b27",false);pixelRect(x+5,y+10,1,1,"#3e2b27",false);pixelRect(x+5,y+2,1,3,"#d0722f",false);pixelRect(x+5,y+6,1,1,"#d0722f",false)}
  function openRobot(){if(!agri.ready()){setMessage("机器人工作站：累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。");return false}if(active||queue.length||batch){setMessage("作业进行中，完成后再打开机器人工作站。");return false}botBtn.onclick();return popup==="robot"}
  function openStock(){if(batch||active||queue.length)return false;setPopup("stock");refresh(true);return true}
  // Held tools and carried produce stay above the actor, separate from ground markers.
  function overlay(){robotBubble();if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
  restoreWork();if(agri.r.unlocked){agri.pause(false,agri.r.held?now:agri.r.at);agri.advance(now);save()}refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0}),hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
 };

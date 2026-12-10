@@ -347,7 +347,7 @@
         112,
         78
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
     },
     {
@@ -359,7 +359,7 @@
         112,
         68
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
     },
     {
@@ -371,7 +371,7 @@
         96,
         69
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
     },
     {
@@ -383,7 +383,7 @@
         50,
         102
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
     },
     {
@@ -395,7 +395,7 @@
         100,
         69
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
     },
     {
@@ -407,7 +407,7 @@
         88,
         82
       ],
-      "status": "staged_not_placed",
+      "status": "placed_v0.23.0_test_layout_and_build_catalog",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10; states: empty / with rocket (B15_landing_pad_rocket.png, same frame & anchor). Pad details differ slightly between the two AI images, so rocket is a full-state swap, not a separable layer"
     }
   ]

@@ -9,5 +9,6 @@ window.createMarsWorldCamera=function(C){
  function cancel(id){if(gesture?.id===id)gesture=null}
  function sectorAt(wx){return wx<0?C.sectors.find(q=>q.side===-1):wx>=W?C.sectors.find(q=>q.side===1):null}
  function reset(){gesture=null;x=0}
- return {begin,move,end,cancel,reset,sectorAt,worldX:sx=>sx+x,get x(){return x},get min(){return min},get max(){return max}};
+ function pan(v){x=clamp(v);return x}
+ return {begin,move,end,cancel,reset,pan,sectorAt,worldX:sx=>sx+x,get x(){return x},get min(){return min},get max(){return max}};
 };
