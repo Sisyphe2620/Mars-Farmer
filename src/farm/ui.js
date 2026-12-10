@@ -160,7 +160,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   active=w.active?{id:w.active.id,op:w.active.op,crop:w.active.crop,batch:!!w.active.batch,phase:w.active.phase,elapsed:w.active.elapsed,carry:w.active.carry}:null;
   Object.assign(player,{x:a.x,y:a.y,dir:[0,1,2,3].includes(a.dir)?a.dir:0,walk:false,route:[],tx:a.x,ty:a.y});
   if(active&&active.phase!=="work"){
-   const p=active.phase==="deliver"?{x:191,y:335}:service(cells[active.id]);
+   const p=active.phase==="deliver"?depot():service(cells[active.id]);
    // Preserve the exact remaining path when its end still matches this job.
    const dest=roadNav.nearest(p.x,p.y),end=a.route.at(-1);
    if(dest&&end&&end.x===dest.x&&end.y===dest.y){player.route=a.route.map(p=>({...p}));player.tx=dest.x;player.ty=dest.y}
@@ -173,7 +173,12 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function currentCrop(){return Number(seed.value)}
  function hit(x,y){const direct=cells.find(q=>x>=q.left&&x<q.left+q.w&&y>=q.top&&y<q.top+q.h);if(direct)return direct;if(roadNav.onRoad(x,y))return null;
   let best=null,d=Infinity;for(const q of cells){if(x<q.left-5||x>q.left+q.w+5||y<q.top-5||y>q.top+q.h+5)continue;const v=(x-q.x)**2+(y-q.top-q.h/2)**2;if(v<d){best=q;d=v}}return best}
- function jobs(ids){const crop=currentCrop();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now))}
+ // V0.24.2: harvest goes to the warehouse, or to the habitat base (small capacity) before the warehouse exists.
+ const depot=()=>A.depot?.()||{x:191,y:335};
+ const stockTotal=()=>s.stock.reduce((a,b)=>a+(b|0),0);
+ function storeFull(){const cap=A.storeCap?.();return cap!=null&&Number.isFinite(cap)&&stockTotal()>=cap}
+ function fullMessage(){const name=A.storeName?.()||"仓库";return name+"储物已满（"+stockTotal()+"/"+A.storeCap?.()+"）"+(name==="生活基地"?"，建造仓库可以扩容。":"。")}
+ function jobs(ids){const crop=currentCrop(),full=storeFull();return [...new Set(ids)].filter(id=>!queue.some(j=>j.id===id)&&active?.id!==id).map(id=>({id,op:M.action(s.tiles[id],now),crop})).filter(j=>j.op&&M.can(s,j.id,j.op,j.crop,now)&&!(full&&j.op==="harvest"))}
  function refresh(force=false){if(!force&&now-lastUI<200)return;lastUI=now;const g=M.guide(s,now,review);
   const busy=!!active||queue.length>0;
   syncRobotGuide(busy);syncLevelGuide(busy);
@@ -264,15 +269,15 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   e.stopImmediatePropagation();if(!s.opened){setMessage("先打开种子箱。");return true}
   openCellPop(q);return true;
  }
- function chooseCell(q){const js=jobs([q.id]);if(js.length)enqueue(js,false);else{const t=s.tiles[q.id];setMessage(t.phase==="growing"?"作物尚未成熟。":t.phase==="tilled"?"这种种子不足，请选择其他品种。":"目前没有可执行的作业。")}}
+ function chooseCell(q){const js=jobs([q.id]);if(js.length)enqueue(js,false);else{const t=s.tiles[q.id];if(M.action(t,now)==="harvest"&&storeFull()){setMessage(fullMessage());return}setMessage(t.phase==="growing"?"作物尚未成熟。":t.phase==="tilled"?"这种种子不足，请选择其他品种。":"目前没有可执行的作业。")}}
  function startNext(at){
-  while(!active&&queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,at)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}
+  while(!active&&queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,at)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}if(j.op==="harvest"&&storeFull()){message=fullMessage();continue}
    const p=service(cells[j.id]);if(!roadNav.go(player,p.x,p.y)){message="作业道路不可达，已跳过该地块。";continue}
    active={...j,phase:"walk",elapsed:0};
   }
  }
  function beginWork(){active.phase="work";active.elapsed=0;if(active.op==="water")player.dir=cells[active.id].y>=player.y?0:3}
- function completeWork(at){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";if(!roadNav.go(player,191,335)){active=null;message="仓库道路不可达，作物保留。"}}else finish(at)}
+ function completeWork(at){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";const dp=depot();if(!roadNav.go(player,dp.x,dp.y)){active=null;message="仓库道路不可达，作物保留。"}}else finish(at)}
  function finish(at){const j=active;active=null;if(M.apply(s,j.id,j.op,j.crop,at)){if(j.batch)s.batchDone=true;message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"");return true}message="作业状态已变化，未重复结算。";return false}
  function distanceLeft(){let d=0,x=player.x,y=player.y;for(const p of player.route||[]){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
  // One event timeline for both foreground and offline work.
@@ -379,5 +384,5 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function overlay(){robotBubble();if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
  restoreWork();if(agri.r.unlocked){agri.pause(false,agri.r.held?now:agri.r.at);agri.advance(now);save()}refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0}),hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0}),stockTotal,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
 };

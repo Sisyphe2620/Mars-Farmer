@@ -2,12 +2,15 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),w={};let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++};
 new Function("window",read("src/farm/road-nav.js"))(w);new Function("window",read("src/base/free-nav.js"))(w);
-const roads=[{x:0,y:100,w:200,h:12}],rn=w.createMarsRoadNav(roads,240,368),nav=w.createMarsFreeNav(()=>roads,()=>rn,{x0:-236,x1:476,y0:72,y1:365});
+const roads=[{x:0,y:100,w:200,h:12}],rn=w.createMarsRoadNav(roads,240,368);let obstacles=[];const nav=w.createMarsFreeNav(()=>roads,()=>obstacles,{x0:-236,x1:476,y0:72,y1:365});
 const run=(a,cap=60)=>{let t=0;while(a.route.length&&t<cap){nav.step(a,.05);t+=.05}return t};
 let a={x:10,y:106};nav.go(a,190,106);const est=nav.timeLeft(a);const on=run(a);check(Math.abs(on-180/36)<.1&&Math.abs(est-on)<.1,"road speed 36 and timeLeft matches");
 a={x:10,y:200};nav.go(a,190,200);const off=run(a);check(Math.abs(off-180/18)<.15,"off-road half speed");
 a={x:10,y:130};nav.go(a,190,130);const det=nav.timeLeft(a);check(det<180/18,"road detour chosen when faster");run(a);check(Math.abs(a.x-190)<.01&&Math.abs(a.y-130)<.01,"arrives at exact target");
 a={x:10,y:200};nav.go(a,-500,20);check(a.tx===-236&&a.ty===72,"target clamped to world");
+// Obstacle: a rock between start and goal is walked around, never crossed.
+obstacles=[{x:100,y:250,rx:20,ry:10}];a={x:40,y:250};nav.go(a,160,250);check(a.route.every(p=>((p.x-100)/20)**2+((p.y-250)/10)**2>=1)&&run(a)>120/18,"detour around obstacle");check(Math.abs(a.x-160)<.01,"arrives after detour");
+a={x:10,y:300};nav.go(a,100,250);check(Math.hypot(a.tx-100,a.ty-250)>9,"goal inside obstacle snaps outside");obstacles=[];
 check(nav.inWorld(-200,300)&&!nav.inWorld(-300,300)&&nav.onRoad(5,105)&&!nav.onRoad(5,130),"helpers");
-const html=read("index.html");check(html.includes("window.createMarsFreeNav(()=>activeRoads")&&html.includes("robotNav,robotIcon")&&read("src/farm/ui.js").includes("A.robotNav||roadNav"),"astronaut free, agri robot road-only");
+const html=read("index.html");check(html.includes("window.createMarsFreeNav(()=>activeRoads,()=>obstacleList")&&html.includes("function bobStep")&&html.includes("robotNav,depot:()=>storyDepot()")&&read("src/farm/ui.js").includes("A.robotNav||roadNav"),"astronaut free, agri robot road-only");
 console.log("V0.24 free nav assertions:",checks);

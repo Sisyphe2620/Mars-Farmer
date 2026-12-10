@@ -34,9 +34,11 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   return changed}
  function tick(now,farm){if(!story())return [];const done=s.sites.filter(q=>q.finishAt<=now);if(done.length){for(const q of done)s.built[q.key]=true;s.sites=s.sites.filter(q=>q.finishAt>now)}
   const ch=evaluate(now,farm);if(done.length||ch)save();return done.map(q=>q.key)}
- function miningWin(first){if(!story())return 0;const n=C.orePerWin+(first?C.oreFirstClear:0);s.ore+=n;s.wins++;save();return n}
+ const cap=kind=>{const st=C.store||{};return (has("warehouse")?st.warehouse:st.base)?.[kind]??Infinity};
+ // Ore beyond the storage cap is not collected.
+ function miningWin(first){if(!story())return 0;const n=Math.max(0,Math.min(C.orePerWin+(first?C.oreFirstClear:0),cap("ore")-s.ore));s.ore+=n;s.wins++;save();return n}
  function step(farm){if(!story()||!s.introDone)return null;
-  for(const k of ["mining","solar","warehouse","farmland"])if(!has(k))return k;
+  for(const k of ["mining","solar","water","farmland"])if(!has(k))return k;
   return farm?.opened?null:"seeds"}
  function message(now,farm){if(!story()||!s.introDone)return null;
   if(s.announce&&now-s.announce.at<C.announceMs)return s.announce.text;
@@ -56,5 +58,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},story,has,roads,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},story,has,roads,cap,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
 };
