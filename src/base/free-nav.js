@@ -38,9 +38,14 @@ window.createMarsFreeNav=function(getRoads,getObstacles,bounds,offFactor=.5){
   const route=[];for(let k=1;k<simple.length;k++)dens(simple[k-1],simple[k],route);return {route,goal}}
  function go(actor,x,y){if(!Number.isFinite(x)||!Number.isFinite(y))return false;const p=clampP(x,y),{route,goal}=plan(actor,p);actor.route=route;actor.tx=goal.x;actor.ty=goal.y;return true}
  function stop(a){a.route=[];a.tx=a.x;a.ty=a.y;a.walk=false}
+ // Facing with hysteresis: look ~14px ahead along the route and only switch between side/front views
+ // when the other axis clearly dominates, so diagonal walks don't flicker between sprites.
+ function facing(a){let lx=0,ly=0,x=a.x,y=a.y,d=0;for(const p of a.route){lx+=p.x-x;ly+=p.y-y;d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y;if(d>=14)break}
+  const ax=Math.abs(lx),ay=Math.abs(ly),side=a.dir===1||a.dir===2,H=1.35;
+  const horiz=side?!(ay>ax*H):ax>ay*H;return horiz?(lx<0?1:2):(ly>0?0:3)}
  function step(a,dt,speed=36){let time=Math.max(0,dt);a.walk=false;
   while(a.route?.length){const p=a.route[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy);if(d<1e-6){a.x=p.x;a.y=p.y;a.route.shift();continue}if(time<=0)break;
-   const v=speed*factor(a.x+dx/2,a.y+dy/2);a.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy>0?0:3);a.walk=true;const travel=Math.min(d,time*v);a.x+=dx/d*travel;a.y+=dy/d*travel;time-=travel/v;if(travel>=d){a.x=p.x;a.y=p.y;a.route.shift()}}
+   const v=speed*factor(a.x+dx/2,a.y+dy/2);a.dir=facing(a);a.walk=true;const travel=Math.min(d,time*v);a.x+=dx/d*travel;a.y+=dy/d*travel;time-=travel/v;if(travel>=d){a.x=p.x;a.y=p.y;a.route.shift()}}
   if(!a.route?.length)a.walk=false}
  function timeLeft(a,speed=36){let t=0,x=a.x,y=a.y;for(const p of a.route||[]){t+=Math.hypot(p.x-x,p.y-y)/factor((p.x+x)/2,(p.y+y)/2);x=p.x;y=p.y}return t/speed}
  // nearest(): reachable stand-in point (snapped out of obstacles) so restore checks match go().
