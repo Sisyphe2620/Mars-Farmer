@@ -56,4 +56,7 @@ check(!html.includes('id="base-tools"')&&/id="more-panel"[^]*id="pause"[^]*id="g
 check(html.includes("hit[0]==='B05_01')document.getElementById('mp-open').click()")&&html.includes("hit[0]==='B07_01')farm?.openStock()")&&html.includes("hit[0]==='B06_01')farm?.openRobot()"),"buildings route to modules");
 check(html.includes("farm?.pointerDown?.(e,camera.worldX(x),y)"),"field press precedes camera pan");
 check(css.includes("#farm-seeds,#farm-batch,#farm-quick,#farm-inventory,#farm-robot{display:none!important}"),"legacy row hidden");
+// V0.22 B09 sprite: real PNG, referenced with fallback.
+const png=fs.readFileSync(path.join(__dirname,"..","assets/buildings/B09_mining_station.png"));check(png.readUInt32BE(16)===104&&png.readUInt32BE(20)===66,"B09 sprite 104x66");
+check(html.includes("M.B09_00={source:'B09_sprite',w:104,h:66,anchor:[52,66]}")&&html.includes("else drawMining(x,y)"),"B09 sprite with procedural fallback");
 console.log("V0.21 map-as-menu assertions:",checks);

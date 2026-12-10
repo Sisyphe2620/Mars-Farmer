@@ -324,9 +324,91 @@
     },
     {
       "id": "B09",
-      "implementation": "procedural",
-      "status": "prototype_pending_visual_review",
-      "note": "矿石采掘站：B09_00，72×60 atlas-equivalent, 36×30 logical, clickable mining entrance"
+      "path": "buildings/B09_mining_station.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        104,
+        66
+      ],
+      "anchor": [
+        52,
+        66
+      ],
+      "status": "placed_v0.22.0",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10; replaces procedural drill rig, procedural kept as load fallback"
+    },
+    {
+      "id": "B10",
+      "path": "buildings/B10_trade_depot.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        112,
+        78
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
+    },
+    {
+      "id": "B11",
+      "path": "buildings/B11_methane_station.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        112,
+        68
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
+    },
+    {
+      "id": "B12",
+      "path": "buildings/B12_engineering_workshop.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        96,
+        69
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
+    },
+    {
+      "id": "B13",
+      "path": "buildings/B13_comm_tower.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        50,
+        102
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
+    },
+    {
+      "id": "B14",
+      "path": "buildings/B14_seed_lab.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        100,
+        69
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10"
+    },
+    {
+      "id": "B15",
+      "path": "buildings/B15_landing_pad_empty.png",
+      "implementation": "sprite",
+      "count": 2,
+      "size": [
+        88,
+        82
+      ],
+      "status": "staged_not_placed",
+      "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10; states: empty / with rocket (B15_landing_pad_rocket.png, same frame & anchor). Pad details differ slightly between the two AI images, so rocket is a full-state swap, not a separable layer"
     }
   ]
 }
