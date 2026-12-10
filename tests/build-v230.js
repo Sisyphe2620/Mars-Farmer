@@ -36,6 +36,11 @@ for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=6
 b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===4).every(i=>i.cost.coins>0),"chapter 4 needs coins");
 // Legacy road coverage: start + all segments reproduce the original home network.
 {const home=JSON.parse(read("index.html").match(/const roads=(\[[^\n]+\]);/)[1].replace(/([a-z]+):/g,'"$1":'));const all=legacy.roads();const cover=(x,y)=>all.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);check(home.every(r=>{for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)if(!cover(x,y))return false;return true}),"segments cover the legacy road network")}
+// V0.25 free placement: chosen anchor moves every sprite of the item; legacy layout unchanged.
+{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();check(JSON.stringify(q.placeOf("solar"))===JSON.stringify(C.catalog.find(i=>i.key==="solar").place),"default place");
+ check(q.start("solar",0,{x:60,y:250})&&q.placeOf("solar")[0][1]===60&&q.placeOf("solar")[1][2]===250+27&&q.sites(1)[0].place[0][2]===250,"placement offsets all panels");q.tick(99999,{});check(q.placed().some(p=>p[0]==="B03_00"&&p[1]===60&&p[2]===250),"built where placed");
+ const st2=store();const q2=w.createMarsBaseBuild(C,st2,"mars-farm-v014");q2.finishIntro();q2.start("mining",0,{x:-80,y:300});const q3=w.createMarsBaseBuild(C,st2,"mars-farm-v014");check(q3.placeOf("mining")[0][1]===-80,"position persists");
+ check(legacy.placeOf("warehouse")[0][1]===191,"test layout keeps legacy positions")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");
 // New story backs up the test saves; restore brings them back.
@@ -52,4 +57,5 @@ for(const sp of Object.values(C.sprites)){const png=fs.readFileSync(path.join(__
 {const R=C.rocket,png=fs.readFileSync(path.join(__dirname,"..",R.src));check(png.readUInt32BE(16)===R.w&&png.readUInt32BE(20)===R.h&&html.includes("c.drawImage(rocketImg"),"rocket sprite")}
 check(read("src/farm/agri-robot.js").includes('globalThis.MarsBaseHas("robot")&&globalThis.MarsBaseHas("farmland")')&&read("src/farm/ui.js").includes('window.MarsBaseHas("robot"))?agri.actor:null'),"agri robot idle until workstation and farmland exist");
 {const K=C.crates,png=fs.readFileSync(path.join(__dirname,"..",K.src));check(png.readUInt32BE(16)===K.w&&png.readUInt32BE(20)===K.h&&html.includes("c.drawImage(cratesImg"),"crates sprite")}
+{const h=read("index.html");check(h.includes("function placeProblem(")&&h.includes("applyCoupled();farm?.rehome?.()")&&h.includes("F.agri.home={x:rb[1],y:rb[2]}")&&h.includes('id="place-ok"')&&read("src/farm/agri-robot.js").includes("function rehome()"),"free placement wiring")}
 console.log("V0.23 construction/story assertions:",checks);

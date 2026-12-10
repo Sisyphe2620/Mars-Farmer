@@ -1,11 +1,12 @@
 /* V0.23.0 base construction + story progress. Pure state; rendering and input live in index.html. */
 window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey){
  const byKey=Object.fromEntries(C.catalog.map(i=>[i.key,i]));
- function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},sites:[],chapters:[],announce:null}}
+ function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},pos:{},sites:[],chapters:[],announce:null}}
  function load(){
   try{const a=JSON.parse(storage.getItem(C.saveKey));if(a&&a.version===1){const s=fresh(a.mode==="story"?"story":"test");
    s.introDone=!!a.introDone||s.mode==="test";for(const k of ["ore","coins","wins"])s[k]=Math.max(0,Math.floor(a[k])||0);
    for(const k of Object.keys(a.built||{}))if(byKey[k])s.built[k]=true;
+   for(const [k,p] of Object.entries(a.pos||{}))if(byKey[k]?.place.length&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&!s.built[q.key]&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt}));
    s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
    if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
@@ -21,14 +22,16 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const chapter=()=>{for(const ch of C.chapters)if(!s.chapters.includes(ch.n))return ch.n;return C.chapters.length+1};
  // Built roads: the start road plus every paved segment (test layout: all).
  function roads(){const out=(C.startRoads||[]).map(r=>({...r}));for(const i of C.catalog)if(i.roads&&has(i.key))out.push(...i.roads.map(r=>({...r})));return out}
- function placed(){const out=[];for(const i of C.catalog)if(has(i.key))for(const p of i.place)out.push([...p,i.key]);return out}
- function sites(now){return s.sites.map(q=>({key:q.key,place:byKey[q.key].place,progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
+ // V0.25: free placement. pos = chosen anchor of the first sprite; the rest keep their relative offsets.
+ function placeOf(key,pos){const i=byKey[key];if(!i?.place.length)return [];const p=pos||s.pos[key];if(!p)return i.place.map(q=>[...q]);const dx=p.x-i.place[0][1],dy=p.y-i.place[0][2];return i.place.map(([id,x,y,l])=>[id,x+dx,y+dy,l])}
+ function placed(){const out=[];for(const i of C.catalog)if(has(i.key))for(const p of placeOf(i.key))out.push([...p,i.key]);return out}
+ function sites(now){return s.sites.map(q=>({key:q.key,place:placeOf(q.key),progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
  function status(i){
   if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
   if(i.chapter>chapter())return "locked";const c=i.cost||{};
   if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}
  function view(){return C.catalog.filter(i=>!i.start).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.cost||{},chapter:i.chapter,status:status(i),lockText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
- function start(key,now){const i=byKey[key];if(!i||status(i)!=="ok")return false;const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,startAt:now,finishAt:now+(i.buildMs||20000)});save();return true}
+ function start(key,now,pos){const i=byKey[key];if(!i||status(i)!=="ok")return false;if(pos&&i.place.length)s.pos[key]={x:Math.round(pos.x),y:Math.round(pos.y)};const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,startAt:now,finishAt:now+(i.buildMs||20000)});save();return true}
  function evaluate(now,farm){let changed=false;for(const ch of C.chapters){if(s.chapters.includes(ch.n))continue;if(ch.n!==chapter())break;
    if(ch.need.every(has)&&(farm?.harvested||0)>=(ch.harvest||0)){s.chapters.push(ch.n);s.announce={text:"第"+ch.n+"章「"+ch.name+"」完成。\n"+ch.done,at:now};changed=true}else break}
   return changed}
@@ -58,5 +61,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},story,has,roads,cap,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},story,has,roads,cap,placeOf,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
 };

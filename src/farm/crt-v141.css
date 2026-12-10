@@ -273,3 +273,13 @@ body[data-intro="1"] #main-dock{pointer-events:none;opacity:.55}
 #base-dock #sophie-terminal .farm-screen{height:60px;min-height:60px;max-height:60px}
 #build-panel .build-card{flex:none;grid-template-rows:auto auto auto}
 #build-panel .build-card em{grid-row:1/4}
+/* V0.25 free placement bar: two rows on narrow screens */
+#place-bar{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);white-space:normal}
+#place-bar #place-text{flex:1 1 100%;text-align:center}
+#place-bar #place-ok:disabled{opacity:.45}
+#place-bar #place-ok[hidden]{display:none}
+header h1{white-space:nowrap}
+header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#place-bar{flex-wrap:nowrap}#place-bar #place-text{flex:1 1 auto;text-align:left}
+#place-bar button{flex:none;white-space:nowrap}#place-bar{width:min(92%,330px);box-sizing:border-box}
+#farm-stock .farm-stock-head strong{flex:1}#farm-stock .farm-stock-head button{flex:none;min-width:56px}

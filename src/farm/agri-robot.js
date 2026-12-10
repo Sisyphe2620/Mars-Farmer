@@ -1,6 +1,6 @@
 /* Lv.1 irrigation / Lv.2 planned sowing / Lv.3 harvest and warehouse delivery. */
 window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
- const conf=C.agri,home=nav.nearest(conf.home.x,conf.home.y);
+ const conf=C.agri,home={...nav.nearest(conf.home.x,conf.home.y)};
  const ready=()=>M.robotReady(s);
  const old=s.agri;
  const valid=old&&old.unlocked===true&&ready()&&Number.isInteger(old.mask)&&old.mask>=0&&old.mask<=15;
@@ -14,7 +14,9 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  if(!Number.isSafeInteger(r.sown)||r.sown<0)r.sown=0;
  if(!Number.isSafeInteger(r.reaped)||r.reaped<0)r.reaped=0;
  r.harvestOn=r.level===3&&r.harvestOn!==false;
- const depot=nav.nearest(conf.warehouse.x,conf.warehouse.y);
+ let depot=nav.nearest(conf.warehouse.x,conf.warehouse.y);
+  // V0.25: workstation / warehouse can be placed freely; refresh the road points they map to.
+  function rehome(){const h=nav.nearest(conf.home.x,conf.home.y);if(h){const atHome=r.inside;home.x=h.x;home.y=h.y;if(atHome){actor.x=h.x;actor.y=h.y}}depot=nav.nearest(conf.warehouse.x,conf.warehouse.y)}
  // Optional per-cell control. Legacy masks and plans remain valid for old saves/tutorials.
  const cleanIds=v=>Array.isArray(v)?[...new Set(v.filter(id=>Number.isInteger(id)&&cells.some(q=>q.id===id)))]:[];
  if(r.scope==="all"||r.scope==="custom"){r.managed=cleanIds(r.managed);r.excluded=cleanIds(r.excluded);r.cellPlan=r.cellPlan&&typeof r.cellPlan==="object"?r.cellPlan:{};}
@@ -101,5 +103,5 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
   r.at=at;return changed;
  }
  function pause(v,at){if(!r.unlocked)return;if(v&&!r.held)advance(at);r.held=!!v;r.at=at}
- return {r,actor,ready,activate,enabled,assign,setMask,advance,pause,canUpgrade,upgrade,canUpgradeHarvest,upgradeHarvest,setPlan,hasPlan,covered,cropFor,setScope,setCoverage,includeMissing,setCellPlan,setCapability};
+ return {r,actor,rehome,ready,activate,enabled,assign,setMask,advance,pause,canUpgrade,upgrade,canUpgradeHarvest,upgradeHarvest,setPlan,hasPlan,covered,cropFor,setScope,setCoverage,includeMissing,setCellPlan,setCapability};
 };
