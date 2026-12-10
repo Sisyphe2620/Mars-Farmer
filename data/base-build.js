@@ -25,7 +25,7 @@ window.MarsBaseBuildConfig={
   {key:"pad",name:"着陆台",start:true,place:[["B15_00",-150,148,"着陆台"]]},
   {key:"habitat",name:"生活基地",start:true,place:[["B01_01",151,119,"生活基地"]]},
   {key:"mining",name:"矿石采掘站",chapter:1,cost:{ore:20},buildMs:15000,desc:"开采蓝晶矿，点击它进入矿石拓荒",place:[["B09_00",63,348,"矿石采掘站"]]},
-  {key:"solar",name:"太阳能板",chapter:1,cost:{ore:10},buildMs:15000,desc:"两块光伏板，夜间也能稳定供电",place:[["B03_00",95,110,"太阳能板"],["B03_00",95,137,"太阳能板"]]},
+  {key:"solar",name:"太阳能板",chapter:1,multi:true,cost:{ore:5},buildMs:10000,desc:"每次建一块光伏板，可以多建几块",place:[["B03_00",95,110,"太阳能板"],["B03_00",95,137,"太阳能板"]]},
   {key:"road",name:"修路",chapter:1,repeat:true,orePer:8,msPer:120,cost:{ore:1},desc:"自由画路：点起点和终点，Bob 铺设。每 8 格长度 1 矿石，路上行走速度翻倍",place:[]},
   {key:"water",name:"水资源提取站",chapter:1,cost:{ore:16},buildMs:20000,desc:"从冻土中提取水，生存和灌溉都离不开它",place:[["B04_01",183,197,"水资源提取站"]]},
   {key:"farmland",name:"开垦农田",chapter:1,cost:{ore:10},buildMs:15000,desc:"在生活舱西南的空地开出四块田",place:[],area:[{x:17,y:179,w:87,h:58}]},
