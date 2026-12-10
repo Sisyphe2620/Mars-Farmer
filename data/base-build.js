@@ -13,6 +13,7 @@ window.MarsBaseBuildConfig={
   B15_00:{src:"assets/buildings/B15_landing_pad_empty.png",w:88,h:82}
  },
  // Intro / cargo rocket: separate sprite drawn above the pad; flame stays procedural. nozzle = px above the leg line (native px).
+ crates:{src:"assets/buildings/E02_supply_crates.png",w:28,h:28,dx:30,dy:2},
  rocket:{src:"assets/buildings/B15_rocket.png",w:36,h:59,nozzle:5},
  // Roads: always-built start road (pad -> habitat) plus buildable segments paved by Bob. Rects in world coords.
  startRoads:[{x:-156,y:147,w:202,h:14},{x:44,y:147,w:114,h:14},{x:146,y:117,w:12,h:37}],

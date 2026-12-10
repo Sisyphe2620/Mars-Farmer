@@ -421,6 +421,18 @@
       ],
       "status": "placed_v0.23.1_intro",
       "note": "separate rocket for landing/launch animation; legs line = bottom, nozzle 5px above; flame procedural"
+    },
+    {
+      "id": "E02",
+      "path": "buildings/E02_supply_crates.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        28,
+        28
+      ],
+      "status": "placed_v0.24.3_story",
+      "note": "supply crates beside the landing pad (story mode)"
     }
   ]
 }

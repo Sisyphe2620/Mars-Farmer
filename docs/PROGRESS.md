@@ -479,3 +479,5 @@
 - 「宇航员生活舱」改名「生活基地」。没有仓库时收获运回生活基地，储物上限：矿石 80、物资 20（收获份数）；建仓库后扩到 300 / 200。物资满时不能收获（作物留在田里，Sophie 提示建仓库扩容）；矿石超过上限的部分不再收集。顶部显示当前数量/上限，点生活基地也能查看。
 - 改动：src/base/free-nav.js（A* + 障碍）、data/base-build.js、src/base/build.js（cap）、index.html（障碍表、Bob 角色、储物/投递点）、src/farm/ui.js（投递点与储物上限）、tests/build-v230.js（61项）、tests/free-nav-v240.js（10项）。
 - 测试：Node 17组全部通过；本地 Chrome 实测宇航员绕开石块、储物显示。手机实机待验收。
+
+## V0.24.3 — 着陆台旁的补给货箱换为用户提供的像素精灵（assets/buildings/E02_supply_crates.png，28×28 原生像素，去洋红），替代程序绘制小箱子；仅剧情模式显示。测试：Node 17组通过；本地 Chrome 截图确认位置。

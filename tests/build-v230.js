@@ -51,4 +51,5 @@ check(read("src/terraforming/ui-v10.js").includes('new CustomEvent("mars:mining-
 for(const sp of Object.values(C.sprites)){const png=fs.readFileSync(path.join(__dirname,"..",sp.src));check(png.readUInt32BE(16)===sp.w&&png.readUInt32BE(20)===sp.h,"sprite size "+sp.src)}
 {const R=C.rocket,png=fs.readFileSync(path.join(__dirname,"..",R.src));check(png.readUInt32BE(16)===R.w&&png.readUInt32BE(20)===R.h&&html.includes("c.drawImage(rocketImg"),"rocket sprite")}
 check(read("src/farm/agri-robot.js").includes('globalThis.MarsBaseHas("robot")&&globalThis.MarsBaseHas("farmland")')&&read("src/farm/ui.js").includes('window.MarsBaseHas("robot"))?agri.actor:null'),"agri robot idle until workstation and farmland exist");
+{const K=C.crates,png=fs.readFileSync(path.join(__dirname,"..",K.src));check(png.readUInt32BE(16)===K.w&&png.readUInt32BE(20)===K.h&&html.includes("c.drawImage(cratesImg"),"crates sprite")}
 console.log("V0.23 construction/story assertions:",checks);
