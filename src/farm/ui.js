@@ -140,7 +140,10 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  seedToggle.onclick=()=>{if(!batch)setPopup("seeds")};
  quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
  function readyCount(){return cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest"&&!(active?.id===q.id&&active.phase==="deliver")).length}
- function service(q){const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
+ // Legacy: stand on the nearest farm road row. V0.26 story (free farmland): stand just below the cell.
+ function service(q){if(A.freeService?.())return {x:q.x,y:q.top+q.h+2};const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
+ // Farmland can be relocated: recompute every cell from its (mutated) plot.
+ function relayout(){for(const q of cells){const i=q.id%4,p=q.p;q.x=p.x+11+(i%2)*18;q.y=p.y+12+Math.floor(i/2)*10;q.left=p.x+2+(i%2)*18;q.top=p.y+2+Math.floor(i/2)*11}refresh(true)}
 
  // Farm state and pending work are committed in a single localStorage record.
  const save=()=>{if(replaying)return;
@@ -384,5 +387,5 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function overlay(){robotBubble();if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
  restoreWork();if(agri.r.unlocked){agri.pause(false,agri.r.held?now:agri.r.at);agri.advance(now);save()}refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0}),stockTotal,rehome:()=>agri.rehome(),hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0}),stockTotal,rehome:()=>agri.rehome(),relayout,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
 };

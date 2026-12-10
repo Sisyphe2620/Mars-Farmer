@@ -12,5 +12,5 @@ a={x:10,y:200};nav.go(a,-500,20);check(a.tx===-236&&a.ty===72,"target clamped to
 obstacles=[{x:100,y:250,rx:20,ry:10}];a={x:40,y:250};nav.go(a,160,250);check(a.route.every(p=>((p.x-100)/20)**2+((p.y-250)/10)**2>=1)&&run(a)>120/18,"detour around obstacle");check(Math.abs(a.x-160)<.01,"arrives after detour");
 a={x:10,y:300};nav.go(a,100,250);check(Math.hypot(a.tx-100,a.ty-250)>9,"goal inside obstacle snaps outside");obstacles=[];
 check(nav.inWorld(-200,300)&&!nav.inWorld(-300,300)&&nav.onRoad(5,105)&&!nav.onRoad(5,130),"helpers");
-const html=read("index.html");check(html.includes("window.createMarsFreeNav(()=>activeRoads,()=>obstacleList")&&html.includes("function bobStep")&&html.includes("robotNav,depot:()=>storyDepot()")&&read("src/farm/ui.js").includes("A.robotNav||roadNav"),"astronaut free, agri robot road-only");
+const html=read("index.html");check(html.includes("window.createMarsFreeNav(()=>activeRoads,()=>obstacleList")&&html.includes("function bobStep")&&html.includes("robotNav,freeService:()=>baseBuild.story(),depot:()=>storyDepot()")&&read("src/farm/ui.js").includes("A.robotNav||roadNav"),"astronaut free, agri robot road-only");
 console.log("V0.24 free nav assertions:",checks);

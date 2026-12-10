@@ -1,13 +1,15 @@
 /* V0.23.0 base construction + story progress. Pure state; rendering and input live in index.html. */
 window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey){
  const byKey=Object.fromEntries(C.catalog.map(i=>[i.key,i]));
- function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},pos:{},sites:[],chapters:[],announce:null}}
+ function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},pos:{},paved:[],sites:[],chapters:[],announce:null}}
  function load(){
   try{const a=JSON.parse(storage.getItem(C.saveKey));if(a&&a.version===1){const s=fresh(a.mode==="story"?"story":"test");
    s.introDone=!!a.introDone||s.mode==="test";for(const k of ["ore","coins","wins"])s[k]=Math.max(0,Math.floor(a[k])||0);
    for(const k of Object.keys(a.built||{}))if(byKey[k])s.built[k]=true;
-   for(const [k,p] of Object.entries(a.pos||{}))if(byKey[k]?.place.length&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
-   s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&!s.built[q.key]&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt}));
+   const rectOk=r=>r&&[r.x,r.y,r.w,r.h].every(Number.isFinite)&&r.w>0&&r.h>0&&r.w<2000&&r.h<2000;
+   s.paved=(Array.isArray(a.paved)?a.paved:[]).filter(rectOk).map(r=>({x:r.x,y:r.y,w:r.w,h:r.h}));
+   for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
+   s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||!s.built[q.key])&&Number.isFinite(q.finishAt)).map(q=>({key:q.key,startAt:+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000),finishAt:+q.finishAt,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
    s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
    if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
   // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
@@ -21,21 +23,28 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const has=key=>!story()||!!byKey[key]?.start||!!s.built[key];
  const chapter=()=>{for(const ch of C.chapters)if(!s.chapters.includes(ch.n))return ch.n;return C.chapters.length+1};
  // Built roads: the start road plus every paved segment (test layout: all).
- function roads(){const out=(C.startRoads||[]).map(r=>({...r}));for(const i of C.catalog)if(i.roads&&has(i.key))out.push(...i.roads.map(r=>({...r})));return out}
+ function roads(){const out=(C.startRoads||[]).map(r=>({...r}));for(const i of C.catalog)if(i.roads&&has(i.key))out.push(...i.roads.map(r=>({...r})));out.push(...s.paved.map(r=>({...r})));return out}
+ // Farmland (area items) can be moved too: pos = top-left of the first area rect.
+ function areaOf(key,pos){const i=byKey[key];if(!i?.area)return [];const p=pos||s.pos[key];if(!p)return i.area.map(r=>({...r}));const dx=p.x-i.area[0].x,dy=p.y-i.area[0].y;return i.area.map(r=>({...r,x:r.x+dx,y:r.y+dy}))}
+ const roadCost=rects=>Math.max(1,Math.ceil(rects.reduce((n,r)=>n+Math.max(r.w,r.h),0)/(byKey.road?.orePer||8)));
  // V0.25: free placement. pos = chosen anchor of the first sprite; the rest keep their relative offsets.
  function placeOf(key,pos){const i=byKey[key];if(!i?.place.length)return [];const p=pos||s.pos[key];if(!p)return i.place.map(q=>[...q]);const dx=p.x-i.place[0][1],dy=p.y-i.place[0][2];return i.place.map(([id,x,y,l])=>[id,x+dx,y+dy,l])}
  function placed(){const out=[];for(const i of C.catalog)if(has(i.key))for(const p of placeOf(i.key))out.push([...p,i.key]);return out}
- function sites(now){return s.sites.map(q=>({key:q.key,place:placeOf(q.key),progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
+ function sites(now){return s.sites.map(q=>({key:q.key,place:placeOf(q.key),rects:q.rects||null,progress:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:Math.max(0,q.finishAt-now)}))}
  function status(i){
+  if(i.repeat){if(i.chapter>chapter())return "locked";return s.ore>=1?"ok":"poor"}
   if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
   if(i.chapter>chapter())return "locked";const c=i.cost||{};
   if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}
- function view(){return C.catalog.filter(i=>!i.start).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.cost||{},chapter:i.chapter,status:status(i),lockText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
- function start(key,now,pos){const i=byKey[key];if(!i||status(i)!=="ok")return false;if(pos&&i.place.length)s.pos[key]={x:Math.round(pos.x),y:Math.round(pos.y)};const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,startAt:now,finishAt:now+(i.buildMs||20000)});save();return true}
+ function view(){return C.catalog.filter(i=>!i.start&&!(i.preset&&story()&&!has(i.key))).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.cost||{},chapter:i.chapter,status:status(i),lockText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
+ function start(key,now,pos){const i=byKey[key];if(!i||status(i)!=="ok")return false;
+  if(i.repeat){const rects=(pos?.rects||[]).map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.w),h:Math.round(r.h)})).filter(r=>r.w>0&&r.h>0);if(!rects.length)return false;const cost=roadCost(rects);if(cost>s.ore)return false;
+   s.ore-=cost;const len=rects.reduce((n,r)=>n+Math.max(r.w,r.h),0);s.sites.push({key,startAt:now,finishAt:now+Math.max(4000,len*(i.msPer||120)),rects});save();return true}
+  if(pos&&(i.place.length||i.area))s.pos[key]={x:Math.round(pos.x),y:Math.round(pos.y)};const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,startAt:now,finishAt:now+(i.buildMs||20000)});save();return true}
  function evaluate(now,farm){let changed=false;for(const ch of C.chapters){if(s.chapters.includes(ch.n))continue;if(ch.n!==chapter())break;
    if(ch.need.every(has)&&(farm?.harvested||0)>=(ch.harvest||0)){s.chapters.push(ch.n);s.announce={text:"第"+ch.n+"章「"+ch.name+"」完成。\n"+ch.done,at:now};changed=true}else break}
   return changed}
- function tick(now,farm){if(!story())return [];const done=s.sites.filter(q=>q.finishAt<=now);if(done.length){for(const q of done)s.built[q.key]=true;s.sites=s.sites.filter(q=>q.finishAt>now)}
+ function tick(now,farm){if(!story())return [];const done=s.sites.filter(q=>q.finishAt<=now);if(done.length){for(const q of done){if(q.rects)s.paved.push(...q.rects);else s.built[q.key]=true}s.sites=s.sites.filter(q=>q.finishAt>now)}
   const ch=evaluate(now,farm);if(done.length||ch)save();return done.map(q=>q.key)}
  const cap=kind=>{const st=C.store||{};return (has("warehouse")?st.warehouse:st.base)?.[kind]??Infinity};
  // Ore beyond the storage cap is not collected.
@@ -61,5 +70,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},story,has,roads,cap,placeOf,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},story,has,roads,cap,placeOf,areaOf,roadCost,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
 };

@@ -41,6 +41,16 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  check(q.start("solar",0,{x:60,y:250})&&q.placeOf("solar")[0][1]===60&&q.placeOf("solar")[1][2]===250+27&&q.sites(1)[0].place[0][2]===250,"placement offsets all panels");q.tick(99999,{});check(q.placed().some(p=>p[0]==="B03_00"&&p[1]===60&&p[2]===250),"built where placed");
  const st2=store();const q2=w.createMarsBaseBuild(C,st2,"mars-farm-v014");q2.finishIntro();q2.start("mining",0,{x:-80,y:300});const q3=w.createMarsBaseBuild(C,st2,"mars-farm-v014");check(q3.placeOf("mining")[0][1]===-80,"position persists");
  check(legacy.placeOf("warehouse")[0][1]===191,"test layout keeps legacy positions")}
+// V0.26 free roads (repeatable) and movable farmland.
+{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();
+ check(q.view().some(v=>v.key==="road"&&v.status==="ok")&&!q.view().some(v=>/^road[A-Z]/.test(v.key)),"story shows free road, hides preset segments");
+ const rects=[{x:10,y:250,w:92,h:12},{x:90,y:250,w:12,h:52}];check(q.roadCost(rects)===Math.ceil((92+52)/8),"road cost by length");
+ const ore=q.state.ore;check(q.start("road",0,{rects})&&q.state.ore===ore-q.roadCost(rects)&&q.sites(1)[0].rects.length===2,"road site with rects");
+ check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");q.tick(999999,{});
+ check(q.roads().some(r=>r.x===90&&r.h===52)&&q.roads().some(r=>r.x===200)&&q.view().find(v=>v.key==="road").status==="ok","paved and repeatable");
+ check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland")[0].x===120&&q.areaOf("farmland")[0].w===87,"farmland placed freely");
+ check(JSON.stringify(legacy.areaOf("farmland"))===JSON.stringify(C.catalog.find(i=>i.key==="farmland").area),"test layout farmland unchanged")}
+{const h=read("index.html"),u=read("src/farm/ui.js");check(h.includes("function applyFarmland()")&&h.includes("farm?.relayout?.()")&&h.includes("function draftRects(")&&u.includes("function relayout()")&&u.includes("A.freeService?.()"),"free road + farmland wiring")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");
 // New story backs up the test saves; restore brings them back.
