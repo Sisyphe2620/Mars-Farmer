@@ -68,8 +68,7 @@
  function open(){if(dialog.open)return;save=model.read(storage).claimed?model.read(storage):save;render();dialog.showModal()}
  dialog.addEventListener("cancel",e=>{e.preventDefault();if(!busy)dialog.close()});
  get("retry").onclick=()=>{if(busy)return;state=model.initial();note="";render()};
- get("close").onclick=()=>{if(!busy){dialog.close();info.textContent=save.claimed?"一号拓荒区已解锁 · 点击工作站再次挑战":"纳米机器人工作站 · 点击进入矿石拓荒"}};
- cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left-2)*W/(r.width-4),y=(e.clientY-r.top-2)*H/(r.height-4);const hit=objectAt(x,y);if(hit&&hit[0]==="B06_01")open()});
+ get("close").onclick=()=>{if(!busy){dialog.close();info.textContent=save.claimed?"一号拓荒区已解锁 · 点击采掘站再次挑战":"矿石采掘站 · 点击进入矿石拓荒"}}; /* V0.22.1: map entry is B09 via #tf-open; B06 now opens the robot console. */
  const launch=document.getElementById("tf-open");launch.onclick=open;
  window.addEventListener("storage",()=>{const latest=model.read(storage);if(latest.claimed){save=latest;volatile=false;if(dialog.open&&!busy)render()}});
 })();

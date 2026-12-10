@@ -87,9 +87,8 @@ function renderSpeed(){const el=get("speed"),sig=speed+":"+cfg.speedCost;if(el.d
 get("speed").onclick=()=>{if(speed===1){if(model.status(state)==="won")return;if(!model.buySpeed(save)){note="火星币不足，加速需要 "+cfg.speedCost;render();return}speed=2;store();note="已消耗 "+cfg.speedCost+" 火星币开启加速"}else{speed=1;note="已恢复正常速度"}for(const el of [...dialog.querySelectorAll(".tf-fly"),...dialog.querySelectorAll(".tf-aircraft")])for(const a of el.getAnimations?.({subtree:true})||[])if(a.effect?.target?.className!=="tf-robot-body"&&a.effect?.target?.className!=="tf-dust")setRate(a);render()};
 get("retry").onclick=()=>{stop();state=model.initial(state.level);note="";render()};
 get("next").onclick=()=>{if(!busy&&model.status(state)==="won"&&state.level+1<=save.unlocked){speed=1;state=model.initial(state.level+1);mode="";note="";render()}};
-function close(){stop();dialog.close();info.textContent=save.claimed["sector-01"]?"一号拓荒区已解锁 · 点击工作站再次挑战":"纳米机器人工作站 · 点击进入矿石拓荒"}
+function close(){stop();dialog.close();info.textContent=save.claimed["sector-01"]?"一号拓荒区已解锁 · 点击采掘站再次挑战":"矿石采掘站 · 点击进入矿石拓荒"}
 get("close").onclick=close;dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
-let crtRunning=false;function crtFrame(t){if(!dialog.open){crtRunning=false;return}consoleArt.drawCRT(get("crt"),matchMedia("(prefers-reduced-motion: reduce)").matches?0:t);requestAnimationFrame(crtFrame)}function open(){if(dialog.open)return;render();dialog.showModal();if(!crtRunning){crtRunning=true;requestAnimationFrame(crtFrame)}pump()}
-cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-2)*W/(r.width-4),y=(e.clientY-r.top-2)*H/(r.height-4),hit=objectAt(x,y);if(hit&&hit[0]==="B06_01")open()});
+let crtRunning=false;function crtFrame(t){if(!dialog.open){crtRunning=false;return}consoleArt.drawCRT(get("crt"),matchMedia("(prefers-reduced-motion: reduce)").matches?0:t);requestAnimationFrame(crtFrame)}function open(){if(dialog.open)return;render();dialog.showModal();if(!crtRunning){crtRunning=true;requestAnimationFrame(crtFrame)}pump()} /* V0.22.1: map entry is B09 via #tf-open; B06 now opens the robot console. */
 document.getElementById("tf-open").onclick=open;
 })();

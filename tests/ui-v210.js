@@ -59,4 +59,5 @@ check(css.includes("#farm-seeds,#farm-batch,#farm-quick,#farm-inventory,#farm-ro
 // V0.22 B09 sprite: real PNG, referenced with fallback.
 const png=fs.readFileSync(path.join(__dirname,"..","assets/buildings/B09_mining_station.png"));check(png.readUInt32BE(16)===104&&png.readUInt32BE(20)===66,"B09 sprite 104x66");
 check(html.includes("M.B09_00={source:'B09_sprite',w:104,h:66,anchor:[52,66]}")&&html.includes("else drawMining(x,y)"),"B09 sprite with procedural fallback");
+check(!/hit\[0\]==="B06_01"\)open\(\)/.test(read("src/terraforming/ui-v10.js"))&&!/hit\[0\]==="B06_01"\)open\(\)/.test(read("src/terraforming/ui.js")),"robot station no longer opens mining game");
 console.log("V0.21 map-as-menu assertions:",checks);
