@@ -41,7 +41,7 @@ main>header h1{font-size:15px;flex:1}
 #base-tools summary{cursor:pointer;color:#d6c2a1;padding:6px}
 #base-tools nav{position:absolute;right:0;top:100%;width:126px;padding:5px;display:grid;background:#483a3e;border:2px solid #786157;gap:4px}
 #base-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:hidden;isolation:isolate}
-#base-stage #map{width:min(100%,calc((100dvh - 136px)*240/368));width:min(100%,calc(100cqh*240/368));height:auto;max-height:100%;max-width:100%;margin:0;aspect-ratio:240/368;box-sizing:border-box;touch-action:manipulation}
+#base-stage #map{width:min(100%,calc((100dvh - 136px)*240/368));width:min(100%,calc(100cqh*240/368));height:auto;max-height:100%;max-width:100%;margin:0;aspect-ratio:240/368;box-sizing:border-box;touch-action:pan-y}
 #sophie-terminal{position:absolute;z-index:3;bottom:3px;top:auto;left:50%;transform:translateX(-50%);width:min(96%,390px);pointer-events:none}
 #sophie-terminal[data-dock="upper"]{top:var(--sophie-upper,3px);bottom:auto}
 #sophie-terminal .farm-bezel{pointer-events:auto;padding:4px;background:#41393e;border:2px solid #29262c;border-radius:5px;box-shadow:inset 0 2px #84766f,0 2px #1a1519}

@@ -427,3 +427,7 @@
 ## V0.19.0 — 基地新增程序像素采掘站 B09（左下），点击进入原矿石拓荒，不改关卡；保留底部文字入口作为备用。机器人工作站点击打开已解锁控制台。Lv.3 农业机器人：暂定完成 Lv.2 教学及累计自动播种8格后免费升级，独立开关，成熟作物收割后沿道路运往仓库才增加库存、返种并释放地块；已管理区域可继续按种植计划循环，手动作业优先，旧存档不自动升级。离线自动化单次最多240个事件，超出部分不追算（原型经济防护）。手机实机视觉及部署待验收。
 
 - 模拟回归：tests/agri-v160.js: Agricultural robot and foreground batch assertions: 90；tests/robot-cassette-v181.js: Cassette UI simulated assertions: 21；tests/farm-v141.js: Farm road/CRT regression assertions: 11377；tests/warehouse-v172.js: Warehouse shutter assertions: 17；tests/harvest-v190.js: V0.19 harvest and mining assertions: 13。连接环境非真实浏览器。
+
+## V0.20.0 — 横向地图第一阶段：240×368逻辑视口及初始基地坐标不变，左右各一屏预留土地，世界范围[-240,480)，像素对齐连续拖动。普通手势横滑不触发作业；批量仍框选，屏幕坐标统一加镜头偏移。左右地形缓存、复用旧素材、无新图集；左/右对应既有sector-01/02首次通关存档状态（暂定映射，不新增奖励）。尚不能建造或跨区寻路，16格农田与存档保持原样；下一阶段扩展道路、可增长农田及建筑占地模型。手机实机视觉/触控及Pages待确认。
+
+- 模拟回归（非浏览器）：World camera assertions: 18；Farm road/CRT regression assertions: 11377；Agricultural robot and foreground batch assertions: 90；Warehouse shutter assertions: 17；Cassette UI simulated assertions: 21；V0.19 harvest and mining assertions: 13；inline script parses。

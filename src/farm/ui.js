@@ -216,15 +216,15 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  open.onclick=()=>{if(s.opened)return;s.opened=true;save();setMessage("种子箱已开启。")};
  toggle.onclick=()=>{if(batch)return;if(robotTeaching()||levelTeaching()){robotExpanded=!robotExpanded;refresh(true);return}if(robotFinished||robot2Finished){robotFinished=false;robot2Finished=false;robotExpanded=false;s.guide=false;save();refresh(true);return}s.guide=!s.guide;review=s.guide;save();refresh(true)};
  seed.onchange=()=>refresh(true);
- batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"manipulation";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
- function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="manipulation"}
+ batchBtn.onclick=()=>{if(active||queue.length)return;batch=!batch;closePopup();drag=null;selected=[];cv.style.touchAction=batch?"none":"pan-y";setMessage(batch?"在农田上拖动，框选后确认。":"单格模式")};
+ function leaveBatch(){batch=false;closePopup();drag=null;selected=[];cv.style.touchAction="pan-y"}
  function enqueue(js,isBatch){if(!js.length)return;now=Date.now();lastWork=now;queue.push(...js.map(j=>({...j,batch:isBatch})));agri.advance(now);leaveBatch();save();setMessage("");}
  confirm.onclick=()=>enqueue(jobs(selected),selected.length>1);
  function cancelJobs(){queue=[];active=null;leaveBatch();roadNav.stop(player);lastWork=now=Date.now();save();setMessage("已取消未完成作业；已完成的收获和播种保留。")}
  cancel.onclick=cancelJobs;
- function coords(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left-2)*W/(r.width-4),(e.clientY-r.top-2)*H/(r.height-4)]}
+ function coords(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left-2)*W/(r.width-4)+(A.cameraX?.()||0),(e.clientY-r.top-2)*H/(r.height-4)]}
  function selectRect(x,y){if(!drag)return;const l=Math.min(x,drag.x),r=Math.max(x,drag.x),top=Math.min(y,drag.y),bottom=Math.max(y,drag.y);selected=cells.filter(q=>q.left<r+.01&&q.left+q.w>l&&q.top<bottom+.01&&q.top+q.h>top).map(q=>q.id);refresh(true)}
- cv.addEventListener("pointerdown",e=>{if(!s.opened||!batch||drag||e.button>0)return;const [x,y]=coords(e);drag={x,y,id:e.pointerId};selected=[];try{cv.setPointerCapture(e.pointerId)}catch(_){}selectRect(x,y);e.preventDefault()});
+ cv.addEventListener("pointerdown",e=>{if(!s.opened||!batch||drag||e.button>0||e.isPrimary===false)return;const [x,y]=coords(e);drag={x,y,id:e.pointerId};selected=[];try{cv.setPointerCapture(e.pointerId)}catch(_){}selectRect(x,y);e.preventDefault()});
  cv.addEventListener("pointermove",e=>{if(drag&&drag.id===e.pointerId){selectRect(...coords(e));e.preventDefault()}});
  cv.addEventListener("pointercancel",e=>{if(drag&&drag.id===e.pointerId){drag=null;selected=[];refresh(true)}});
  function pointerUp(e,x,y){
@@ -343,5 +343,5 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function overlay(){if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
  restoreWork();if(agri.r.unlocked){agri.pause(false,agri.r.held?now:agri.r.at);agri.advance(now);save()}refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,hasWork:()=>!!active||queue.length>0,robotActor,warehouseVisitors};
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch,robotActor,warehouseVisitors};
 };

@@ -1,0 +1,13 @@
+/* Pure logical camera. Existing world coordinates remain unchanged. */
+window.createMarsWorldCamera=function(C){
+ const W=C.viewWidth,S=C.pixelScale,min=-W*C.leftScreens,max=W*C.rightScreens;
+ let x=0,gesture=null;
+ const clamp=v=>Math.max(min,Math.min(max,Math.round(v*S)/S));
+ function begin(id,sx,sy){if(gesture)return false;gesture={id,sx,sy,x,mode:"pending"};return true}
+ function move(id,sx,sy){if(!gesture||gesture.id!==id)return false;const g=gesture,dx=sx-g.sx,dy=sy-g.sy;if(g.mode==="pending"&&Math.max(Math.abs(dx),Math.abs(dy))>=C.dragThreshold)g.mode=Math.abs(dx)>=Math.abs(dy)?"pan":"vertical";if(g.mode==="pan")x=clamp(g.x-dx);return g.mode==="pan"}
+ function end(id,sx,sy){if(!gesture||gesture.id!==id)return {tap:false,panned:false};move(id,sx,sy);const mode=gesture.mode;gesture=null;return {tap:mode==="pending",panned:mode==="pan"}}
+ function cancel(id){if(gesture?.id===id)gesture=null}
+ function sectorAt(wx){return wx<0?C.sectors.find(q=>q.side===-1):wx>=W?C.sectors.find(q=>q.side===1):null}
+ function reset(){gesture=null;x=0}
+ return {begin,move,end,cancel,reset,sectorAt,worldX:sx=>sx+x,get x(){return x},get min(){return min},get max(){return max}};
+};
