@@ -8,7 +8,8 @@ window.createMarsFreeNav=function(getRoads,getObstacles,bounds,offFactor=.5){
  const inWorld=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=bounds.x0-1&&x<=bounds.x1+1&&y>=bounds.y0-1&&y<=bounds.y1+1;
  const factor=(x,y)=>onRoad(x,y)?1:offFactor;
  const clampP=(x,y)=>({x:Math.max(bounds.x0,Math.min(bounds.x1,x)),y:Math.max(bounds.y0,Math.min(bounds.y1,y))});
- const blockedAt=(x,y)=>!onRoad(x,y)&&getObstacles().some(o=>((x-o.x)/o.rx)**2+((y-o.y)/o.ry)**2<1);
+ // Obstacles: ellipses {x,y,rx,ry} (rocks, craters) or rects {rect:{x,y,w,h}} (building footprints).
+ const blockedAt=(x,y)=>!onRoad(x,y)&&getObstacles().some(o=>o.rect?x>o.rect.x&&x<o.rect.x+o.rect.w&&y>o.rect.y&&y<o.rect.y+o.rect.h:((x-o.x)/o.rx)**2+((y-o.y)/o.ry)**2<1);
  // Grid cache, rebuilt when the road or obstacle list object changes.
  let gRoads=null,gObs=null,blocked=null,cost=null;
  function grid(){const r=getRoads(),o=getObstacles();if(r===gRoads&&o===gObs)return;gRoads=r;gObs=o;blocked=new Uint8Array(GX*GY);cost=new Float32Array(GX*GY);

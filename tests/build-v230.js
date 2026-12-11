@@ -3,6 +3,8 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),w={};let checks=0;const check=(v,m)=>{assert.ok(v,m);checks++};
 new Function("window",read("data/base-build.js"))(w);new Function("window",read("src/base/build.js"))(w);
 const C=w.MarsBaseBuildConfig;
+// V0.28.2: a site's clock starts when Bob arrives; this helper lets Bob arrive at each queued site in turn.
+function fin(b,T,F){let now=T;for(let g=0;g<60&&b.state.sites.length;g++){if(!b.state.sites.some(q=>q.startAt!=null))b.arrive(now);const q=b.state.sites.find(x=>x.startAt!=null);now=Math.max(now,q.finishAt);b["tick"](now,F)}return b["tick"](Math.max(T,now),F)}
 function store(init={}){const m=new Map(Object.entries(init));return {get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m}}
 // Fresh player -> story with intro; legacy farm player -> full test layout.
 let st=store(),b=w.createMarsBaseBuild(C,st,"mars-farm-v014");
@@ -19,26 +21,26 @@ check(legacy.roads().length===C.startRoads.length+C.catalog.reduce((n,i)=>n+(i.r
 // Chapter 1: initial stock covers the essentials.
 check(b.view().filter(v=>v.status!=="locked").every(v=>v.chapter===1)&&b.view().find(v=>v.key==="robot").lockText.includes("第2章"),"later chapters locked");
 const essentials=["mining","solar","water","farmland"];check(essentials.reduce((n,k)=>n+b.item(k).cost.ore,0)<=C.startOre,"start ore covers the four essentials");
-let clock=1000;for(const k of essentials){check(b.step({})===k,"step "+k);check(b.start(k,clock,k==="solar"?{x:95,y:110}:k==="farmland"?{x:17,y:179}:undefined),"start "+k);check(b.message(clock+1,{}).startsWith("施工中："+b.item(k).name),"progress message "+k);clock+=b.item(k).buildMs;b.tick(clock,{});check(b.has(k),"built "+k)}
+let clock=1000;for(const k of essentials){check(b.step({})===k,"step "+k);check(b.start(k,clock,k==="solar"?{x:95,y:110}:k==="farmland"?{x:17,y:179}:undefined),"start "+k);check(b.message(clock+1,{}).includes("Bob 正在赶往")&&b.sites(clock)[0].waiting&&b.sites(clock+99999)[0].progress===0,"waits for Bob "+k);check(b.arrive(clock)&&b.message(clock+1,{}).startsWith("施工中："+b.item(k).name),"progress message "+k);clock+=b.item(k).buildMs;fin(b,clock,{});check(b.has(k),"built "+k)}
 check(b.state.ore===60-essentials.reduce((n,k)=>n+b.item(k).cost.ore,0),"ore spent");check(b.step({opened:false})==="seeds"&&b.step({opened:true})===null,"seeds step hands over to farm guide");
 // Roads: paved segments join the network.
 b.state.ore=4;check(!b.start("roadMain",clock),"4 ore not enough for a road");check(b.miningWin(true)===C.orePerWin+C.oreFirstClear,"mining win pays ore");
-check(b.start("roadMain",clock)&&!b.roads().some(r=>r.x===119),"road under construction not yet paved");clock+=b.item("roadMain").buildMs;b.tick(clock,{});check(b.roads().some(r=>r.x===119&&r.h===190),"road paved");
+check(b.start("roadMain",clock)&&!b.roads().some(r=>r.x===119),"road under construction not yet paved");clock+=b.item("roadMain").buildMs;fin(b,clock,{});check(b.roads().some(r=>r.x===119&&r.h===190),"road paved");
 check(b.item("warehouse").chapter===2&&b.item("water").chapter===1,"water in ch1, warehouse in ch2");
 b.state.ore=75;check(b.miningWin(false)===5&&b.state.ore===80,"ore beyond the habitat cap is not collected");b.state.ore=24;
-check(b.chapter()===1,"chapter 1 needs a harvest");b.tick(clock,{opened:true,harvested:1});
+check(b.chapter()===1,"chapter 1 needs a harvest");fin(b,clock,{opened:true,harvested:1});
 check(b.chapter()===2&&b.message(clock+1,{opened:true}).includes("第1章「活下去」完成")&&b.message(clock+C.announceMs+1,{opened:true})===null,"chapter 1 complete announcement");
 check(b.view().find(v=>v.key==="robot").status!=="locked"&&b.view().find(v=>v.key==="trade").status==="locked","chapter 2 unlocked only");
 // Chapters 2-3 ore only; chapter 4 needs coins.
-for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;b.tick(clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
+for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
 check(b.view().filter(v=>v.chapter<=3).every(v=>!v.cost.coins),"chapters 1-3 ore only (no coin deadlock)");
-for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;b.tick(clock,{harvested:1});check(b.chapter()===4&&b.has("trade"),"chapter 3 done");
+for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===4&&b.has("trade"),"chapter 3 done");
 b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===4).every(i=>i.cost.coins>0),"chapter 4 needs coins");
 // Legacy road coverage: start + all segments reproduce the original home network.
 {const home=JSON.parse(read("index.html").match(/const roads=(\[[^\n]+\]);/)[1].replace(/([a-z]+):/g,'"$1":'));const all=legacy.roads();const cover=(x,y)=>all.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);check(home.every(r=>{for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)if(!cover(x,y))return false;return true}),"segments cover the legacy road network")}
 // V0.25 free placement: chosen anchor moves every sprite of the item; legacy layout unchanged.
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();check(q.placeOf("solar").length===0&&JSON.stringify(q.placeOf("mining"))===JSON.stringify(C.catalog.find(i=>i.key==="mining").place),"default place; no panels yet");
- check(!q.start("solar",0)&&q.start("solar",0,{x:60,y:250})&&q.sites(1)[0].place.length===1&&q.sites(1)[0].place[0][2]===250,"one solar panel per build");check(q.start("solar",0,{x:90,y:250}),"another panel can be queued");q.tick(99999,{});
+ check(!q.start("solar",0)&&q.start("solar",0,{x:60,y:250})&&q.sites(1)[0].place.length===1&&q.sites(1)[0].place[0][2]===250,"one solar panel per build");check(q.start("solar",0,{x:90,y:250}),"another panel can be queued");fin(q,99999,{});
  check(q.placed().filter(p=>p[0]==="B03_00").map(p=>p[1]).join()==="60,90"&&q.view().find(v=>v.key==="solar").count===2&&q.view().find(v=>v.key==="solar").status==="ok","panels built where placed, repeatable");
  check(legacy.placeOf("solar").length===2,"test layout keeps both legacy panels");
  const st2=store();const q2=w.createMarsBaseBuild(C,st2,"mars-farm-v014");q2.finishIntro();q2.start("mining",0,{x:-80,y:300});const q3=w.createMarsBaseBuild(C,st2,"mars-farm-v014");check(q3.placeOf("mining")[0][1]===-80,"position persists");
@@ -48,19 +50,20 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  check(q.view().some(v=>v.key==="road"&&v.status==="ok")&&!q.view().some(v=>/^road[A-Z]/.test(v.key)),"story shows free road, hides preset segments");
  const rects=[{x:10,y:250,w:92,h:12},{x:90,y:250,w:12,h:52}];check(q.roadCost(rects)===Math.ceil((92+52)/8),"road cost by length");
  const ore=q.state.ore;check(q.start("road",0,{rects})&&q.state.ore===ore-q.roadCost(rects)&&q.sites(1)[0].rects.length===2,"road site with rects");
- check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");q.tick(999999,{});
+ check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");fin(q,999999,{});
  check(q.roads().some(r=>r.x===90&&r.h===52)&&q.roads().some(r=>r.x===200)&&q.view().find(v=>v.key==="road").status==="ok","paved and repeatable");
  check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland").length===1&&q.areaOf("farmland")[0].w===40,"one plot per farmland build");
  for(const x of [20,70,170]){q.state.ore+=20;check(q.start("farmland",0,{x,y:300}),"plot "+x)}q.state.ore+=20;check(!q.start("farmland",0,{x:10,y:200})&&q.view().find(v=>v.key==="farmland").status==="built","at most 4 plots");
- q.tick(999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
+ fin(q,999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
  check(legacy.areaOf("farmland").length===4,"test layout keeps all four plots")}
 {const h=read("index.html"),u=read("src/farm/ui.js");check(h.includes("function applyFarmland()")&&h.includes("farm?.relayout?.()")&&h.includes("function draftRects(")&&u.includes("function relayout()")&&u.includes("A.freeService?.()"),"free road + farmland wiring")}
 // V0.27 guidance: robot ready but no workstation -> Sophie points to the build menu / mining.
-{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();for(const k of ["mining","water"]){q.state.ore+=30;q.start(k,0)}q.state.ore+=30;q.start("solar",0,{x:95,y:110});q.state.ore+=30;q.start("farmland",0,{x:17,y:179});q.tick(9e9,{opened:true,harvested:8});
+{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();for(const k of ["mining","water"]){q.state.ore+=30;q.start(k,0)}q.state.ore+=30;q.start("solar",0,{x:95,y:110});q.state.ore+=30;q.start("farmland",0,{x:17,y:179});fin(q,9e9,{opened:true,harvested:8});
  q.state.ore=3;const f={opened:true,harvested:8,robotReady:true};check(q.step(f)==="robotStation"&&q.message(9e9+1e6,f).includes("纳米机器人工作站")&&q.message(9e9+1e6,f).includes("采掘站"),"robot ready, no station, low ore -> build + mine hint");
- q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);q.tick(9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
+ q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);fin(q,9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
  const q2=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q2.finishIntro();check(q2.step({opened:true,robotReady:true})==="mining","story steps still come first")}
 {const h=read("index.html");check(h.includes("window.MarsMiningStarter=()=>baseBuild.story()&&!baseBuild.has('robot')")&&read("src/terraforming/ui-v10.js").includes("function pickLevel()"),"one-robot starter vein before the workstation")}
+{const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();q.start("mining",0);q.start("water",0);check(q.arrive(5)&&!q.arrive(6)&&q.sites(6).filter(x=>!x.waiting).length===1,"Bob builds one site at a time");q["tick"](5+q.item("mining").buildMs,{});check(q.has("mining")&&q.sites(1e9)[0].waiting&&q.arrive(1e9),"next site starts when Bob arrives")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");
 // New story backs up the test saves; restore brings them back.
@@ -80,4 +83,5 @@ check(read("src/farm/agri-robot.js").includes('globalThis.MarsBaseHas("robot")&&
 {const h=read("index.html");check(h.includes("function placeProblem(")&&h.includes("applyCoupled();farm?.rehome?.()")&&h.includes("F.agri.home={x:rb[1],y:rb[2]}")&&h.includes('id="place-ok"')&&read("src/farm/agri-robot.js").includes("function rehome()"),"free placement wiring")}
 check(read("index.html").includes("placing=key;placePos=null;")&&read("index.html").includes("点地图选择建造位置"),"no ghost until the player taps a spot");
 {const h=read("index.html");check(h.includes("function roadDown(e)")&&h.includes("function autoConnect(hit)")&&h.includes("if(roadDown(e))return;")&&h.includes("if(roadUp(e))return;")&&h.includes("if(roadMove(e))return;"),"drag-to-draw roads and tap-a-building auto-connect")}
+{const h=read("index.html");check(h.includes("function cardPointerDown(e)")&&h.includes("ORDER_KEY='mars-build-order'")&&h.includes("function weldSpots(r)")&&h.includes("baseBuild.arrive(Date.now())")&&h.includes("function refreshObstacles()"),"build-order drag, welding Bob, arrival-start, building obstacles")}
 console.log("V0.23 construction/story assertions:",checks);
