@@ -27,8 +27,8 @@ window.MarsBaseBuildConfig={
   {key:"mining",name:"矿石采掘站",chapter:1,cost:{ore:20},buildMs:15000,desc:"开采蓝晶矿，点击它进入矿石拓荒",place:[["B09_00",63,348,"矿石采掘站"]]},
   {key:"solar",name:"太阳能板",chapter:1,multi:true,cost:{ore:5},buildMs:10000,desc:"每次建一块光伏板，可以多建几块",place:[["B03_00",95,110,"太阳能板"],["B03_00",95,137,"太阳能板"]]},
   {key:"road",name:"修路",chapter:1,repeat:true,orePer:8,msPer:120,cost:{ore:1},desc:"自由画路：点起点和终点，Bob 铺设。每 8 格长度 1 矿石，路上行走速度翻倍",place:[]},
-  {key:"water",name:"水资源提取站",chapter:1,cost:{ore:16},buildMs:20000,desc:"从冻土中提取水，生存和灌溉都离不开它",place:[["B04_01",183,197,"水资源提取站"]]},
-  {key:"farmland",name:"开垦农田",chapter:1,multi:true,max:4,cost:{ore:10},buildMs:12000,desc:"每次开垦一块田（4 格），最多 4 块",place:[],area:[{x:17,y:179,w:40,h:29}],testArea:[{x:17,y:179,w:40,h:29},{x:64,y:179,w:40,h:29},{x:17,y:208,w:40,h:29},{x:64,y:208,w:40,h:29}]},
+  {key:"water",name:"水资源提取站",chapter:1,multi:true,max:2,waterPer:2,cost:{ore:16},buildMs:20000,desc:"从冻土中提取水，每座可灌溉 2 块农田，最多建 2 座",place:[["B04_01",183,197,"水资源提取站"]]},
+  {key:"farmland",name:"开垦农田",chapter:1,multi:true,max:4,needWater:true,cost:{},buildMs:12000,desc:"不花材料，Bob 犁地即可；每块田要 1 份水站供水（每座水站供 2 块），最多 4 块",place:[],area:[{x:17,y:179,w:40,h:29}],testArea:[{x:17,y:179,w:40,h:29},{x:64,y:179,w:40,h:29},{x:17,y:208,w:40,h:29},{x:64,y:208,w:40,h:29}]},
   {key:"roadMain",preset:true,name:"修路 · 南北主干道",chapter:1,cost:{ore:6},buildMs:15000,desc:"Bob 铺设路面，路上行走速度翻倍",place:[],roads:[{x:119,y:154,w:14,h:190}]},
   {key:"roadFarm",preset:true,name:"修路 · 农田小路",chapter:1,cost:{ore:6},buildMs:15000,desc:"农田两侧的小路",place:[],roads:[{x:22,y:170,w:106,h:7},{x:22,y:204,w:106,h:6}]},
   {key:"roadStore",preset:true,name:"修路 · 仓库支路",chapter:2,cost:{ore:6},buildMs:12000,desc:"通往仓库门口",place:[],roads:[{x:126,y:332,w:90,h:12},{x:184,y:325,w:14,h:15}]},
@@ -58,7 +58,7 @@ window.MarsBaseBuildConfig={
   {id:"mining",msg:"欢迎回家。我是 Sophie，基地管理系统。在你到达之前，这里一直由我照看。\n生活基地里还有一台服务机器人 Bob，施工和修路都交给它。基地储藏室剩下 60 块矿石和一包种子，够先建几样必需的设施。储藏室不大，矿石最多放 80 块，收获的物资最多放 20 份。\n点击底部「建造」，先建矿石采掘站。"},
   {id:"solar",msg:"采掘站就位。以后矿石不够时，点击采掘站进入矿石拓荒就能补充。\n电力有点吃紧，下一步建太阳能板。"},
   {id:"water",msg:"太阳能板运转正常。接下来是水——无论是你还是作物，都离不开它。建一座水资源提取站，从冻土里取水。"},
-  {id:"farmland",msg:"水源稳定。生活基地西南边的空地土质不错，开垦一片农田吧。\n提示：路面上走得快一倍，矿石宽裕时可以让 Bob 修路。"},
+  {id:"farmland",msg:"水源稳定。生活基地西南边的空地土质不错，开垦一片农田吧——翻土不花材料，只要有水站供水。\n提示：路面上走得快一倍，矿石宽裕时可以让 Bob 修路。"},
   {id:"seeds",msg:"农田已开垦。储藏室里有一箱基因适应型种子，可以在火星的农业环境中生长。\n打开种子箱，我们从土豆开始。"}
  ],
  intro:[

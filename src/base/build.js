@@ -10,6 +10,8 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    s.paved=(Array.isArray(a.paved)?a.paved:[]).filter(rectOk).map(r=>({x:r.x,y:r.y,w:r.w,h:r.h}));
    const ptOk=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
    for(const [k,list] of Object.entries(a.multi||{}))if(byKey[k]?.multi&&Array.isArray(list))s.multi[k]=list.filter(ptOk).slice(0,byKey[k].max||Infinity).map(p=>({x:Math.round(p.x),y:Math.round(p.y)}));
+   // V0.28.3: water became a multi item; an old single build keeps its spot.
+   for(const k of Object.keys(s.built))if(byKey[k].multi&&byKey[k].place.length&&!s.multi[k]?.length){const p=a.pos?.[k];s.multi[k]=[Number.isFinite(p?.x)&&Number.isFinite(p?.y)?{x:Math.round(p.x),y:Math.round(p.y)}:{x:byKey[k].place[0][1],y:byKey[k].place[0][2]}]}
    for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||byKey[q.key].multi||!s.built[q.key])&&(Number.isFinite(q.finishAt)||Number.isFinite(q.dur))).map(q=>({key:q.key,dur:Number.isFinite(q.dur)?+q.dur:(+q.finishAt-(+q.startAt||+q.finishAt-(byKey[q.key].buildMs||20000))),startAt:Number.isFinite(q.finishAt)?(+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000)):null,finishAt:Number.isFinite(q.finishAt)?+q.finishAt:null,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{}),...(byKey[q.key].multi&&ptOk(q.pos)?{pos:{x:q.pos.x,y:q.pos.y}}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
    s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
@@ -40,9 +42,12 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  // V0.28.2: Bob builds one site at a time; a site's clock starts only when Bob arrives (arrive()).
  function sites(now){return s.sites.map(q=>({key:q.key,place:q.pos&&byKey[q.key].multi?placeOf(q.key,q.pos):placeOf(q.key),rects:q.rects||null,waiting:q.startAt==null,progress:q.startAt==null?0:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:q.startAt==null?q.dur:Math.max(0,q.finishAt-now)}))}
  function arrive(now){if(s.sites.some(q=>q.startAt!=null))return false;const q=s.sites[0];if(!q)return false;q.startAt=now;q.finishAt=now+q.dur;save();return true}
+ // V0.28.3: farmland costs nothing but each plot needs water supply (waterPer plots per built water station).
+ const count=k=>(s.multi[k]||[]).length+s.sites.filter(q=>q.key===k).length;
+ const waterCap=()=>(s.multi.water||[]).length*(byKey.water?.waterPer||2);
  function status(i){
   if(i.repeat){if(i.chapter>chapter())return "locked";return s.ore>=1?"ok":"poor"}
-  if(i.multi&&story()){if(i.chapter>chapter())return "locked";if(i.max&&(s.multi[i.key]||[]).length+s.sites.filter(q=>q.key===i.key).length>=i.max)return "built";const c=i.cost||{};return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
+  if(i.multi&&story()){if(i.chapter>chapter())return "locked";if(i.max&&count(i.key)>=i.max)return "built";if(i.needWater&&count(i.key)>=waterCap())return "water";const c=i.cost||{};return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
   if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
   if(i.chapter>chapter())return "locked";const c=i.cost||{};
   if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}
@@ -74,6 +79,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    if(ch<it.chapter){const miss=(C.chapters[ch-1]?.need||[]).filter(k=>!has(k)).map(k=>byKey[k].name);return "农业机器人已经准备好了，但它需要一座纳米机器人工作站。\n工作站属于第"+it.chapter+"章，先完成第"+ch+"章："+(miss.length?"还差 "+miss.join("、"):"把第一批作物收进库存")+"。"}
    const base="农业机器人已经准备好了，但它需要一个家。点击底部「建造」，建一座纳米机器人工作站（矿石 "+c+"）。";
    return s.ore<c?base+"\n矿石还差 "+(c-s.ore)+" 块——"+(has("mining")?"点击采掘站进入矿石拓荒，Bob 会去挖。":"先建一座采掘站。"):base}
+  if(id==="farmland"&&byKey.farmland.needWater&&waterCap()<=count("farmland"))return "水资源提取站还没完工，农田需要它供水。等 Bob 建好水站再开垦。";
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
@@ -88,5 +94,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
 };
