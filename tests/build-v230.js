@@ -92,3 +92,10 @@ check(read("index.html").includes("placing=key;placePos=null;")&&read("index.htm
 {const h=read("index.html");check(h.includes("function roadDown(e)")&&h.includes("function autoConnect(hit)")&&h.includes("if(roadDown(e))return;")&&h.includes("if(roadUp(e))return;")&&h.includes("if(roadMove(e))return;"),"drag-to-draw roads and tap-a-building auto-connect")}
 {const h=read("index.html");check(h.includes("function cardPointerDown(e)")&&h.includes("ORDER_KEY='mars-build-order'")&&h.includes("function weldSpots(r)")&&h.includes("baseBuild.arrive(Date.now())")&&h.includes("function refreshObstacles()"),"build-order drag, welding Bob, arrival-start, building obstacles")}
 console.log("V0.23 construction/story assertions:",checks);
+// V0.29.0 chapter-end cutscene: plays once per completed chapter, story only; seen + startAt persist.
+{const st=store(),q=w.createMarsBaseBuild(C,st,"x");q.state.chapters=[1];check(q.pendingCutscene([1])===1&&q.pendingCutscene([2])===null,"chapter 1 cutscene pending");q.markSeen(1);check(q.pendingCutscene([1])===null,"seen once");
+ const r=w.createMarsBaseBuild(C,st,"x");check(r.state.seen.includes(1)&&r.sol(r.state.startAt+2.5*86400000)===3,"seen and sol persist");
+ const lg=w.createMarsBaseBuild(C,store({"mars-farm-v014":"{}"}),"mars-farm-v014");lg.state.chapters=[1];check(lg.pendingCutscene([1])===null,"no cutscene in test layout");
+ const cw={};new Function("window",read("data/cutscenes.js"))(cw);const K=cw.MarsCutscenes;check(K.chapters[1].lines.length>=3&&K.room.win.w>100&&fs.existsSync(path.join(__dirname,"..",K.room.src)),"cutscene config + room asset");
+ const h=read("index.html");check(h.includes("data/cutscenes.js")&&h.includes("checkCutscene();")&&read("src/base/cutscene.js").includes("function sky(t)"),"cutscene wired")}
+console.log("V0.29 cutscene assertions ok");

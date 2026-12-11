@@ -433,6 +433,18 @@
       ],
       "status": "placed_v0.24.3_story",
       "note": "supply crates beside the landing pad (story mode)"
+    },
+    {
+      "id": "K01",
+      "path": "cutscenes/K01_habitat_window.png",
+      "implementation": "sprite",
+      "count": 1,
+      "size": [
+        480,
+        480
+      ],
+      "status": "placed_v0.29.0_cutscene",
+      "note": "chapter-end cutscene room; window is transparent, the view outside is drawn by code from the player's base"
     }
   ]
 }

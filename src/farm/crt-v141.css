@@ -299,3 +299,16 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #build-panel .build-card.dragging{position:relative;z-index:2;transform:scale(1.03);box-shadow:0 4px 0 #1b1416,inset 0 2px #f2e6cc;background:#efe1c4;touch-action:none}
 #build-panel .build-hint{margin:0 2px 4px;font:600 10px system-ui;color:#c8bba3}
 #build-panel .build-list{max-height:min(52dvh,420px)}
+/* V0.29.0 chapter-end cutscene: square room picture + amber CRT diary. */
+#cutscene{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;background:#130b10;animation:cut-in .8s ease-out;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cutscene[hidden]{display:none}#cutscene.out{animation:cut-out .6s ease-in forwards}
+#cutscene canvas{width:min(100vw,60dvh);aspect-ratio:1;image-rendering:pixelated;flex:none}
+#cutscene .diary{flex:1;width:min(100vw,60dvh);min-height:0;box-sizing:border-box;margin:8px 0 calc(8px + env(safe-area-inset-bottom));padding:10px 14px;background:#1d1008;border:3px solid #4a3020;border-radius:10px;box-shadow:inset 0 0 22px rgba(255,150,40,.16);color:#ffb347;text-shadow:0 0 6px rgba(255,160,60,.55);font:15px/1.7 ui-monospace,"SFMono-Regular",Menlo,monospace;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#cutscene .diary::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+#cutscene .diary-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#c98a3a;border-bottom:1px dashed #6b4422;padding-bottom:4px;margin-bottom:6px}
+#cutscene .diary-text{white-space:pre-wrap;flex:1;overflow:auto}
+#cutscene .diary-text::after{content:"▌";animation:blink 1s steps(1) infinite}
+#cutscene .diary-next{align-self:flex-end;font-size:12px;opacity:0}
+#cutscene.typed .diary-next{opacity:1;animation:blink 1.4s steps(1) infinite}
+@keyframes cut-in{from{opacity:0}to{opacity:1}}@keyframes cut-out{to{opacity:0}}
+@keyframes blink{50%{opacity:0}}

@@ -1,7 +1,7 @@
 /* V0.23.0 base construction + story progress. Pure state; rendering and input live in index.html. */
 window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey){
  const byKey=Object.fromEntries(C.catalog.map(i=>[i.key,i]));
- function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},pos:{},multi:{},paved:[],sites:[],chapters:[],announce:null}}
+ function fresh(mode){return {version:1,mode,introDone:mode!=="story",ore:mode==="story"?(C.startOre||0):0,coins:0,wins:0,built:{},pos:{},multi:{},paved:[],sites:[],chapters:[],seen:[],startAt:Date.now(),announce:null}}
  function load(){
   try{const a=JSON.parse(storage.getItem(C.saveKey));if(a&&a.version===1){const s=fresh(a.mode==="story"?"story":"test");
    s.introDone=!!a.introDone||s.mode==="test";for(const k of ["ore","coins","wins"])s[k]=Math.max(0,Math.floor(a[k])||0);
@@ -14,7 +14,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    for(const k of Object.keys(s.built))if(byKey[k].multi&&byKey[k].place.length&&!s.multi[k]?.length){const p=a.pos?.[k];s.multi[k]=[Number.isFinite(p?.x)&&Number.isFinite(p?.y)?{x:Math.round(p.x),y:Math.round(p.y)}:{x:byKey[k].place[0][1],y:byKey[k].place[0][2]}]}
    for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||byKey[q.key].multi||!s.built[q.key])&&(Number.isFinite(q.finishAt)||Number.isFinite(q.dur))).map(q=>({key:q.key,dur:Number.isFinite(q.dur)?+q.dur:(+q.finishAt-(+q.startAt||+q.finishAt-(byKey[q.key].buildMs||20000))),startAt:Number.isFinite(q.finishAt)?(+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000)):null,finishAt:Number.isFinite(q.finishAt)?+q.finishAt:null,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{}),...(byKey[q.key].multi&&ptOk(q.pos)?{pos:{x:q.pos.x,y:q.pos.y}}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
-   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);
+   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);s.seen=(Array.isArray(a.seen)?a.seen:[]).filter(Number.isInteger);if(Number.isFinite(a.startAt))s.startAt=+a.startAt;
    if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
   // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
   let legacy=false;try{legacy=!!storage.getItem(farmLegacyKey)}catch(_){}
@@ -83,6 +83,10 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
+ // V0.29.0: chapter-end cutscenes play once per completed chapter (story mode only).
+ const pendingCutscene=list=>story()?(s.chapters.find(n=>list.includes(n)&&!s.seen.includes(n))??null):null;
+ function markSeen(n){if(!s.seen.includes(n)){s.seen.push(n);save()}}
+ const sol=now=>Math.max(1,Math.floor((now-s.startAt)/86400000)+1);
  function finishIntro(){s.introDone=true;save()}
  // Starting the story backs up every Mars save so the full test layout can be restored later.
  function newStory(){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
@@ -94,5 +98,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},waterCap,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };
