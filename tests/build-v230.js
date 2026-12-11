@@ -32,7 +32,7 @@ check(b.chapter()===1,"chapter 1 needs a harvest");fin(b,clock,{opened:true,harv
 check(b.chapter()===2&&b.message(clock+1,{opened:true}).includes("第1章「活下去」完成")&&b.message(clock+C.announceMs+1,{opened:true})===null,"chapter 1 complete announcement");
 check(b.view().find(v=>v.key==="robot").status!=="locked"&&b.view().find(v=>v.key==="trade").status==="locked","chapter 2 unlocked only");
 // Chapters 2-3 ore only; chapter 4 needs coins.
-for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
+check(b.view().find(v=>v.key==="robot").status==="gated"&&!b.start("robot",clock),"workstation waits for the harvest milestone");b.setFlag("robotReady",true);for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
 check(b.view().filter(v=>v.chapter<=3).every(v=>!v.cost.coins),"chapters 1-3 ore only (no coin deadlock)");
 for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===4&&b.has("trade"),"chapter 3 done");
 b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===4).every(i=>i.cost.coins>0),"chapter 4 needs coins");
@@ -60,7 +60,7 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
 // V0.27 guidance: robot ready but no workstation -> Sophie points to the build menu / mining.
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();for(const k of ["mining","water"]){q.state.ore+=30;q.start(k,0,{x:183,y:197})}fin(q,0,{});q.state.ore+=30;q.start("solar",0,{x:95,y:110});q.state.ore+=30;check(q.start("farmland",0,{x:17,y:179}),"farmland after water");fin(q,9e9,{opened:true,harvested:8});
  q.state.ore=3;const f={opened:true,harvested:8,robotReady:true};check(q.step(f)==="robotStation"&&q.message(9e9+1e6,f).includes("纳米机器人工作站")&&q.message(9e9+1e6,f).includes("采掘站"),"robot ready, no station, low ore -> build + mine hint");
- q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);fin(q,9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
+ q.setFlag("robotReady",true);q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);fin(q,9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
  const q2=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q2.finishIntro();check(q2.step({opened:true,robotReady:true})==="mining","story steps still come first")}
 {const h=read("index.html");check(h.includes("window.MarsMiningStarter=()=>baseBuild.story()&&!baseBuild.has('robot')")&&read("src/terraforming/ui-v10.js").includes("function pickLevel()"),"one-robot starter vein before the workstation")}
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();q.start("mining",0);q.start("water",0,{x:183,y:197});check(q.arrive(5)&&!q.arrive(6)&&q.sites(6).filter(x=>!x.waiting).length===1,"Bob builds one site at a time");q["tick"](5+q.item("mining").buildMs,{});check(q.has("mining")&&q.sites(1e9)[0].waiting&&q.arrive(1e9),"next site starts when Bob arrives")}

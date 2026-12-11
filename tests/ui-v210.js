@@ -35,9 +35,9 @@ b.tap(0);check(b.seeds.hidden&&b.act.textContent==="浇水","only the next actio
 b.tap(0);check(b.act.hidden&&b.pop.children[0].textContent.startsWith("生长中"),"growing shows timer, no action");
 b.ui.pointerUp({pointerId:9,stopImmediatePropagation(){}},125,180);check(b.pop.hidden,"tap elsewhere closes popup");
 // Finger swipe batches each field's own next action with the current seed.
-check(b.swipe([1,2,3]),"swipe handled");check(!b.ui.isBatchMode()&&b.ui.hasWork(),"swipe queued work");b.settle();
+check(b.swipe([1,2,3]),"swipe handled");check(!b.ui.isBatchMode()&&!b.ui.hasWork()&&b.ui.batchOpen(),"V0.34: swipe opens the choice popup");check(b.ui.chooseBatch()&&b.ui.hasWork(),"choosing an action queues the work");b.settle();
 check([1,2,3].every(i=>state().tiles[i].phase==="dry"&&state().tiles[i].crop===2),"swipe planted three");check(state().batchDone,"swipe counts as batch");
-b.swipe([1,2,3]);b.settle();check([1,2,3].every(i=>state().tiles[i].phase==="growing"),"second swipe waters");
+b.swipe([1,2,3]);b.ui.chooseBatch("water");b.settle();check([1,2,3].every(i=>state().tiles[i].phase==="growing"),"second swipe waters");
 // Sophie one-tap harvest.
 for(let i=0;i<600;i++)b.tick();
 const ready=b.$("farm-ready");check(ready.dataset.action==="harvest"&&ready.textContent.includes("一键收获"),"ready bubble offers one-tap harvest");

@@ -36,7 +36,7 @@ window.MarsBaseBuildConfig={
   {key:"roadEast",preset:true,name:"修路 · 东侧支路",chapter:2,cost:{ore:8},buildMs:15000,desc:"通往水站与机器人工作站（农业机器人只走路面）",place:[],roads:[{x:126,y:203,w:78,h:12},{x:174,y:196,w:14,h:15},{x:126,y:274,w:75,h:12},{x:171,y:267,w:14,h:15}]},
   {key:"roadNorth",preset:true,name:"修路 · 温室与生活舱支路",chapter:2,cost:{ore:6},buildMs:12000,desc:"北侧的两段短路",place:[],roads:[{x:46,y:138,w:13,h:17},{x:158,y:147,w:43,h:14},{x:195,y:117,w:12,h:37}]},
   {key:"warehouse",name:"模块化仓库",chapter:2,cost:{ore:24},buildMs:25000,desc:"扩容：矿石上限 300、物资上限 200",place:[["B07_01",191,326,"模块化仓库"]]},
-  {key:"robot",name:"纳米机器人工作站",chapter:2,cost:{ore:24},buildMs:25000,desc:"农业机器人的家，开启自动化",place:[["B06_01",182,268,"纳米机器人工作站"]]},
+  {key:"robot",name:"纳米机器人工作站",chapter:2,needFlag:"robotReady",needText:"收获里程碑完成后开放",cost:{ore:24},buildMs:25000,desc:"农业机器人的家，开启自动化",place:[["B06_01",182,268,"纳米机器人工作站"]]},
   {key:"robotPlus",name:"增购农业机器人",chapter:3,repeat:true,buy:true,max:3,costs:[{ore:40},{coins:120},{coins:200}],cost:{ore:40},desc:"再派一台农业机器人，和第一台共享工作设置、一起照顾农田",place:[]},
   {key:"pig",name:"火星猪舍",chapter:2,cost:{ore:24},buildMs:25000,desc:"补给船送来的第一批火星猪",place:[["B05_01",63,278,"火星猪舍"]]},
   {key:"greenhouse",name:"玻璃圆顶温室",chapter:2,cost:{ore:30},buildMs:30000,desc:"更稳定的室内种植环境",place:[["B02_02",51,139,"玻璃圆顶温室"]]},

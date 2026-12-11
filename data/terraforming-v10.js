@@ -28,6 +28,7 @@ globalThis.MarsTerraformingV10Config = {
     {
       "id": "sector-01",
       "name": "火箭像素矿区",
+      "oreShape": "nugget",
       "rows": [
         ".........rrr.........",
         "........rrrrr........",
@@ -77,6 +78,7 @@ globalThis.MarsTerraformingV10Config = {
     {
       "id": "sector-02",
       "name": "二号拓荒区",
+      "oreShape": "gem",
       "rows": [
         "..rrrrr..",
         ".rrrrrrr.",
@@ -113,6 +115,7 @@ globalThis.MarsTerraformingV10Config = {
     {
       "id": "starter",
       "name": "采掘站周边矿脉",
+      "oreShape": "cube",
       "starter": true,
       "rows": [
         ".bbbb.",

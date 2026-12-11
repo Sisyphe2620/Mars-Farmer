@@ -46,13 +46,14 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const count=k=>(s.multi[k]||[]).length+s.sites.filter(q=>q.key===k).length;
  const waterCap=()=>(s.multi.water||[]).length*(byKey.water?.waterPer||2);
  function status(i){
+  if(i.needFlag&&!flags[i.needFlag]&&!has(i.key)&&!s.sites.some(q=>q.key===i.key)&&story()&&i.chapter<=chapter())return "gated";
   if(i.buy){if(!story()||i.chapter>chapter())return "locked";if(!has("robot"))return "needs";const n=s.bought?.[i.key]|0;if(n>=i.max)return "built";const c=i.costs[n];return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
   if(i.repeat){if(i.chapter>chapter())return "locked";return s.ore>=1?"ok":"poor"}
   if(i.multi&&story()){if(i.chapter>chapter())return "locked";if(maxOf(i)&&count(i.key)>=maxOf(i))return "built";if(i.needWater&&count(i.key)>=waterCap())return "water";const c=i.cost||{};return (c.ore||0)>s.ore||(c.coins||0)>s.coins?"poor":"ok"}
   if(has(i.key))return "built";if(s.sites.some(q=>q.key===i.key))return "building";
   if(i.chapter>chapter())return "locked";const c=i.cost||{};
   if((c.ore||0)>s.ore||(c.coins||0)>s.coins)return "poor";return "ok"}
- function view(){return C.catalog.filter(i=>!i.start&&!(i.preset&&story()&&!has(i.key))).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.buy?(i.costs[Math.min(i.costs.length-1,s.bought?.[i.key]|0)]||{}):i.cost||{},chapter:i.chapter,status:status(i),count:i.multi?(s.multi[i.key]||[]).length:i.buy?(s.bought?.[i.key]|0):0,lockText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
+ function view(){return C.catalog.filter(i=>!i.start&&!(i.preset&&story()&&!has(i.key))).map(i=>({key:i.key,name:i.name,desc:i.desc||"",cost:i.buy?(i.costs[Math.min(i.costs.length-1,s.bought?.[i.key]|0)]||{}):i.cost||{},chapter:i.chapter,status:status(i),count:i.multi?(s.multi[i.key]||[]).length:i.buy?(s.bought?.[i.key]|0):0,lockText:status(i)==="gated"?i.needText:status(i)==="locked"?"第"+i.chapter+"章「"+(C.chapters[i.chapter-1]?.name||"")+"」解锁":""}))}
  function start(key,now,pos){const i=byKey[key];if(!i||status(i)!=="ok")return false;
   if(i.repeat){const rects=(pos?.rects||[]).map(r=>({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.w),h:Math.round(r.h)})).filter(r=>r.w>0&&r.h>0);if(!rects.length)return false;const cost=roadCost(rects);if(cost>s.ore)return false;
    s.ore-=cost;const len=rects.reduce((n,r)=>n+Math.max(r.w,r.h),0);s.sites.push({key,dur:Math.max(4000,len*(i.msPer||120)),startAt:null,finishAt:null,rects});save();return true}
@@ -86,6 +87,8 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   return msg}
  // V0.33.0 diary: story events (buildings, chapters, first harvests, shipments) with their Mars day.
  function addDiary(text,kind,now,ch){if(!story())return;s.diary||=[];s.diary.push({at:now,sol:sol(now),text,kind,...(ch?{ch}:{})});if(s.diary.length>300)s.diary.splice(0,s.diary.length-300);save()}
+ // V0.34.0 gates set by the farm (e.g. the robot workstation opens after the harvest milestone).
+ const flags={};function setFlag(k,v){flags[k]=!!v}
  // V0.32.0 purchases (extra agri robots): pay the n-th price, no construction site.
  function buy(key){const i=byKey[key];if(!i?.buy||status(i)!=="ok")return false;s.bought||={};const n=s.bought[key]|0,c=i.costs[n];s.ore-=c.ore||0;s.coins-=c.coins||0;s.bought[key]=n+1;save();return true}
  // V0.32.0: some caps rise in a later chapter (water 2→4, farmland 4→8).
@@ -107,7 +110,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  // V0.30.0 goal card: the current chapter's next missing building (or its harvest requirement), with chapter progress.
  function goal(farm){if(!story()||!s.introDone)return null;const ch=chapter(),def=C.chapters[ch-1];if(!def)return null;
   const miss=def.need.filter(k=>!has(k)),total=def.need.length+(def.harvest?1:0),harvestDone=!def.harvest||(farm?.harvested|0)>=def.harvest,done=def.need.length-miss.length+(def.harvest&&harvestDone?1:0);
-  const k=miss.find(k=>!s.sites.some(q=>q.key===k))||miss[0];
+  const open=miss.filter(k=>!(byKey[k].needFlag&&!flags[byKey[k].needFlag])),k=open.find(k=>!s.sites.some(q=>q.key===k))||open[0];if(!k&&miss.length){const it=byKey[miss[0]];return {ch,chapter:def.name,key:"gate",building:false,text:"完成收获里程碑，解锁"+it.name.replace("纳米","")+"",cost:{},done,total}}
   if(k){const it=byKey[k],building=s.sites.some(q=>q.key===k);return {ch,chapter:def.name,key:k,building,text:(building?"等待建成「":"建造「")+it.name+"」",cost:{...(it.cost||{})},done,total}}
   if(!harvestDone)return {ch,chapter:def.name,key:"harvest",text:"把第一批作物收进库存",cost:{},done,total};
   return null}
@@ -126,5 +129,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},waterCap,goal,count,buy,maxOf,addDiary,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,goal,count,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };

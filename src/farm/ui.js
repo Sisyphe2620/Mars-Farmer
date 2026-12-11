@@ -249,12 +249,26 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // V0.21 finger swipe: press on a field and drag across others; release executes each field's own next action.
  function pointerDown(e,x,y){if(!s.opened||batch||swipe||(e.button||0)>0)return false;const q=hit(x,y);if(!q)return false;swipe={id:e.pointerId,x0:x,y0:y,lx:x,ly:y,ids:[q.id],moved:false,first:q};try{cv.setPointerCapture(e.pointerId)}catch(_){}return true}
  function swipeTo(x,y){const w=swipe;if(!w.moved&&Math.hypot(x-w.x0,y-w.y0)<4)return;if(!w.moved){w.moved=true;closeCellPop()}const n=Math.max(1,Math.ceil(Math.hypot(x-w.lx,y-w.ly)/2));for(let i=1;i<=n;i++){const q=cells.find(c=>{const px=w.lx+(x-w.lx)*i/n,py=w.ly+(y-w.ly)*i/n;return px>=c.left-1&&px<c.left+c.w+1&&py>=c.top-1&&py<c.top+c.h+1});if(q&&!w.ids.includes(q.id))w.ids.push(q.id)}w.lx=x;w.ly=y;refresh(true)}
- function finishSwipe(e){const w=swipe;swipe=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}if(!w.moved){openCellPop(w.first);return}const js=jobs(w.ids);if(js.length)enqueue(js,js.length>1);else setMessage("划过的农田暂时没有可执行的作业。")}
+ function finishSwipe(e){const w=swipe;swipe=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}if(!w.moved){openCellPop(w.first);return}openBatchPop(w.ids)}
  function harvestAll(){if(batch||swipe)return false;const js=jobs(cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest").map(q=>q.id));if(!js.length)return false;closePopup();enqueue(js,js.length>1);return true}
  readyEl.onclick=()=>{if(readyEl.dataset.action==="harvest")harvestAll()};
  // Context popup: only the field's single next action, plus seed choice when sowing.
  const stage=$("base-stage"),pop=document.createElement("div"),popSeeds=document.createElement("div"),popText=document.createElement("div"),popAct=document.createElement("button");
  pop.id="farm-cell-pop";pop.className="farm-cell-pop";pop.hidden=true;popSeeds.className="farm-cell-seeds";popText.className="farm-cell-text";popAct.id="farm-cell-act";popAct.type="button";pop.append(popText,popSeeds,popAct);stage?.append?.(pop);
+ // V0.34.0: after swiping across fields, choose what to do (sow which crop / water / harvest) instead of running every next action.
+ const bpop=document.createElement("div");bpop.id="farm-batch-pop";bpop.hidden=true;stage?.append?.(bpop);let batchIds=null;
+ function openBatchPop(ids){batchIds=[...new Set(ids)].filter(id=>plotOn(id));if(!batchIds.length){setMessage("划过的农田暂时没有可执行的作业。");return}renderBatchPop()}
+ function renderBatchPop(){if(!batchIds){bpop.hidden=true;return}const by={plant:[],water:[],harvest:[]};for(const id of batchIds){const op=M.action(s.tiles[id],now);if(by[op]&&!queue.some(j=>j.id===id)&&active?.id!==id)by[op].push(id)}
+  bpop.textContent="";const head=document.createElement("div");head.className="farm-cell-text";head.textContent="已选 "+batchIds.length+" 格农田";bpop.append(head);let any=false;
+  const btn=(txt,fn,dis)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;b.disabled=!!dis;b.onclick=fn;bpop.append(b);return b};
+  if(by.plant.length){any=true;const row=document.createElement("div");row.className="farm-cell-seeds";for(let i=0;i<C.names.length;i++){if(!(s.harvestMask&(1<<i))&&!s.seeds[i])continue;const b=document.createElement("button");b.type="button";b.textContent=C.names[i]+" ×"+s.seeds[i];b.disabled=!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()));b.onclick=()=>{seed.value=String(i);renderBatchPop()};row.append(b)}bpop.append(row);
+   btn("播种 "+C.names[currentCrop()]+"（"+by.plant.length+" 格）",()=>runBatch(by.plant,"plant"),!s.seeds[currentCrop()])}
+  if(by.water.length){any=true;btn("浇水（"+by.water.length+" 格）",()=>runBatch(by.water,"water"))}
+  if(by.harvest.length){any=true;btn(storeFull()?"收获（储物已满）":"收获（"+by.harvest.length+" 格）",()=>runBatch(by.harvest,"harvest"),storeFull())}
+  if(!any){head.textContent="这 "+batchIds.length+" 格农田暂时没有可做的作业"}btn("取消",()=>{batchIds=null;bpop.hidden=true});bpop.hidden=false;
+  try{const ids=batchIds,last=cells[ids[ids.length-1]],cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(last.x-(A.cameraX?.()||0))/W,sy=last.top/H,half=(bpop.offsetWidth||140)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);bpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";bpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
+ function chooseBatch(op){if(!batchIds)return false;const by={};for(const id of batchIds){const o=M.action(s.tiles[id],now);if(o&&!(o==="harvest"&&storeFull()))(by[o]||=[]).push(id)}op=op||Object.keys(by)[0];if(!by[op])return false;runBatch(by[op],op);return true}
+ function runBatch(ids,op){const js=jobs(ids).filter(j=>j.op===op);batchIds=null;bpop.hidden=true;if(js.length)enqueue(js,js.length>1);else setMessage(op==="harvest"&&storeFull()?fullMessage():"这些农田暂时不能"+labels[op]+"。")}
  // V0.29.9: short speech bubble over a tapped crop (e.g. storage full), so the reason is seen where the player tapped.
  const tip=document.createElement("div");tip.id="farm-cell-tip";tip.hidden=true;tip.setAttribute("role","status");stage?.append?.(tip);let tipTimer=0;
  function cellTip(q,text){tip.textContent=text;tip.hidden=false;try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H,half=Math.min(115,(tip.offsetWidth||180)/2),lx=cr.left-sr.left+2+sx*(cr.width-4);tip.style.left=Math.round(Math.max(half+4,Math.min(sr.width-half-4,lx)))+"px";tip.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},3200)}
@@ -262,7 +276,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  popAct.onclick=()=>{if(cellPop)act(cellPop)};
  function act(q){closeCellPop();chooseCell(q)}
  function openCellPop(q){cellPop=q;if(s.tiles[q.id]&&M.action(s.tiles[q.id],now)==="plant"&&!s.seeds[currentCrop()]){const k=s.seeds.findIndex(n=>n>0);if(k>=0)seed.value=String(k)}refresh(true)}
- function closeCellPop(){if(!cellPop)return;cellPop=null;pop.hidden=true}
+ function closeCellPop(){if(batchIds){batchIds=null;bpop.hidden=true}if(!cellPop)return;cellPop=null;pop.hidden=true}
  function renderCellPop(busy){
   if(!cellPop||batch||(active?.id===cellPop.id)||queue.some(j=>j.id===cellPop.id)){pop.hidden=true;cellPop=null;return}
   const q=cellPop,t=s.tiles[q.id],op=M.action(t,now);pop.hidden=false;popSeeds.hidden=op!=="plant";
@@ -277,7 +291,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(swipe&&swipe.id===e.pointerId){e.stopImmediatePropagation();finishSwipe(e);return true}
   if(batch){if(drag&&drag.id===e.pointerId){selectRect(x,y);drag=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}}e.stopImmediatePropagation();return true}
   closePopup();const q=hit(x,y);
-  if(!q&&(active||queue.length)){setMessage("作业进行中，可取消剩余作业。");e.stopImmediatePropagation();return true}
+  // V0.34.0: while the astronaut works, taps off the field fall through to buildings (e.g. the mining station).
   if(!q)return false;
   e.stopImmediatePropagation();if(!s.opened){setMessage("先打开种子箱。");return true}
   openCellPop(q);return true;
@@ -404,5 +418,5 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  for(let i=0;i<s.helpers.length;i++)helpers.push(makeHelper(i,now));
  function addHelper(at){if(!agri.r.unlocked)return false;s.helpers.push(null);helpers.push(makeHelper(s.helpers.length-1,at));save();return true}
  restoreWork();if(agri.r.unlocked){pauseAll(false,agri.r.held?now:agri.r.at);advanceAll(now);save()}refresh(true);
- return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0,robotReady:agri.ready(),lesson:!!(robotTeaching()||levelTeaching()),ready:readyCount(),empty:cells.filter(q=>plotOn(q.id)&&s.tiles[q.id].phase==="tilled").length,cells:cells.filter(q=>plotOn(q.id)).length,robot:!!agri.r.unlocked,robotHarvest:!!agri.r.harvestOn,full:storeFull(),mask:s.harvestMask|0,robots:1+helpers.length}),addHelper,canAddHelper:()=>!!agri.r.unlocked,helperActors:()=>robotActor()?helpers.filter(h=>h.r.unlocked&&!h.r.inside).map(h=>h.actor):[],stock:()=>s.stock.slice(),takeStock:items=>{/* V0.31.0 orders */if(!items.every(q=>s.stock[q.crop]>=q.qty))return false;for(const q of items)s.stock[q.crop]-=q.qty;save();refresh(true);return true},addSeeds:(crop,n)=>{s.seeds[crop]+=n;save();refresh(true)},stockTotal,rehome:()=>agri.rehome(),relayout,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
+ return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0,robotReady:agri.ready(),lesson:!!(robotTeaching()||levelTeaching()),ready:readyCount(),empty:cells.filter(q=>plotOn(q.id)&&s.tiles[q.id].phase==="tilled").length,cells:cells.filter(q=>plotOn(q.id)).length,robot:!!agri.r.unlocked,robotHarvest:!!agri.r.harvestOn,full:storeFull(),mask:s.harvestMask|0,robots:1+helpers.length}),addHelper,chooseBatch,batchOpen:()=>!!batchIds,canAddHelper:()=>!!agri.r.unlocked,helperActors:()=>robotActor()?helpers.filter(h=>h.r.unlocked&&!h.r.inside).map(h=>h.actor):[],stock:()=>s.stock.slice(),takeStock:items=>{/* V0.31.0 orders */if(!items.every(q=>s.stock[q.crop]>=q.qty))return false;for(const q of items)s.stock[q.crop]-=q.qty;save();refresh(true);return true},addSeeds:(crop,n)=>{s.seeds[crop]+=n;save();refresh(true)},stockTotal,rehome:()=>agri.rehome(),relayout,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
 };
