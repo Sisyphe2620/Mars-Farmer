@@ -283,3 +283,13 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #place-bar{flex-wrap:nowrap}#place-bar #place-text{flex:1 1 auto;text-align:left}
 #place-bar button{flex:none;white-space:nowrap}#place-bar{width:min(92%,330px);box-sizing:border-box}
 #farm-stock .farm-stock-head strong{flex:1}#farm-stock .farm-stock-head button{flex:none;min-width:56px}
+/* V0.27.1 Sophie overlays the map from a fixed-height dock, so the map size never changes.
+   Drag the title bar up/down to resize (may cover part of the map); drag down to collapse. */
+#base-dock{position:relative;flex:none;height:40px}
+#base-dock #sophie-terminal{position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:auto!important;transform:none!important;z-index:6}
+#base-dock #sophie-terminal .farm-screen{height:var(--sophie-h,60px)!important;min-height:0!important;max-height:none!important}
+#base-dock #sophie-terminal .farm-terminal-title{cursor:ns-resize;touch-action:none;position:relative}
+#base-dock #sophie-terminal .farm-bezel{position:relative}
+#base-dock #sophie-terminal .farm-bezel::before{content:"";position:absolute;left:50%;top:1px;width:34px;height:3px;margin-left:-17px;border-radius:2px;background:#84766f;opacity:.9;pointer-events:none}
+#base-dock #farm-panel{position:absolute!important;left:0;right:0;bottom:0;height:0;min-height:0!important;padding:0!important;border:0!important;z-index:7}
+#base-dock{height:calc(40px + 66px)}
