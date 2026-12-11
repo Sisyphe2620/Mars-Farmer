@@ -13,6 +13,7 @@ obstacles=[{x:100,y:250,rx:20,ry:10}];a={x:40,y:250};nav.go(a,160,250);check(a.r
 a={x:10,y:300};nav.go(a,100,250);check(Math.hypot(a.tx-100,a.ty-250)>9,"goal inside obstacle snaps outside");obstacles=[];
 check(nav.inWorld(-200,300)&&!nav.inWorld(-300,300)&&nav.onRoad(5,105)&&!nav.onRoad(5,130),"helpers");
 const html=read("index.html");check(html.includes("window.createMarsFreeNav(()=>activeRoads,()=>obstacleList")&&html.includes("function bobStep")&&html.includes("robotNav,freeService:()=>baseBuild.story(),depot:()=>storyDepot()")&&read("src/farm/ui.js").includes("A.robotNav||roadNav"),"astronaut free, agri robot road-only");
+{const h=read("index.html"),re=new RegExp(h.match(/const SOLID_TERRAIN=\/(.*?)\/;/)[1]);check(["A03_04","A04_00","A04_02","A04_08"].every(k=>re.test(k))&&!["A04_04","A04_05","A04_06","A04_07","A04_10","A04_11"].some(k=>re.test(k)),"cracks and dust are walkable, rocks and craters block")}
 console.log("V0.24 free nav assertions:",checks);
 // V0.26.3: diagonal walking keeps one facing instead of flickering.
 {const r2=[],nv=w.createMarsFreeNav(()=>r2,()=>[],{x0:-236,x1:476,y0:72,y1:365});const a={x:20,y:100,dir:0,route:[]};nv.go(a,120,190);const seen=[];let flips=0,last=null;for(let i=0;i<200&&a.route.length;i++){nv.step(a,.05);if(last!==null&&a.dir!==last)flips++;last=a.dir}
