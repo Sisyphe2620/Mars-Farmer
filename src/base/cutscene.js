@@ -2,11 +2,11 @@
    opts: {cfg, base:()=>({buildings:[[sprite,x,y]], plots:[{x,y}], roads:[{x,y,w,h}]}), sprite:(id)=>[img,sx,sy,sw,sh]|null, sol:()=>n} */
 window.createMarsCutscene=function createMarsCutscene(opts){
  const C=opts.cfg,R=C.room,L=240,win=R.win;
- const room=new Image();room.src=R.src+"?v=0.29.0";
+ const room=new Image();room.src=R.src+"?v=0.29.1";
  let el=null,cv=null,ctx=null,raf=0,t0=0,state=null,audio=null;
  const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
  function build(){el=document.createElement("div");el.id="cutscene";el.hidden=true;
-  el.innerHTML='<canvas width="480" height="480" aria-label="宇航员在生活基地里望着窗外的火星和自己的基地"></canvas><section class="diary"><div class="diary-head"><span></span><span class="diary-sol"></span></div><div class="diary-text" aria-live="polite"></div><div class="diary-next">轻点继续</div></section>';
+  el.innerHTML='<canvas width="480" height="480" aria-label="宇航员在生活基地里望着窗外的火星和自己的基地"></canvas><section class="rig"><i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i><div class="rig-top"><div class="bezel"><div class="screen"><div class="diary-head"><span></span><span class="diary-sol"></span></div><div class="diary-text" aria-live="polite"></div><div class="diary-next">轻点继续 ▸</div></div></div><div class="tape" aria-hidden="true"><div class="reels"><b></b><b></b></div><div class="tape-btns"><span>◀◀</span><span>▶</span><span>■</span></div><div>个人日志<br>LOG DRIVE 1 · C-60</div></div></div><div class="rig-bot" aria-hidden="true"><span><kbd>F1</kbd><kbd>F2</kbd><kbd>LOG</kbd></span><span class="leds"><em class="on">PWR</em><em class="tl">TAPE</em><em class="on">LINK</em></span><span class="label">M-01 LOG</span><span class="stripes"></span></div></section>';
   document.body.append(el);cv=el.querySelector("canvas");ctx=cv.getContext("2d");el.addEventListener("click",tap)}
  const wave=(x,y0,k)=>y0+Math.round(Math.sin(x*.11+k*1.7)*1.4+Math.sin(x*.043+k*.9)*1.6);
  function sky(t){const x0=win.x,x1=win.x+win.w,hz=C.horizon;
@@ -32,7 +32,9 @@ window.createMarsCutscene=function createMarsCutscene(opts){
    if(Math.sin(t*(1.1+rnd(i,4))+i*3)>-.2){ctx.fillStyle="#ffd36a";ctx.fillRect(Math.round(q.x+(rnd(i,5)-.5)*w*.6),Math.round(q.y-h*(.45+rnd(i,6)*.3)),1,1)}});
   // Drifting dust.
   for(let i=0;i<6;i++){const x=win.x+((rnd(i,10)*win.w+t*(4+i))%win.w),y=C.horizon+6+rnd(i,11)*40;ctx.fillStyle="rgba(232,150,96,.55)";ctx.fillRect(Math.round(x),Math.round(y),1,1)}}
- function steam(t){const p=R.steam;for(let i=0;i<3;i++){const k=(t*.6+i/3)%1;ctx.fillStyle="rgba(240,226,210,"+(.55*(1-k)).toFixed(2)+")";ctx.fillRect(Math.round(p.x+Math.sin(k*6+i)*1.5),Math.round(p.y-k*9),1,1)}}
+ // Coffee steam: three wisps rise, sway and fade; each wisp is a short trail of pixels.
+ function steam(t){const p=R.steam;for(let w=0;w<3;w++)for(let j=0;j<7;j++){const k=((t*.42+w/3)+j*.03)%1,sway=Math.sin(k*7+w*2.1+t*1.3)*(1+k*2.2);
+   const a=Math.max(0,(k<.15?k/.15:1-(k-.15)/.85))*.8;if(a<.03)continue;ctx.fillStyle="rgba(240,228,214,"+a.toFixed(2)+")";ctx.fillRect(Math.round(p.x-2+w*2+sway),Math.round(p.y-k*24),k<.5?1:1.5,1)}}
  function frame(ts){const t=(ts-t0)/1000;ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle="#130b10";ctx.fillRect(0,0,L,L);
   ctx.save();ctx.beginPath();ctx.rect(win.x,win.y,win.w,win.h);ctx.clip();sky(t);ctx.fillStyle="#130b10";ground(t);base(t);ctx.restore();
   if(room.complete&&room.naturalWidth)ctx.drawImage(room,0,0,L,L);steam(t);type(ts);raf=requestAnimationFrame(frame)}
@@ -40,10 +42,10 @@ window.createMarsCutscene=function createMarsCutscene(opts){
  function type(ts){if(!state||state.done)return;if(ts<state.startAt)return;const n=Math.min(state.full.length,Math.floor((ts-state.startAt)/55));
   if(n>state.shown){const ch=state.full[state.shown];state.shown=n;el.querySelector(".diary-text").textContent=state.full.slice(0,n);if(ch&&ch.trim()&&n%2===0)blip()}
   if(n>=state.full.length)finish()}
- function finish(){state.done=true;el.querySelector(".diary-text").textContent=state.full;el.classList.add("typed")}
+ function finish(){state.done=true;el.querySelector(".diary-text").textContent=state.full;el.classList.remove("typing");el.classList.add("typed")}
  function tap(){if(!state)return;if(!state.done){finish();return}close()}
  function play(n,onClose){const ch=C.chapters[n];if(!ch)return false;if(!el)build();
-  el.querySelector(".diary-head span").textContent="个人日志 · "+ch.title;el.querySelector(".diary-sol").textContent="火星第 "+(opts.sol?.()||1)+" 日";el.querySelector(".diary-text").textContent="";el.classList.remove("typed","out");
+  el.querySelector(".diary-head span").textContent=ch.title;el.querySelector(".diary-sol").textContent="火星第 "+(opts.sol?.()||1)+" 日";el.querySelector(".diary-text").textContent="";el.classList.remove("typed","out");el.classList.add("typing");
   el.hidden=false;t0=performance.now();state={n,full:ch.lines.join("\n"),shown:0,done:false,startAt:t0+1400,onClose};cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);return true}
  function close(){const s=state;state=null;el.classList.add("out");setTimeout(()=>{el.hidden=true;cancelAnimationFrame(raf)},600);s?.onClose?.(s.n)}
  return {play,get open(){return !!state}};
