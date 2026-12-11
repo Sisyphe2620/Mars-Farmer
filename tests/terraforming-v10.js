@@ -12,8 +12,8 @@ const balance={coins:20};a(m.buySpeed(balance)&&balance.coins===10&&m.buySpeed(b
 const mem=new Map(),storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};const save=m.read(storage);s=solve(m.initial());a(m.win(s,save,()=>0).first,"first");a(m.win(s,save)===null,"same attempt");const ore=JSON.stringify(save.ore);a(!m.win(solve(m.initial()),save,()=>0).first&&JSON.stringify(save.ore)===ore,"repeat");a(m.persist(storage,save)&&m.read(storage).skills.shuffle===2,"persist");return {steps,parallel,levels:c.levels.length}}
 console.log(runTests(globalThis.MarsTerraformingV10Config,globalThis.makeTerraformingV10));
 {const c=globalThis.MarsTerraformingV10Config,m=makeTerraformingV10(c),i=c.levels.findIndex(l=>l.starter),s=m.initial(i);
- if(!(i===c.levels.length-1&&s.slots.length===c.slots&&c.levels[i].serial&&new Set(s.board.flat().filter(Boolean)).size===1&&m.remaining(s)<=24&&!m.expand(s)&&m.playable===c.levels.length-1))throw Error("starter vein: one robot, one colour, small");
+ if(!(i===c.levels.length-1&&s.slots.length===c.slots&&!c.levels[i].serial&&new Set(s.board.flat().filter(Boolean)).size===1&&m.remaining(s)<=24&&!m.expand(s)&&m.playable===c.levels.length-1))throw Error("starter vein: one robot, one colour, small");
  while(s.slots.includes(null)&&s.queues[0].length)m.dispatch(s,0);if(s.slots.filter(Boolean).length!==4)throw Error("all four trips can wait in slots");
- while(m.status(s)!=="won"){if(s.slots.includes(null)&&s.queues[0].length)m.dispatch(s,0);const b=m.batch(s);if(new Set(b.map(t=>t.slot)).size>1)throw Error("only Bob works: one slot at a time");for(const t of b)m.collect(s,t)}
+ while(m.status(s)!=="won"){if(s.slots.includes(null)&&s.queues[0].length)m.dispatch(s,0);const b=m.batch(s);if(s.slots.filter(Boolean).length>1&&new Set(b.map(t=>t.slot)).size<2&&m.remaining(s)>8)throw Error("starter: waiting slots mine at the same time");for(const t of b)m.collect(s,t)}
  const save=m.read({getItem:()=>null});const r=m.win(s,save);if(!(r.starter&&!r.first&&!Object.keys(save.claimed).length&&save.unlocked===0))throw Error("starter win claims nothing");
  console.log("starter vein OK")}

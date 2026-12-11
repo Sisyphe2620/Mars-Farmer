@@ -114,7 +114,6 @@ globalThis.MarsTerraformingV10Config = {
       "id": "starter",
       "name": "采掘站周边矿脉",
       "starter": true,
-      "serial": true,
       "rows": [
         ".bbbb.",
         "bbbbbb",
