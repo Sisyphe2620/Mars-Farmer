@@ -26,7 +26,7 @@ window.MarsFarmConfig={
   "warehouseDoor": {"x":191,"y":335,"approachRadius":18,"holdRadius":13,"openSeconds":0.30,"closeSeconds":0.30,"closeDelay":0.40,"spriteRect":{"x":39,"y":32,"w":34,"h":22}},
   "mapBubbles": {"robotStation": {"x": 182, "y": 236}},
   "saveKey": "mars-farm-v014",
-  "cells": 16,
+  "cells": 32,
   "cellsPerPlot": 4,
   "initialPreparedPlots": 2,
   "bobEncounter": {"enter": 15, "exit": 30, "replyDelay": 0.65, "firstEnd": 2.1, "duration": 2.9}

@@ -2,7 +2,7 @@
    opts: {cfg, base:()=>({buildings:[[sprite,x,y]], plots:[{x,y}], roads:[{x,y,w,h}]}), sprite:(id)=>[img,sx,sy,sw,sh]|null, sol:()=>n} */
 window.createMarsCutscene=function createMarsCutscene(opts){
  const C=opts.cfg,R=C.room,L=240,win=R.win;
- const room=new Image();room.src=R.src+"?v=0.31.0";
+ const room=new Image();room.src=R.src+"?v=0.32.0";
  let el=null,cv=null,ctx=null,raf=0,t0=0,state=null,audio=null;
  const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
  function build(){el=document.createElement("div");el.id="cutscene";el.hidden=true;

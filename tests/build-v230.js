@@ -110,3 +110,13 @@ console.log("V0.29 cutscene assertions ok");
  q.state.built.trade=true;q.state.built.padRepair=true;q.state.orders.offers=[];q.state.orders.next=0;q.orderTick(400000,1);check(q.state.orders.offers.length===2,"trade + pad repair: two offers");
  const r2=w.createMarsBaseBuild(C,{getItem:k=>k==="mars-base-v023"?JSON.stringify(q.state):null,setItem(){},removeItem(){},get length(){return 0},key(){return null}},"x");check(r2.state.orders.offers.length===2&&r2.state.orders.shipped===1,"orders persist")}
 console.log("V0.31 order assertions ok");
+// V0.32.0 extra agri robots (purchase) and chapter-3 caps.
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();const v=()=>q.view().find(x=>x.key==="robotPlus");check(v().status==="locked"&&q.maxOf(q.item("farmland"))===4&&q.maxOf(q.item("water"))===2,"before chapter 3: no extra robots, 4 plots, 2 water");
+ q.state.chapters=[1,2];check(v().status==="needs"&&q.maxOf(q.item("farmland"))===8&&q.maxOf(q.item("water"))===4,"chapter 3: caps 8 plots / 4 water; robot needs a workstation");
+ q.state.built.robot=true;q.state.ore=40;check(v().status==="ok"&&v().cost.ore===40&&q.buy("robotPlus")&&q.state.ore===0&&q.state.bought.robotPlus===1,"second robot costs 40 ore");
+ check(v().cost.coins===120&&v().status==="poor"&&!q.buy("robotPlus"),"third robot costs 120 coins");q.state.coins=320;check(q.buy("robotPlus")&&q.buy("robotPlus")&&v().status==="built"&&q.state.coins===0,"max 3 extra robots");
+ const s2=store({"mars-base-v023":JSON.stringify(q.state)});check(w.createMarsBaseBuild(C,s2,"x").state.bought.robotPlus===3,"purchases persist")}
+// V0.32.0 farm model: 32 cells; older 16-cell saves are padded.
+{const r={};for(const p of ["data/farm-v14.js","src/farm/model.js"])new Function("window",read(p))(r);const FM=r.MarsFarmModel,old=FM.fresh();old.tiles=old.tiles.slice(0,16);old.harvested=5;old.tiles[0]={phase:"growing",crop:0,wateredAt:1};
+ const s=FM.restore(JSON.stringify(old));check(s.tiles.length===32&&s.harvested===5&&s.tiles[0].phase==="growing"&&s.tiles[31].phase==="raw","16-cell save migrates to 32 cells")}
+console.log("V0.32 assertions ok");

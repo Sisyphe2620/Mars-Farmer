@@ -23,7 +23,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  else {delete r.scope;delete r.managed;delete r.excluded;delete r.cellPlan}
  r.waterOn=r.waterOn!==false;r.plantOn=r.plantOn!==false;
  function covered(id){return r.scope==="all"?true:r.scope==="custom"?r.managed.includes(id)&&!r.excluded.includes(id):!!(r.mask&(1<<Math.floor(id/4)))}
- function cropFor(id){const v=r.cellPlan?.[id];return Number.isInteger(v)&&v>=-1&&v<C.names.length?v:r.plan[Math.floor(id/4)]??-1}
+ function cropFor(id){const v=r.cellPlan?.[id];return Number.isInteger(v)&&v>=-1&&v<C.names.length?v:r.plan[Math.floor(id/4)%4]??-1} // V0.32.0: plots 5-8 follow the plans of plots 1-4
  function initScope(){if(r.scope)return;r.scope=r.mask===15?"all":"custom";r.managed=cells.filter(q=>coveredLegacy(q.id)&&s.tiles[q.id].phase!=="raw").map(q=>q.id);r.excluded=[];r.cellPlan={}}
  function coveredLegacy(id){return !!(r.mask&(1<<Math.floor(id/4)))}
  function change(at,fn){if(!r.unlocked)return;advance(at);initScope();fn();r.mask=r.scope==="all"?15:cells.reduce((m,q)=>covered(q.id)?m|(1<<Math.floor(q.id/4)):m,0)&15;if(r.task&&!eligible(r.task))stop()}
