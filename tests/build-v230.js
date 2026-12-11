@@ -120,3 +120,9 @@ console.log("V0.31 order assertions ok");
 {const r={};for(const p of ["data/farm-v14.js","src/farm/model.js"])new Function("window",read(p))(r);const FM=r.MarsFarmModel,old=FM.fresh();old.tiles=old.tiles.slice(0,16);old.harvested=5;old.tiles[0]={phase:"growing",crop:0,wateredAt:1};
  const s=FM.restore(JSON.stringify(old));check(s.tiles.length===32&&s.harvested===5&&s.tiles[0].phase==="growing"&&s.tiles[31].phase==="raw","16-cell save migrates to 32 cells")}
 console.log("V0.32 assertions ok");
+// V0.33.0 diary entries.
+{const st=store(),q=w.createMarsBaseBuild(C,st,"x");q.finishIntro();q.addDiary("测试","note",q.state.startAt+86400000*2);check(q.state.diary.length===1&&q.state.diary[0].sol===3,"diary entry with Mars day");
+ for(const k of ["mining","solar","water","farmland"])q.state.built[k]=true;q.tick(q.state.startAt+1000,{harvested:1,opened:true});check(q.state.diary.some(e=>e.kind==="chapter"&&e.ch===1),"chapter completion is written to the diary");
+ check(w.createMarsBaseBuild(C,st,"x").state.diary.length===q.state.diary.length,"diary persists");
+ const t=w.createMarsBaseBuild(C,store({"mars-farm-v014":"{}"}),"mars-farm-v014");t.addDiary("x","note",0);check(!t.state.diary,"no diary in the test layout")}
+console.log("V0.33 diary assertions ok");

@@ -14,7 +14,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    for(const k of Object.keys(s.built))if(byKey[k].multi&&byKey[k].place.length&&!s.multi[k]?.length){const p=a.pos?.[k];s.multi[k]=[Number.isFinite(p?.x)&&Number.isFinite(p?.y)?{x:Math.round(p.x),y:Math.round(p.y)}:{x:byKey[k].place[0][1],y:byKey[k].place[0][2]}]}
    for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||byKey[q.key].multi||!s.built[q.key])&&(Number.isFinite(q.finishAt)||Number.isFinite(q.dur))).map(q=>({key:q.key,dur:Number.isFinite(q.dur)?+q.dur:(+q.finishAt-(+q.startAt||+q.finishAt-(byKey[q.key].buildMs||20000))),startAt:Number.isFinite(q.finishAt)?(+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000)):null,finishAt:Number.isFinite(q.finishAt)?+q.finishAt:null,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{}),...(byKey[q.key].multi&&ptOk(q.pos)?{pos:{x:q.pos.x,y:q.pos.y}}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
-   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);s.seen=(Array.isArray(a.seen)?a.seen:[]).filter(Number.isInteger);if(a.bought&&typeof a.bought==='object'){s.bought={};for(const [k,v] of Object.entries(a.bought))if(byKey[k]?.buy&&Number.isInteger(v)&&v>=0)s.bought[k]=Math.min(v,byKey[k].max)}if(a.orders&&Array.isArray(a.orders.offers))s.orders={offers:a.orders.offers.filter(q=>q&&Number.isInteger(q.id)&&Array.isArray(q.items)&&q.items.every(x=>Number.isInteger(x.crop)&&x.crop>=0&&x.crop<4&&Number.isInteger(x.qty)&&x.qty>0)&&Number.isFinite(q.coins)),next:+a.orders.next||0,seq:a.orders.seq|0,shipped:a.orders.shipped|0};if(Number.isFinite(a.startAt))s.startAt=+a.startAt;
+   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);s.seen=(Array.isArray(a.seen)?a.seen:[]).filter(Number.isInteger);if(Array.isArray(a.diary))s.diary=a.diary.filter(q=>q&&typeof q.text==='string'&&Number.isFinite(q.at)).slice(-300);if(Number.isInteger(a.diaryMask))s.diaryMask=a.diaryMask;if(a.bought&&typeof a.bought==='object'){s.bought={};for(const [k,v] of Object.entries(a.bought))if(byKey[k]?.buy&&Number.isInteger(v)&&v>=0)s.bought[k]=Math.min(v,byKey[k].max)}if(a.orders&&Array.isArray(a.orders.offers))s.orders={offers:a.orders.offers.filter(q=>q&&Number.isInteger(q.id)&&Array.isArray(q.items)&&q.items.every(x=>Number.isInteger(x.crop)&&x.crop>=0&&x.crop<4&&Number.isInteger(x.qty)&&x.qty>0)&&Number.isFinite(q.coins)),next:+a.orders.next||0,seq:a.orders.seq|0,shipped:a.orders.shipped|0};if(Number.isFinite(a.startAt))s.startAt=+a.startAt;
    if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
   // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
   let legacy=false;try{legacy=!!storage.getItem(farmLegacyKey)}catch(_){}
@@ -59,7 +59,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   if(i.multi&&story()){if(!pos)return false;const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,dur:i.buildMs||20000,startAt:null,finishAt:null,pos:{x:Math.round(pos.x),y:Math.round(pos.y)}});save();return true}
   if(pos&&(i.place.length||i.area))s.pos[key]={x:Math.round(pos.x),y:Math.round(pos.y)};const c=i.cost||{};s.ore-=c.ore||0;s.coins-=c.coins||0;s.sites.push({key,dur:i.buildMs||20000,startAt:null,finishAt:null});save();return true}
  function evaluate(now,farm){let changed=false;for(const ch of C.chapters){if(s.chapters.includes(ch.n))continue;if(ch.n!==chapter())break;
-   if(ch.need.every(has)&&(farm?.harvested||0)>=(ch.harvest||0)){s.chapters.push(ch.n);s.announce={text:"第"+ch.n+"章「"+ch.name+"」完成。\n"+ch.done,at:now};changed=true}else break}
+   if(ch.need.every(has)&&(farm?.harvested||0)>=(ch.harvest||0)){s.chapters.push(ch.n);s.announce={text:"第"+ch.n+"章「"+ch.name+"」完成。\n"+ch.done,at:now};addDiary("第"+ch.n+"章「"+ch.name+"」完成。"+ch.done,"chapter",now,ch.n);changed=true}else break}
   return changed}
  function tick(now,farm){if(!story())return [];const done=s.sites.filter(q=>q.finishAt!=null&&q.finishAt<=now);if(done.length){for(const q of done){if(q.rects)s.paved.push(...q.rects);else{if(q.pos&&byKey[q.key].multi)(s.multi[q.key]||=[]).push(q.pos);s.built[q.key]=true}}s.sites=s.sites.filter(q=>!(q.finishAt!=null&&q.finishAt<=now))}
   const ch=evaluate(now,farm);if(done.length||ch)save();return done.map(q=>q.key)}
@@ -84,6 +84,8 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
+ // V0.33.0 diary: story events (buildings, chapters, first harvests, shipments) with their Mars day.
+ function addDiary(text,kind,now,ch){if(!story())return;s.diary||=[];s.diary.push({at:now,sol:sol(now),text,kind,...(ch?{ch}:{})});if(s.diary.length>300)s.diary.splice(0,s.diary.length-300);save()}
  // V0.32.0 purchases (extra agri robots): pay the n-th price, no construction site.
  function buy(key){const i=byKey[key];if(!i?.buy||status(i)!=="ok")return false;s.bought||={};const n=s.bought[key]|0,c=i.costs[n];s.ore-=c.ore||0;s.coins-=c.coins||0;s.bought[key]=n+1;save();return true}
  // V0.32.0: some caps rise in a later chapter (water 2→4, farmland 4→8).
@@ -124,5 +126,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},waterCap,goal,count,buy,maxOf,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,goal,count,buy,maxOf,addDiary,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };
