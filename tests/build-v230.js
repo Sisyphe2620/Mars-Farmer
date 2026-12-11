@@ -34,8 +34,10 @@ check(b.view().find(v=>v.key==="robot").status!=="locked"&&b.view().find(v=>v.ke
 // Chapters 2-3 ore only; chapter 4 needs coins.
 check(b.view().find(v=>v.key==="robot").status==="gated"&&!b.start("robot",clock),"workstation waits for the harvest milestone");b.setFlag("robotReady",true);for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
 check(b.view().filter(v=>v.chapter<=3).every(v=>!v.cost.coins),"chapters 1-3 ore only (no coin deadlock)");
-for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===4&&b.has("trade"),"chapter 3 done");
-b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===4).every(i=>i.cost.coins>0),"chapter 4 needs coins");
+// V0.35.0 chapter 3「自给自足」: methane station + 6 plots + 60 harvests.
+check(b.chapter()===3&&!b.ordersOn(),"chapter 3 before trade");b.state.ore+=300;check(b.start("methane",clock),"methane station (needs the pig pen)");clock+=60000;fin(b,clock,{harvested:1});check(b.powerSupply()===19,"methane adds 8 power");for(const [x,y] of [[100,230],[130,230]])check(b.start("water",clock,{x,y}),"more water stations once powered");clock+=60000;fin(b,clock,{harvested:1});for(let k=0;k<5;k++)b.start("farmland",clock,{x:-200+k*45,y:300});clock+=60000;fin(b,clock,{harvested:30});check(b.chapter()===3&&b.goal({harvested:30}).text.includes("30/60"),"needs 60 harvests");fin(b,clock+1,{harvested:60});check(b.chapter()===4&&b.ordersOn(),"chapter 3 done, orders open");
+for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===5&&b.has("trade"),"chapter 4 done");
+b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===5).every(i=>i.cost.coins>0),"chapter 5 needs coins");
 // Legacy road coverage: start + all segments reproduce the original home network.
 {const home=JSON.parse(read("index.html").match(/const roads=(\[[^\n]+\]);/)[1].replace(/([a-z]+):/g,'"$1":'));const all=legacy.roads();const cover=(x,y)=>all.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);check(home.every(r=>{for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)if(!cover(x,y))return false;return true}),"segments cover the legacy road network")}
 // V0.25 free placement: chosen anchor moves every sprite of the item; legacy layout unchanged.
@@ -72,7 +74,7 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  check(q.start("water",0,{x:150,y:230}),"second water station");fin(q,0,{});check(q.waterCap()===4&&fv()==="ok"&&q.view().find(v=>v.key==="water").status==="built","max 2 stations, 4 plots supplied");
  const st=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{water:true},pos:{water:{x:120,y:200}}})}),o=w.createMarsBaseBuild(C,st,"x");check(o.state.multi.water.length===1&&o.state.multi.water[0].x===120&&o.has("water")&&o.waterCap()===2,"old single water save keeps its station")}
 // Persistence.
-const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===4,"progress persists");
+const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===5,"progress persists");
 // New story backs up the test saves; restore brings them back.
 const t=store({"mars-farm-v014":"FARM","mars-pig-v011":"PIG","other":"keep"});const tb=w.createMarsBaseBuild(C,t,"mars-farm-v014");check(!tb.story(),"test mode");
 tb.newStory();check(tb.story()&&!t.getItem("mars-farm-v014")&&!t.getItem("mars-pig-v011")&&t.getItem("other")==="keep"&&t.getItem(C.backupKey),"new story clears mars saves, keeps backup");
@@ -100,8 +102,8 @@ console.log("V0.23 construction/story assertions:",checks);
  const h=read("index.html");check(h.includes("data/cutscenes.js")&&h.includes("checkCutscene();")&&read("src/base/cutscene.js").includes("function sky(t)"),"cutscene wired")}
 console.log("V0.29 cutscene assertions ok");
 // V0.31.0 Earth supply orders.
-{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();check(!q.ordersOn()&&!q.orderTick(0,1),"orders closed before chapter 2 is done");
- q.state.chapters=[1,2];check(q.ordersOn()&&q.orderTick(0,0b101)&&q.state.orders.offers.length===1,"first order arrives once chapter 2 is done");
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();check(!q.ordersOn()&&!q.orderTick(0,1),"orders closed before chapter 3 is done");
+ q.state.chapters=[1,2,3];check(q.ordersOn()&&q.orderTick(0,0b101)&&q.state.orders.offers.length===1,"first order arrives once chapter 3 is done");
  const o=q.state.orders.offers[0];check(o.items.every(x=>x.crop===0||x.crop===2)&&o.coins>0&&o.seeds.n===3,"order uses harvested crops");
  check(!q.orderTick(1000,1)&&q.state.orders.offers.length===1,"one offer at a time before trade");
  let taken=null;check(q.ship(o.id,5000,()=>false)===null&&q.state.coins===0,"cannot ship without stock");
@@ -126,3 +128,13 @@ console.log("V0.32 assertions ok");
  check(w.createMarsBaseBuild(C,st,"x").state.diary.length===q.state.diary.length,"diary persists");
  const t=w.createMarsBaseBuild(C,store({"mars-farm-v014":"{}"}),"mars-farm-v014");t.addDiary("x","note",0);check(!t.state.diary,"no diary in the test layout")}
 console.log("V0.33 diary assertions ok");
+
+// V0.35.0 power and chapter migration.
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();check(q.powerSupply()===6&&q.powerUse()===0,"habitat battery 6");q.state.built.mining=true;check(q.powerUse()===3,"mining uses 3");
+ q.state.ore=200;q.start("water",0,{x:183,y:197});check(q.powerUse()===5,"a site reserves its power");q.state.multi.water=[{x:1,y:1}];q.state.sites=[];
+ q.state.chapters=[1];q.state.built.warehouse=true;q.state.built.pig=true;check(q.view().find(v=>v.key==="robot").status!=="power",
+ "6 supply: mining3+water2+warehouse1 = 6 → robot is gated anyway");q.setFlag("robotReady",true);check(q.view().find(v=>v.key==="robot").status==="power"&&!q.start("robot",0),"not enough power blocks construction");
+ q.state.multi.solar=[{x:1,y:1}];check(q.powerSupply()===11&&q.view().find(v=>v.key==="robot").status==="ok","a solar panel adds 5");
+ const old=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{mining:true},chapters:[1,2,3],seen:[1,3],diary:[{at:1,sol:1,text:"x",kind:"chapter",ch:3}]})}),m=w.createMarsBaseBuild(C,old,"x");
+ check(m.state.chapters.join()==="1,2,4"&&m.state.seen.join()==="1,4"&&m.state.diary[0].ch===4&&m.chapter()===3&&w.createMarsBaseBuild(C,old,"x").state.chapters.join()==="1,2,4","old saves: trade chapter becomes chapter 4, new chapter 3 is next")}
+console.log("V0.35 power/chapter assertions ok");

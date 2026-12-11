@@ -40,22 +40,26 @@ window.MarsBaseBuildConfig={
   {key:"robotPlus",name:"增购农业机器人",chapter:3,repeat:true,buy:true,max:3,costs:[{ore:40},{coins:120},{coins:200}],cost:{ore:40},desc:"再派一台农业机器人，和第一台共享工作设置、一起照顾农田",place:[]},
   {key:"pig",name:"火星猪舍",chapter:2,cost:{ore:24},buildMs:25000,desc:"补给船送来的第一批火星猪",place:[["B05_01",63,278,"火星猪舍"]]},
   {key:"greenhouse",name:"玻璃圆顶温室",chapter:2,cost:{ore:30},buildMs:30000,desc:"更稳定的室内种植环境",place:[["B02_02",51,139,"玻璃圆顶温室"]]},
-  {key:"trade",name:"装箱贸易站",chapter:3,cost:{ore:36},buildMs:30000,desc:"农产品装箱，卖给地球换金币",place:[["B10_00",-62,262,"装箱贸易站"]]},
-  {key:"padRepair",name:"修复着陆台",chapter:3,cost:{ore:30},buildMs:25000,desc:"让货运火箭可以定期往返",repairs:"pad",place:[]},
-  {key:"habitat2",name:"生活舱",chapter:4,cost:{ore:20,coins:60},buildMs:30000,desc:"更多居住空间",place:[["B01_00",201,119,"生活舱"]]},
-  {key:"methane",name:"甲烷能源站",chapter:4,cost:{ore:30,coins:80},buildMs:35000,desc:"火星猪产生的甲烷转为能源",place:[["B11_00",300,242,"甲烷能源站"]]},
-  {key:"workshop",name:"工程站",chapter:4,cost:{ore:40,coins:100},buildMs:35000,desc:"扩建与升级基地设施",place:[["B12_00",410,196,"工程站"]]},
-  {key:"lab",name:"种子基因实验室",chapter:4,cost:{ore:30,coins:120},buildMs:40000,desc:"培育新的作物品种",place:[["B14_00",300,330,"种子基因实验室"]]},
-  {key:"tower",name:"通讯塔",chapter:4,cost:{ore:50,coins:150},buildMs:45000,desc:"与地球稳定通话，解锁火星日记",place:[["B13_00",430,318,"通讯塔"]]}
+  {key:"trade",name:"装箱贸易站",chapter:4,cost:{ore:36},buildMs:30000,desc:"农产品装箱，卖给地球换金币",place:[["B10_00",-62,262,"装箱贸易站"]]},
+  {key:"padRepair",name:"修复着陆台",chapter:4,cost:{ore:30},buildMs:25000,desc:"让货运火箭可以定期往返",repairs:"pad",place:[]},
+  {key:"habitat2",name:"生活舱",chapter:5,cost:{ore:20,coins:60},buildMs:30000,desc:"更多居住空间",place:[["B01_00",201,119,"生活舱"]]},
+  {key:"methane",name:"甲烷能源站",chapter:3,needs:"pig",cost:{ore:30},buildMs:35000,desc:"收集火星猪的甲烷发电，每座供电 8",place:[["B11_00",300,242,"甲烷能源站"]]},
+  {key:"workshop",name:"工程站",chapter:5,cost:{ore:40,coins:100},buildMs:35000,desc:"扩建与升级基地设施",place:[["B12_00",410,196,"工程站"]]},
+  {key:"lab",name:"种子基因实验室",chapter:5,cost:{ore:30,coins:120},buildMs:40000,desc:"培育新的作物品种",place:[["B14_00",300,330,"种子基因实验室"]]},
+  {key:"tower",name:"通讯塔",chapter:5,cost:{ore:50,coins:150},buildMs:45000,desc:"与地球稳定通话，解锁火星日记",place:[["B13_00",430,318,"通讯塔"]]}
  ],
- // V0.31.0 Earth supply orders: open once chapter 2 is done; the trade station + repaired pad make them bigger and more frequent.
- orders:{unlockChapter:3,price:[2,3,4,5],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
+ // V0.35.0 power: solar panels and the methane station supply it, buildings use it; not enough power blocks new construction only.
+ power:{base:6,supply:{solar:5,methane:8},use:{mining:3,water:2,robot:3,greenhouse:3,warehouse:1,pig:1,trade:2,lab:3,workshop:3,tower:2,habitat2:1}},
+ // V0.31.0 Earth supply orders (V0.35.0: open once chapter 3「自给自足」is done); the trade station + repaired pad make them bigger and more frequent.
+ orders:{unlockChapter:4,price:[2,3,4,5],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
  chapters:[
   {n:1,name:"活下去",need:["mining","solar","water","farmland"],harvest:1,done:"第一批作物入库了。火星上，第一次有了我们自己种出来的食物。第二章「不再孤单」：仓库、机器人工作站、猪舍和更多道路已加入建造列表。"},
-  {n:2,name:"不再孤单",need:["warehouse","robot","pig"],done:"工作站的灯亮了，猪舍里也有了动静。第三章「与地球做生意」：装箱贸易站和着陆台维修已加入建造列表。"},
-  {n:3,name:"与地球做生意",need:["trade","padRepair"],done:"贸易站和着陆台都准备好了。贸易航线开通后，基地就能赚取金币。第四章「繁荣」的建筑需要金币。"},
-  {n:4,name:"繁荣",need:["habitat2","methane","workshop","lab","tower"],done:"通讯塔接通了地球。这里已经是一座真正的基地。"}
+  {n:2,name:"不再孤单",need:["warehouse","robot","pig"],done:"工作站的灯亮了，猪舍里也有了动静。第三章「自给自足」：先把基地扩大——多开农田、把猪舍的甲烷收集起来发电，等产量稳定了再考虑和地球做生意。"},
+  {n:3,name:"自给自足",need:["methane"],needCount:{farmland:6},harvest:60,done:"六块农田、甲烷电站，仓库里的作物吃不完了。基地第一次真正自给自足。第四章「与地球做生意」：装箱贸易站和着陆台维修已加入建造列表。"},
+  {n:4,name:"与地球做生意",need:["trade","padRepair"],done:"贸易站和着陆台都准备好了。贸易航线开通后，基地就能赚取金币。第五章「繁荣」的建筑需要金币。"},
+  {n:5,name:"繁荣",need:["habitat2","workshop","lab","tower"],done:"通讯塔接通了地球。这里已经是一座真正的基地。"}
  ],
+
  // Story steps before the farm guide takes over. Sophie: reliable, calm, restrained; status first, then the task.
  steps:[
   {id:"mining",msg:"欢迎回家。我是 Sophie，基地管理系统。在你到达之前，这里一直由我照看。\n生活基地里还有一台服务机器人 Bob，施工和修路都交给它。基地储藏室剩下 60 块矿石和一包种子，够先建几样必需的设施。储藏室不大，矿石最多放 80 块，收获的物资最多放 20 份。\n点击底部「建造」，先建矿石采掘站。"},
