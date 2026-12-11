@@ -341,3 +341,8 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 @keyframes reel{to{transform:rotate(360deg)}}@keyframes scan-roll{to{background-position:0 0,0 400px}}@keyframes crt-flicker{0%,97%,100%{opacity:1}98%{opacity:.88}}
 @keyframes cut-in{from{opacity:0}to{opacity:1}}@keyframes cut-out{to{opacity:0}}
 @keyframes blink{50%{opacity:0}}
+/* V0.29.9 crop speech bubble */
+#farm-cell-tip{position:absolute;z-index:5;transform:translate(-50%,calc(-100% - 8px));max-width:min(80%,230px);width:max-content;padding:5px 8px;background:#efe1c4;color:#3e2b27;border:2px solid #3e2b27;border-radius:6px;box-shadow:0 2px 0 #1b1416;font:600 11px/1.35 ui-monospace,monospace;text-align:center;pointer-events:none;animation:tip-in .18s ease-out}
+#farm-cell-tip::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#3e2b27;border-bottom:0}
+#farm-cell-tip[hidden]{display:none}
+@keyframes tip-in{from{opacity:0;transform:translate(-50%,calc(-100% - 2px))}}

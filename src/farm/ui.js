@@ -12,7 +12,10 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const sophieRoot=$("sophie-terminal");
  const terminal=window.createMarsTerminal({hint,screen:$("sophie-screen"),toggle,root:sophieRoot});window.MarsBaseTerminal=terminal;let popup="";
  const cells=plots.flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,p,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10,left:p.x+2+(i%2)*18,top:p.y+2+Math.floor(i/2)*11,w:18,h:11})));
- const agri=window.createMarsAgri(s,C,M,A.robotNav||roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
+ // V0.29.9: a harvest that would exceed the storage cap only fills it up; the rest is wasted.
+ let lastWaste=0;function capApply(st,id,op,crop,at){const k=op==="harvest"?st.tiles[id]?.crop:null;const ok=M.apply(st,id,op,crop,at);lastWaste=0;if(ok&&op==="harvest"&&k!=null){const cap=A.storeCap?.();if(cap!=null&&Number.isFinite(cap)){const over=st.stock.reduce((a,b)=>a+(b|0),0)-cap;if(over>0){const cut=Math.min(over,st.stock[k]);st.stock[k]-=cut;lastWaste=cut}}}return ok}
+ const MC={...M,apply:capApply};
+ const agri=window.createMarsAgri(s,C,MC,A.robotNav||roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id),now);
  const botBtn=$("farm-robot"),botPanel=$("farm-robot-panel"),botActivate=$("farm-robot-activate"),botSwitch=$("farm-robot-switch"),botStatus=$("farm-robot-status"),botConfirm=$("farm-robot-confirm"),botAll=$("farm-robot-all"),botCount=$("farm-robot-count");
  let robotExpanded=false,robotFinished=false,robot2Finished=false;
  const botUpgrade=$("farm-robot-upgrade"),botPlan=$("farm-robot-plan");
@@ -249,6 +252,9 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // Context popup: only the field's single next action, plus seed choice when sowing.
  const stage=$("base-stage"),pop=document.createElement("div"),popSeeds=document.createElement("div"),popText=document.createElement("div"),popAct=document.createElement("button");
  pop.id="farm-cell-pop";pop.className="farm-cell-pop";pop.hidden=true;popSeeds.className="farm-cell-seeds";popText.className="farm-cell-text";popAct.id="farm-cell-act";popAct.type="button";pop.append(popText,popSeeds,popAct);stage?.append?.(pop);
+ // V0.29.9: short speech bubble over a tapped crop (e.g. storage full), so the reason is seen where the player tapped.
+ const tip=document.createElement("div");tip.id="farm-cell-tip";tip.hidden=true;tip.setAttribute("role","status");stage?.append?.(tip);let tipTimer=0;
+ function cellTip(q,text){tip.textContent=text;tip.hidden=false;try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H,half=Math.min(115,(tip.offsetWidth||180)/2),lx=cr.left-sr.left+2+sx*(cr.width-4);tip.style.left=Math.round(Math.max(half+4,Math.min(sr.width-half-4,lx)))+"px";tip.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},3200)}
  const popSeedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell-seed";b.onclick=()=>{seed.value=String(i);if(cellPop)act(cellPop)};popSeeds.append(b);return b});
  popAct.onclick=()=>{if(cellPop)act(cellPop)};
  function act(q){closeCellPop();chooseCell(q)}
@@ -273,7 +279,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   e.stopImmediatePropagation();if(!s.opened){setMessage("先打开种子箱。");return true}
   openCellPop(q);return true;
  }
- function chooseCell(q){const js=jobs([q.id]);if(js.length)enqueue(js,false);else{const t=s.tiles[q.id];if(M.action(t,now)==="harvest"&&storeFull()){setMessage(fullMessage());return}setMessage(t.phase==="growing"?"作物尚未成熟。":t.phase==="tilled"?"这种种子不足，请选择其他品种。":"目前没有可执行的作业。")}}
+ function chooseCell(q){const js=jobs([q.id]);if(js.length)enqueue(js,false);else{const t=s.tiles[q.id];if(M.action(t,now)==="harvest"&&storeFull()){setMessage(fullMessage());cellTip(q,fullMessage());return}setMessage(t.phase==="growing"?"作物尚未成熟。":t.phase==="tilled"?"这种种子不足，请选择其他品种。":"目前没有可执行的作业。")}}
  function startNext(at){
   while(!active&&queue.length){const j=queue.shift();if(!M.can(s,j.id,j.op,j.crop,at)){message="部分地块状态或种子数量变化，已跳过不可执行作业。";continue}if(j.op==="harvest"&&storeFull()){message=fullMessage();continue}
    const p=service(cells[j.id]);if(!roadNav.go(player,p.x,p.y)){message="作业道路不可达，已跳过该地块。";continue}
@@ -282,7 +288,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  }
  function beginWork(){active.phase="work";active.elapsed=0;if(active.op==="water")player.dir=cells[active.id].y>=player.y?0:3}
  function completeWork(at){if(active.op==="harvest"){active.carry=s.tiles[active.id].crop;active.phase="deliver";const dp=depot();if(!roadNav.go(player,dp.x,dp.y)){active=null;message="仓库道路不可达，作物保留。"}}else finish(at)}
- function finish(at){const j=active;active=null;if(M.apply(s,j.id,j.op,j.crop,at)){if(j.batch)s.batchDone=true;message=labels[j.op]+"完成"+(j.op==="harvest"?"，农产品已入库":"");return true}message="作业状态已变化，未重复结算。";return false}
+ function finish(at){const j=active;active=null;if(capApply(s,j.id,j.op,j.crop,at)){if(j.batch)s.batchDone=true;message=labels[j.op]+"完成"+(j.op==="harvest"?(lastWaste?"，储物已满，多出的 "+lastWaste+" 份放不下浪费了":"，农产品已入库"):"");return true}message="作业状态已变化，未重复结算。";return false}
  function distanceLeft(){let d=0,x=player.x,y=player.y;for(const p of player.route||[]){d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y}return d}
  // One event timeline for both foreground and offline work.
  function advanceWork(at,offline=false){
