@@ -141,7 +141,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function setPopup(kind){popup=popup===kind?"":kind;seedPop.hidden=popup!=="seeds";quickGrid.hidden=popup!=="quick";stats.hidden=popup!=="stock";botPanel.hidden=popup!=="robot";sophieRoot.hidden=popup==="stock"||(popup==="robot"&&!robotTeaching()&&!robotFinished&&!levelTeaching()&&!robot2Finished);botBtn.setAttribute("aria-expanded",String(popup==="robot"));seedToggle.setAttribute("aria-expanded",String(popup==="seeds"));quick.setAttribute("aria-expanded",String(popup==="quick"));inventory.setAttribute("aria-expanded",String(popup==="stock"));}
  function closePopup(){if(popup)setPopup(popup);closeCellPop()}
  seedToggle.onclick=()=>{if(!batch)setPopup("seeds")};
- quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch&&!active&&!queue.length)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
+ quick.onclick=()=>setPopup("quick");inventory.onclick=()=>{if(!batch)setPopup("stock")};$("farm-stock-close").onclick=()=>{if(popup==="stock")closePopup()};
  function readyCount(){return cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest"&&!(active?.id===q.id&&active.phase==="deliver")).length}
  // Legacy: stand on the nearest farm road row. V0.26 story (free farmland): stand just below the cell.
  function service(q){if(A.freeService?.())return {x:q.x,y:q.top+q.h+2};const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
@@ -389,7 +389,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // Map attention bubble above the robot station (V0.29.6: follows the freely placed station; data config is the fallback).
  function robotBubble(){if(!robotAlert||(window.MarsBaseHas&&!window.MarsBaseHas("robot")))return;const b=A.robotBubbleAt?.()||C.mapBubbles?.robotStation||{x:182,y:236},bob=Math.floor(now/400)%2,x=b.x-5,y=b.y-bob;pixelRect(x,y,11,9,"#3e2b27",false);pixelRect(x+1,y+1,9,7,"#efe1c4",false);pixelRect(x+4,y+9,3,1,"#3e2b27",false);pixelRect(x+5,y+10,1,1,"#3e2b27",false);pixelRect(x+5,y+2,1,3,"#d0722f",false);pixelRect(x+5,y+6,1,1,"#d0722f",false)}
  function openRobot(){if(!agri.ready()){setMessage("机器人工作站：累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。");return false}if(active||queue.length||batch){setMessage("作业进行中，完成后再打开机器人工作站。");return false}botBtn.onclick();return popup==="robot"}
- function openStock(){if(batch||active||queue.length)return false;setPopup("stock");refresh(true);return true}
+ function openStock(){if(batch)return false;setPopup("stock");refresh(true);return true} // V0.29.10: stock can be viewed while the astronaut works
  // Held tools and carried produce stay above the actor, separate from ground markers.
  function overlay(){robotBubble();if(!s.opened)return;robotEffect();if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
