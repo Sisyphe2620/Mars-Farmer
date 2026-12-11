@@ -79,4 +79,5 @@ check(read("src/farm/agri-robot.js").includes('globalThis.MarsBaseHas("robot")&&
 {const K=C.crates,png=fs.readFileSync(path.join(__dirname,"..",K.src));check(png.readUInt32BE(16)===K.w&&png.readUInt32BE(20)===K.h&&html.includes("c.drawImage(cratesImg"),"crates sprite")}
 {const h=read("index.html");check(h.includes("function placeProblem(")&&h.includes("applyCoupled();farm?.rehome?.()")&&h.includes("F.agri.home={x:rb[1],y:rb[2]}")&&h.includes('id="place-ok"')&&read("src/farm/agri-robot.js").includes("function rehome()"),"free placement wiring")}
 check(read("index.html").includes("placing=key;placePos=null;")&&read("index.html").includes("点地图选择建造位置"),"no ghost until the player taps a spot");
+{const h=read("index.html");check(h.includes("function roadDown(e)")&&h.includes("function autoConnect(hit)")&&h.includes("if(roadDown(e))return;")&&h.includes("if(roadUp(e))return;")&&h.includes("if(roadMove(e))return;"),"drag-to-draw roads and tap-a-building auto-connect")}
 console.log("V0.23 construction/story assertions:",checks);
