@@ -40,7 +40,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const p=pos||s.pos[key];if(!p)return i.place.map(q=>[...q]);const dx=p.x-i.place[0][1],dy=p.y-i.place[0][2];return i.place.map(([id,x,y,l])=>[id,x+dx,y+dy,l])}
  function placed(){const out=[];for(const i of C.catalog)if(has(i.key)){const list=i.multi&&story()&&i.place.length?(s.multi[i.key]||[]).map(p=>[i.place[0][0],p.x,p.y,i.place[0][3]]):placeOf(i.key);for(const p of list)out.push([...p,i.key])}return out}
  // V0.28.2: Bob builds one site at a time; a site's clock starts only when Bob arrives (arrive()).
- function sites(now){return s.sites.map(q=>({key:q.key,place:q.pos&&byKey[q.key].multi?placeOf(q.key,q.pos):placeOf(q.key),rects:q.rects||null,waiting:q.startAt==null,progress:q.startAt==null?0:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:q.startAt==null?q.dur:Math.max(0,q.finishAt-now)}))}
+ function sites(now){return s.sites.map(q=>({key:q.key,pos:q.pos?{...q.pos}:null,place:q.pos&&byKey[q.key].multi?placeOf(q.key,q.pos):placeOf(q.key),rects:q.rects||null,waiting:q.startAt==null,progress:q.startAt==null?0:Math.max(0,Math.min(1,(now-q.startAt)/Math.max(1,q.finishAt-q.startAt))),left:q.startAt==null?q.dur:Math.max(0,q.finishAt-now)}))}
  function arrive(now){if(s.sites.some(q=>q.startAt!=null))return false;const q=s.sites[0];if(!q)return false;q.startAt=now;q.finishAt=now+q.dur;save();return true}
  // V0.28.3: farmland costs nothing but each plot needs water supply (waterPer plots per built water station).
  const count=k=>(s.multi[k]||[]).length+s.sites.filter(q=>q.key===k).length;
