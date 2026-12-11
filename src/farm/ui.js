@@ -64,7 +64,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   botPanel.querySelector(".farm-robot-body").append(robotModern);
   const el=k=>robotModern.querySelector('[data-rc="'+k+'"]');
   const sprite=robotIcon?.();if(sprite){const icon=el("robotIcon");icon.style.backgroundImage='url("'+sprite.url+'")';icon.style.backgroundPosition=(-sprite.x)+"px "+(-sprite.y)+"px";icon.dataset.loaded="true"}
-  const prepared=()=>cells.filter(q=>s.tiles[q.id]?.phase!=="raw");
+  const prepared=()=>cells.filter(q=>(!window.MarsPlotOn||window.MarsPlotOn(Math.floor(q.id/4)))&&s.tiles[q.id]?.phase!=="raw"); // V0.29.6: only plots that are actually built
   const mode=()=>agri.r.scope||(agri.r.mask===15?"all":"custom");
   const missing=()=>prepared().filter(q=>!agri.covered(q.id)&&!agri.r.excluded?.includes(q.id));
   const action=fn=>{fn();save();refresh(true)};
@@ -380,8 +380,8 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(!j||j.phase==="walk")return;if(j.phase==="deliver"){draw("D05_"+String(j.crop).padStart(2,"0"),a.x+5,a.y-8);return}const q=cells[j.id],p=j.elapsed/(j.op==="harvest"?C.agri.harvestSeconds:j.op==="plant"?C.agri.plantSeconds:C.agri.waterSeconds);if(j.op==="harvest"){pixelRect(q.x-4+Math.floor(p*7),q.y-5,4,1,"#d7bd9f",false);return}
   for(let i=0;i<4;i++){const v=(p*3+i/4)%1;pixelRect(Math.round(a.x+(q.x-a.x)*v),Math.round(a.y-7+(q.y-a.y+2)*v-7*v*(1-v)),1,j.op==="plant"?1:2,j.op==="plant"?"#e3bd76":"#85b6c2",false)}
  }
- // Map attention bubble above the robot station (position from data config).
- function robotBubble(){if(!robotAlert||(window.MarsBaseHas&&!window.MarsBaseHas("robot")))return;const b=C.mapBubbles?.robotStation||{x:182,y:236},bob=Math.floor(now/400)%2,x=b.x-5,y=b.y-bob;pixelRect(x,y,11,9,"#3e2b27",false);pixelRect(x+1,y+1,9,7,"#efe1c4",false);pixelRect(x+4,y+9,3,1,"#3e2b27",false);pixelRect(x+5,y+10,1,1,"#3e2b27",false);pixelRect(x+5,y+2,1,3,"#d0722f",false);pixelRect(x+5,y+6,1,1,"#d0722f",false)}
+ // Map attention bubble above the robot station (V0.29.6: follows the freely placed station; data config is the fallback).
+ function robotBubble(){if(!robotAlert||(window.MarsBaseHas&&!window.MarsBaseHas("robot")))return;const b=A.robotBubbleAt?.()||C.mapBubbles?.robotStation||{x:182,y:236},bob=Math.floor(now/400)%2,x=b.x-5,y=b.y-bob;pixelRect(x,y,11,9,"#3e2b27",false);pixelRect(x+1,y+1,9,7,"#efe1c4",false);pixelRect(x+4,y+9,3,1,"#3e2b27",false);pixelRect(x+5,y+10,1,1,"#3e2b27",false);pixelRect(x+5,y+2,1,3,"#d0722f",false);pixelRect(x+5,y+6,1,1,"#d0722f",false)}
  function openRobot(){if(!agri.ready()){setMessage("机器人工作站：累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。");return false}if(active||queue.length||batch){setMessage("作业进行中，完成后再打开机器人工作站。");return false}botBtn.onclick();return popup==="robot"}
  function openStock(){if(batch||active||queue.length)return false;setPopup("stock");refresh(true);return true}
  // Held tools and carried produce stay above the actor, separate from ground markers.
