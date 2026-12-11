@@ -99,3 +99,14 @@ console.log("V0.23 construction/story assertions:",checks);
  const cw={};new Function("window",read("data/cutscenes.js"))(cw);const K=cw.MarsCutscenes;check(K.chapters[1].lines.length>=3&&K.room.win.w>100&&fs.existsSync(path.join(__dirname,"..",K.room.src)),"cutscene config + room asset");
  const h=read("index.html");check(h.includes("data/cutscenes.js")&&h.includes("checkCutscene();")&&read("src/base/cutscene.js").includes("function sky(t)"),"cutscene wired")}
 console.log("V0.29 cutscene assertions ok");
+// V0.31.0 Earth supply orders.
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();check(!q.ordersOn()&&!q.orderTick(0,1),"orders closed before chapter 2 is done");
+ q.state.chapters=[1,2];check(q.ordersOn()&&q.orderTick(0,0b101)&&q.state.orders.offers.length===1,"first order arrives once chapter 2 is done");
+ const o=q.state.orders.offers[0];check(o.items.every(x=>x.crop===0||x.crop===2)&&o.coins>0&&o.seeds.n===3,"order uses harvested crops");
+ check(!q.orderTick(1000,1)&&q.state.orders.offers.length===1,"one offer at a time before trade");
+ let taken=null;check(q.ship(o.id,5000,()=>false)===null&&q.state.coins===0,"cannot ship without stock");
+ const r=q.ship(o.id,5000,items=>{taken=items;return true});check(r&&q.state.coins===o.coins&&taken===o.items&&q.state.orders.offers.length===0&&q.state.launchAt===5000,"shipping pays coins and launches");
+ check(!q.orderTick(5000+299000,1)&&q.orderTick(5000+300000,1),"next order after the 5 min cooldown");
+ q.state.built.trade=true;q.state.built.padRepair=true;q.state.orders.offers=[];q.state.orders.next=0;q.orderTick(400000,1);check(q.state.orders.offers.length===2,"trade + pad repair: two offers");
+ const r2=w.createMarsBaseBuild(C,{getItem:k=>k==="mars-base-v023"?JSON.stringify(q.state):null,setItem(){},removeItem(){},get length(){return 0},key(){return null}},"x");check(r2.state.orders.offers.length===2&&r2.state.orders.shipped===1,"orders persist")}
+console.log("V0.31 order assertions ok");

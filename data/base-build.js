@@ -47,6 +47,8 @@ window.MarsBaseBuildConfig={
   {key:"lab",name:"种子基因实验室",chapter:4,cost:{ore:30,coins:120},buildMs:40000,desc:"培育新的作物品种",place:[["B14_00",300,330,"种子基因实验室"]]},
   {key:"tower",name:"通讯塔",chapter:4,cost:{ore:50,coins:150},buildMs:45000,desc:"与地球稳定通话，解锁火星日记",place:[["B13_00",430,318,"通讯塔"]]}
  ],
+ // V0.31.0 Earth supply orders: open once chapter 2 is done; the trade station + repaired pad make them bigger and more frequent.
+ orders:{unlockChapter:3,price:[2,3,4,5],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
  chapters:[
   {n:1,name:"活下去",need:["mining","solar","water","farmland"],harvest:1,done:"第一批作物入库了。火星上，第一次有了我们自己种出来的食物。第二章「不再孤单」：仓库、机器人工作站、猪舍和更多道路已加入建造列表。"},
   {n:2,name:"不再孤单",need:["warehouse","robot","pig"],done:"工作站的灯亮了，猪舍里也有了动静。第三章「与地球做生意」：装箱贸易站和着陆台维修已加入建造列表。"},

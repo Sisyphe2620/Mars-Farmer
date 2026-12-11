@@ -349,3 +349,12 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 /* V0.30.0 goal chip */
 #goal-chip{position:absolute;z-index:4;top:6px;right:6px;max-width:72%;padding:4px 8px;border:1px solid #3f7a52;border-radius:4px;background:rgba(14,30,22,.86);color:#9dffb8;text-shadow:0 0 4px rgba(90,255,150,.45);font:600 10px/1.3 ui-monospace,monospace;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #goal-chip::before{content:"◆ 目标 ";color:#5fd486}#goal-chip[hidden]{display:none}
+/* V0.31.0 order panel reuses the build panel look */
+#order-panel .farm-stock-head strong{flex:1}#order-panel .farm-stock-head button{flex:none;min-width:56px}
+#order-panel .build-res{margin:5px 2px 4px;font:600 11px ui-monospace,monospace;color:#efe1c4}
+#order-panel .build-list{display:flex;flex-direction:column;gap:5px;max-height:min(46vh,330px);overflow:auto}
+#order-panel .build-card{display:grid;grid-template-columns:1fr auto;gap:1px 8px;text-align:left;padding:6px 8px;min-height:48px;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;box-shadow:inset 0 2px #f2e6cc,inset 0 -2px #a99a83}
+#order-panel .build-card[aria-disabled="true"]{opacity:.62}
+#order-panel .build-card strong{font:700 13px system-ui}
+#order-panel .build-card em{grid-row:1/3;grid-column:2;align-self:center;font:700 11px ui-monospace,monospace;font-style:normal;color:#4b6b3a}
+#order-panel .build-desc{font:500 11px system-ui;color:#5d5249}#order-panel>.build-list>p.build-desc{color:#efe1c4;margin:6px 2px}

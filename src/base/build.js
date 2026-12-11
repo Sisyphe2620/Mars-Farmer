@@ -14,7 +14,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
    for(const k of Object.keys(s.built))if(byKey[k].multi&&byKey[k].place.length&&!s.multi[k]?.length){const p=a.pos?.[k];s.multi[k]=[Number.isFinite(p?.x)&&Number.isFinite(p?.y)?{x:Math.round(p.x),y:Math.round(p.y)}:{x:byKey[k].place[0][1],y:byKey[k].place[0][2]}]}
    for(const [k,p] of Object.entries(a.pos||{}))if((byKey[k]?.place.length||byKey[k]?.area)&&Number.isFinite(p?.x)&&Number.isFinite(p?.y))s.pos[k]={x:Math.round(p.x),y:Math.round(p.y)};
    s.sites=(Array.isArray(a.sites)?a.sites:[]).filter(q=>byKey[q?.key]&&(byKey[q.key].repeat||byKey[q.key].multi||!s.built[q.key])&&(Number.isFinite(q.finishAt)||Number.isFinite(q.dur))).map(q=>({key:q.key,dur:Number.isFinite(q.dur)?+q.dur:(+q.finishAt-(+q.startAt||+q.finishAt-(byKey[q.key].buildMs||20000))),startAt:Number.isFinite(q.finishAt)?(+q.startAt||q.finishAt-(byKey[q.key].buildMs||20000)):null,finishAt:Number.isFinite(q.finishAt)?+q.finishAt:null,...(byKey[q.key].repeat?{rects:(q.rects||[]).filter(rectOk)}:{}),...(byKey[q.key].multi&&ptOk(q.pos)?{pos:{x:q.pos.x,y:q.pos.y}}:{})})).filter(q=>!byKey[q.key].repeat||q.rects.length);
-   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);s.seen=(Array.isArray(a.seen)?a.seen:[]).filter(Number.isInteger);if(Number.isFinite(a.startAt))s.startAt=+a.startAt;
+   s.chapters=(Array.isArray(a.chapters)?a.chapters:[]).filter(Number.isInteger);s.seen=(Array.isArray(a.seen)?a.seen:[]).filter(Number.isInteger);if(a.orders&&Array.isArray(a.orders.offers))s.orders={offers:a.orders.offers.filter(q=>q&&Number.isInteger(q.id)&&Array.isArray(q.items)&&q.items.every(x=>Number.isInteger(x.crop)&&x.crop>=0&&x.crop<4&&Number.isInteger(x.qty)&&x.qty>0)&&Number.isFinite(q.coins)),next:+a.orders.next||0,seq:a.orders.seq|0,shipped:a.orders.shipped|0};if(Number.isFinite(a.startAt))s.startAt=+a.startAt;
    if(a.announce&&typeof a.announce.text==="string")s.announce={text:a.announce.text,at:+a.announce.at||0};if(a.wipe===true&&s.mode==="story")s.wipe=true;return s}}catch(_){}
   // No base save yet: an existing farm save is a pre-story player, so keep the full test layout.
   let legacy=false;try{legacy=!!storage.getItem(farmLegacyKey)}catch(_){}
@@ -83,6 +83,20 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
+ // V0.31.0 Earth supply orders. Offers are generated from the crops the player has harvested (mask bits); shipping takes produce and pays coins.
+ const O=C.orders;const ordersOn=()=>!!O&&story()&&chapter()>=O.unlockChapter;
+ const orderLevel=()=>has("trade")&&has("padRepair")?1:0;
+ function rng(n){const v=Math.sin(n*12.9898+78.233)*43758.5453;return v-Math.floor(v)}
+ function genOrder(mask){const o=s.orders,lv=orderLevel(),crops=[0,1,2,3].filter(k=>mask&(1<<k));if(!crops.length)crops.push(0);o.seq++;const r=k=>rng(o.seq*7+k);
+  const pick=[crops[Math.floor(r(1)*crops.length)]];if(crops.length>1&&r(2)>.5){const rest=crops.filter(k=>k!==pick[0]);pick.push(rest[Math.floor(r(3)*rest.length)])}
+  const [lo,hi]=O.qty[lv],items=pick.map((crop,i)=>({crop,qty:Math.round((lo+(hi-lo)*r(4+i))/(pick.length>1?1.6:1))}));
+  const coins=Math.round(items.reduce((a,q)=>a+q.qty*O.price[q.crop],0)*(has("trade")?O.tradeBonus:1)),seed=crops[Math.floor(r(9)*crops.length)];
+  return {id:o.seq,items,coins,seeds:{crop:seed,n:O.seedBonus}}}
+ function orderTick(now,mask){if(!ordersOn())return false;s.orders||={offers:[],next:0,seq:0,shipped:0};const o=s.orders,lv=orderLevel();let changed=false;
+  while(o.offers.length<O.maxOffers[lv]&&now>=o.next){o.offers.push(genOrder(mask|0));o.next=o.offers.length<O.maxOffers[lv]?now:now+O.cooldownMs[lv];changed=true}
+  if(changed)save();return changed}
+ function ship(id,now,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i];if(!take(q.items))return null;
+  o.offers.splice(i,1);o.shipped++;s.coins+=q.coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);s.launchAt=now;save();return q}
  // V0.30.0 goal card: the current chapter's next missing building (or its harvest requirement), with chapter progress.
  function goal(farm){if(!story()||!s.introDone)return null;const ch=chapter(),def=C.chapters[ch-1];if(!def)return null;
   const miss=def.need.filter(k=>!has(k)),total=def.need.length+(def.harvest?1:0),harvestDone=!def.harvest||(farm?.harvested|0)>=def.harvest,done=def.need.length-miss.length+(def.harvest&&harvestDone?1:0);
@@ -105,5 +119,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},waterCap,goal,count,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,goal,count,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };
