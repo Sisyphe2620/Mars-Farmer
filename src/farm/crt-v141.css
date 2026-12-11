@@ -387,3 +387,17 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #farm-batch-pop .farm-cell-seeds{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #farm-batch-pop button{min-height:34px;font:700 12px ui-monospace,monospace;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;box-shadow:inset 0 2px #f2e6cc,inset 0 -2px #a99a83}
 #farm-batch-pop button[aria-pressed=true]{background:#b6e99c}#farm-batch-pop button:disabled{opacity:.55}
+/* V0.36.0 robot popover, assignment bar, per-field plan row, workstation panel */
+#robot-pop{position:absolute;z-index:6;transform:translate(-50%,calc(-100% - 6px));display:flex;flex-direction:column;gap:4px;min-width:170px;max-width:min(86%,260px);padding:6px;background:#263b3c;border:2px solid #1b2425;border-radius:5px;box-shadow:inset 0 0 0 1px #617b76,0 2px 0 #1b1416;color:#d7f2c4;font:700 12px ui-monospace,monospace}
+#robot-pop[hidden],#assign-bar[hidden]{display:none}#robot-pop .robot-pop-sub{font-weight:500;opacity:.85}
+#robot-pop button{min-height:34px;font:700 12px ui-monospace,monospace;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;box-shadow:inset 0 2px #f2e6cc,inset 0 -2px #a99a83}#robot-pop button:disabled{opacity:.6}
+#assign-bar{position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:min(92%,340px);padding:6px 8px;background:rgba(20,30,28,.92);border:2px solid #b6ff8a;border-radius:6px;color:#d7f2c4;font:700 12px system-ui}
+#assign-bar span{flex:1}#assign-bar button{min-height:32px;padding:0 10px;font:700 12px system-ui;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540}
+#farm-cell-pop .farm-plan-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font:500 11px system-ui;color:#d7f2c4}#farm-cell-pop .farm-plan-row[hidden]{display:none}
+#farm-cell-pop .farm-plan-row span{width:100%}#farm-cell-pop .farm-plan-row button{min-height:28px;padding:0 6px;font-size:11px}
+#station-panel .farm-stock-head strong{flex:1}#station-panel .farm-stock-head button{flex:none;min-width:56px}
+#station-panel .build-res{margin:5px 2px 4px;font:600 11px ui-monospace,monospace;color:#efe1c4}
+#station-panel .build-list{display:flex;flex-direction:column;gap:5px;max-height:min(46vh,330px);overflow:auto}
+#station-panel .build-card{display:grid;grid-template-columns:1fr auto;gap:1px 8px;text-align:left;padding:6px 8px;min-height:48px;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540;box-shadow:inset 0 2px #f2e6cc,inset 0 -2px #a99a83}
+#station-panel .build-card[aria-disabled="true"]{opacity:.62}#station-panel .build-card strong{font:700 13px system-ui}
+#station-panel .build-card em{grid-row:1/3;grid-column:2;align-self:center;font:700 11px ui-monospace,monospace;font-style:normal;color:#4b6b3a}#station-panel .build-desc{font:500 11px system-ui;color:#5d5249}

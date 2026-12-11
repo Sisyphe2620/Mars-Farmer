@@ -138,3 +138,11 @@ console.log("V0.33 diary assertions ok");
  const old=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{mining:true},chapters:[1,2,3],seen:[1,3],diary:[{at:1,sol:1,text:"x",kind:"chapter",ch:3}]})}),m=w.createMarsBaseBuild(C,old,"x");
  check(m.state.chapters.join()==="1,2,4"&&m.state.seen.join()==="1,4"&&m.state.diary[0].ch===4&&m.chapter()===3&&w.createMarsBaseBuild(C,old,"x").state.chapters.join()==="1,2,4","old saves: trade chapter becomes chapter 4, new chapter 3 is next")}
 console.log("V0.35 power/chapter assertions ok");
+// V0.36.0 workstation levels and robot upgrade pricing.
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();q.state.built.robot=true;q.state.chapters=[1];q.state.ore=100;
+ check(q.stationLevel()===1&&q.robotUpInfo(2).needStation&&!q.payRobotUp(2),"robot Lv.2 needs workstation Lv.2");
+ check(q.stationNext().level===2&&q.upgradeStation()&&q.stationLevel()===2&&q.state.ore===60,"workstation Lv.2 costs 40 ore");
+ const u=q.payRobotUp(2);check(u&&u.ms===60000&&q.state.ore===40,"robot Lv.2: 20 ore, 1 minute");
+ check(!q.stationNext().ok&&q.robotUpInfo(3).needStation,"workstation Lv.3 waits for chapter 3");q.state.chapters=[1,2];q.state.ore=200;check(q.upgradeStation()&&q.payRobotUp(3).ms===120000,"chapter 3: Lv.3 workstation and robot");
+ check(w.createMarsBaseBuild(C,store({"mars-base-v023":JSON.stringify(q.state)}),"x").stationLevel()===3,"workstation level persists")}
+console.log("V0.36 station assertions ok");

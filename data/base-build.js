@@ -48,6 +48,8 @@ window.MarsBaseBuildConfig={
   {key:"lab",name:"种子基因实验室",chapter:5,cost:{ore:30,coins:120},buildMs:40000,desc:"培育新的作物品种",place:[["B14_00",300,330,"种子基因实验室"]]},
   {key:"tower",name:"通讯塔",chapter:5,cost:{ore:50,coins:150},buildMs:45000,desc:"与地球稳定通话，解锁火星日记",place:[["B13_00",430,318,"通讯塔"]]}
  ],
+ // V0.36.0 workstation levels (robots can't exceed them) and per-robot upgrades (robot walks home and stays inside for ms).
+ station:{levels:{2:{ore:40,chapter:2},3:{ore:80,chapter:3}},robotUp:{2:{ore:20,ms:60000},3:{ore:40,ms:120000}}},
  // V0.35.0 power: solar panels and the methane station supply it, buildings use it; not enough power blocks new construction only.
  power:{base:6,supply:{solar:5,methane:8},use:{mining:3,water:2,robot:3,greenhouse:3,warehouse:1,pig:1,trade:2,lab:3,workshop:3,tower:2,habitat2:1}},
  // V0.31.0 Earth supply orders (V0.35.0: open once chapter 3「自给自足」is done); the trade station + repaired pad make them bigger and more frequent.
