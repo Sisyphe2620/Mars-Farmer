@@ -2,6 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),w={};
 const html=read("index.html"),extract=name=>JSON.parse(html.match(new RegExp("const "+name+"=(\\[[^\\n]+\\]);"))[1].replace(/([a-z]+):/g,'"$1":'));
 for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/road-nav.js","src/base/offline.js","src/farm/agri-robot.js"])new Function("window",read(p))(w);
+w.MarsFarmConfig.growthMs=[12000,16000,20000,24000];w.MarsFarmConfig.tutorialGrowthMs=0; // V0.30.0: logic tests keep the V0.14 timing fixture
 const C=w.MarsFarmConfig,M=w.MarsFarmModel,nav=w.createMarsRoadNav(extract("roads"),240,368),cells=extract("plots").flatMap((p,k)=>[0,1,2,3].map(i=>({id:k*4+i,x:p.x+11+(i%2)*18,y:p.y+12+Math.floor(i/2)*10}))),service=q=>({x:q.x,y:[173,207,240].reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a)});let n=0;const check=(v,m)=>{assert.ok(v,m);n++};
 let t=1700000000000,s=M.fresh();s.opened=true;s.batchDone=true;s.harvested=8;s.tiles[0]={phase:"growing",crop:0,wateredAt:t-60000};let reserved=false;
 s.agri={unlocked:true,enabled:true,level:2,count:8,sown:8,mask:1,at:t,plan:[-1,-1,-1,-1],actor:{x:182,y:268,route:[],dir:0},task:null};

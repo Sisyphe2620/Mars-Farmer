@@ -6,12 +6,8 @@ window.MarsFarmConfig={
     "番茄",
     "紫蘑菇"
   ],
-  "growthMs": [
-    12000,
-    16000,
-    20000,
-    24000
-  ],
+  "growthMs": [120000, 150000, 180000, 240000],
+  "tutorialGrowthMs": 30000,
   "initialSeeds": [
     6,
     6,

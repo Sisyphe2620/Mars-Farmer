@@ -18,10 +18,12 @@ window.MarsFarmModel=(function farmModel(C){
  }
  if(!Array.isArray(s.training)||s.training.length!==4||!s.training.every(x=>integer(x)&&x<=full)||!integer(s.harvestMask)||s.harvestMask>15)return fresh();
  return {...s,guide:s.guide!==false,batchDone:!!s.batchDone};}catch(_){return fresh()}}
- function stage(q,now){if(q.phase==="dry")return 0;if(q.phase!=="growing")return -1;const ratio=Math.max(0,(now-q.wateredAt)/C.growthMs[q.crop]);return ratio>=1?3:Math.min(2,Math.floor(ratio*3))}
+ // V0.30.0: crops grow ~10x slower; until the first harvest, a newly watered crop uses the short tutorial time.
+ const growMs=q=>q.fast&&C.tutorialGrowthMs?Math.min(C.tutorialGrowthMs,C.growthMs[q.crop]):C.growthMs[q.crop];
+ function stage(q,now){if(q.phase==="dry")return 0;if(q.phase!=="growing")return -1;const ratio=Math.max(0,(now-q.wateredAt)/growMs(q));return ratio>=1?3:Math.min(2,Math.floor(ratio*3))}
  function action(q,now){return q.phase==="raw"?"till":q.phase==="tilled"?"plant":q.phase==="dry"?"water":stage(q,now)===3?"harvest":null}
  function can(s,id,op,crop,now){return ["till","plant","water","harvest"].includes(op)&&s.opened&&integer(id)&&id<C.cells&&action(s.tiles[id],now)===op&&(op!=="plant"||(integer(crop)&&crop<4&&s.seeds[crop]>0))}
- function apply(s,id,op,crop,now){if(!can(s,id,op,crop,now))return false;const q=s.tiles[id];if(op==="till")Object.assign(q,{phase:"tilled",crop:null,wateredAt:0});if(op==="plant"){s.seeds[crop]--;Object.assign(q,{phase:"dry",crop,wateredAt:0})}if(op==="water"){Object.assign(q,{phase:"growing",wateredAt:now});const k=Math.floor(id/size);if(q.crop===k)s.training[k]|=1<<(id%size);}if(op==="harvest"){s.stock[q.crop]+=C.yield[q.crop];s.seeds[q.crop]++;s.harvested++;s.harvestMask|=1<<q.crop;Object.assign(q,{phase:"tilled",crop:null,wateredAt:0})}return true}
+ function apply(s,id,op,crop,now){if(!can(s,id,op,crop,now))return false;const q=s.tiles[id];if(op==="till")Object.assign(q,{phase:"tilled",crop:null,wateredAt:0});if(op==="plant"){s.seeds[crop]--;Object.assign(q,{phase:"dry",crop,wateredAt:0})}if(op==="water"){Object.assign(q,{phase:"growing",wateredAt:now,fast:s.harvested===0&&C.tutorialGrowthMs?1:0});const k=Math.floor(id/size);if(q.crop===k)s.training[k]|=1<<(id%size);}if(op==="harvest"){s.stock[q.crop]+=C.yield[q.crop];s.seeds[q.crop]++;s.harvested++;s.harvestMask|=1<<q.crop;Object.assign(q,{phase:"tilled",crop:null,wateredAt:0})}return true}
  // Keep historical training/harvest masks for save compatibility, not as gates.
  function robotReady(s){return s.opened&&(s.agri?.unlocked===true||(s.harvested>=C.agri.unlockHarvests&&s.batchDone))}
  function guide(s,now,review=false){
@@ -40,6 +42,6 @@ window.MarsFarmModel=(function farmModel(C){
   if(raw>=0&&s.seeds.some(n=>n>0))return say("till",raw,"还可以开垦更多土地，扩大农场。品种与位置由你决定。");
   return say("free",-1,"按自己的节奏经营农场吧。");
  }
- return {fresh,restore,stage,action,can,apply,guide,plotReady,robotReady};
+ return {fresh,restore,growMs,stage,action,can,apply,guide,plotReady,robotReady};
 
 })(window.MarsFarmConfig);

@@ -346,3 +346,6 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #farm-cell-tip::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#3e2b27;border-bottom:0}
 #farm-cell-tip[hidden]{display:none}
 @keyframes tip-in{from{opacity:0;transform:translate(-50%,calc(-100% - 2px))}}
+/* V0.30.0 goal chip */
+#goal-chip{position:absolute;z-index:4;top:6px;right:6px;max-width:72%;padding:4px 8px;border:1px solid #3f7a52;border-radius:4px;background:rgba(14,30,22,.86);color:#9dffb8;text-shadow:0 0 4px rgba(90,255,150,.45);font:600 10px/1.3 ui-monospace,monospace;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#goal-chip::before{content:"◆ 目标 ";color:#5fd486}#goal-chip[hidden]{display:none}

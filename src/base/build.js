@@ -83,6 +83,13 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
   return msg}
+ // V0.30.0 goal card: the current chapter's next missing building (or its harvest requirement), with chapter progress.
+ function goal(farm){if(!story()||!s.introDone)return null;const ch=chapter(),def=C.chapters[ch-1];if(!def)return null;
+  const miss=def.need.filter(k=>!has(k)),total=def.need.length+(def.harvest?1:0),harvestDone=!def.harvest||(farm?.harvested|0)>=def.harvest,done=def.need.length-miss.length+(def.harvest&&harvestDone?1:0);
+  const k=miss.find(k=>!s.sites.some(q=>q.key===k))||miss[0];
+  if(k){const it=byKey[k],building=s.sites.some(q=>q.key===k);return {ch,chapter:def.name,key:k,building,text:(building?"等待建成「":"建造「")+it.name+"」",cost:{...(it.cost||{})},done,total}}
+  if(!harvestDone)return {ch,chapter:def.name,key:"harvest",text:"把第一批作物收进库存",cost:{},done,total};
+  return null}
  // V0.29.0: chapter-end cutscenes play once per completed chapter (story mode only).
  const pendingCutscene=list=>story()?(s.chapters.find(n=>list.includes(n)&&!s.seen.includes(n))??null):null;
  function markSeen(n){if(!s.seen.includes(n)){s.seen.push(n);save()}}
@@ -98,5 +105,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},waterCap,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},waterCap,goal,count,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };
