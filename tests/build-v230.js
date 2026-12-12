@@ -29,12 +29,12 @@ check(b.start("roadMain",clock)&&!b.roads().some(r=>r.x===119),"road under const
 check(b.item("warehouse").chapter===2&&b.item("water").chapter===1,"water in ch1, warehouse in ch2");
 b.state.ore=75;check(b.miningWin(false)===5&&b.state.ore===80,"ore beyond the habitat cap is not collected");b.state.ore=24;
 check(b.chapter()===1,"chapter 1 needs a harvest");fin(b,clock,{opened:true,harvested:1});
-check(b.chapter()===2&&b.message(clock+1,{opened:true}).includes("第1章「活下去」完成")&&b.message(clock+C.announceMs+1,{opened:true})===null,"chapter 1 complete announcement");
+check(b.chapter()===2&&b.message(clock+1,{opened:true}).includes("第1章「你好，火星」完成")&&b.message(clock+C.announceMs+1,{opened:true})===null,"chapter 1 complete announcement");
 check(b.view().find(v=>v.key==="robot").status!=="locked"&&b.view().find(v=>v.key==="trade").status==="locked","chapter 2 unlocked only");
 // Chapters 2-3 ore only; chapter 4 needs coins.
 check(b.view().find(v=>v.key==="robot").status==="gated"&&!b.start("robot",clock),"workstation waits for the harvest milestone");b.setFlag("robotReady",true);for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
 check(b.view().filter(v=>v.chapter<=3).every(v=>!v.cost.coins),"chapters 1-3 ore only (no coin deadlock)");
-// V0.35.0 chapter 3「自给自足」: methane station + 6 plots + 60 harvests.
+// V0.35.0 chapter 3「自己种的饭」: methane station + 6 plots + 60 harvests.
 check(b.chapter()===3&&!b.ordersOn(),"chapter 3 before trade");b.state.ore+=300;check(b.start("methane",clock),"methane station (needs the pig pen)");clock+=60000;fin(b,clock,{harvested:1});check(b.powerSupply()===19,"methane adds 8 power");for(const [x,y] of [[100,230],[130,230]])check(b.start("water",clock,{x,y}),"more water stations once powered");clock+=60000;fin(b,clock,{harvested:1});for(let k=0;k<5;k++)b.start("farmland",clock,{x:-200+k*45,y:300});clock+=60000;fin(b,clock,{harvested:30});check(b.chapter()===3&&b.goal({harvested:30}).text.includes("30/60"),"needs 60 harvests");fin(b,clock+1,{harvested:60});check(b.chapter()===4&&b.ordersOn(),"chapter 3 done, orders open");
 for(const k of ["trade","padRepair"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===5&&b.has("trade"),"chapter 4 done");
 b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catalog.filter(i=>i.chapter===5).every(i=>i.cost.coins>0),"chapter 5 needs coins");
