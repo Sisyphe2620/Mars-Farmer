@@ -249,7 +249,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  cv.addEventListener("pointerdown",e=>{if(!s.opened||!batch||drag||e.button>0||e.isPrimary===false)return;const [x,y]=coords(e);drag={x,y,id:e.pointerId};selected=[];try{cv.setPointerCapture(e.pointerId)}catch(_){}selectRect(x,y);e.preventDefault()});
  cv.addEventListener("pointermove",e=>{if(drag&&drag.id===e.pointerId){selectRect(...coords(e));e.preventDefault();return}if(swipe&&swipe.id===e.pointerId){swipeTo(...coords(e));e.preventDefault()}});
  // V0.21 finger swipe: press on a field and drag across others; release executes each field's own next action.
- function pointerDown(e,x,y){if(!s.opened||batch||swipe||assign||(e.button||0)>0)return false;const q=hit(x,y);if(!q)return false;swipe={id:e.pointerId,x0:x,y0:y,lx:x,ly:y,ids:[q.id],moved:false,first:q};try{cv.setPointerCapture(e.pointerId)}catch(_){}return true}
+ function pointerDown(e,x,y){if(!s.opened||batch||swipe||assign||(e.button||0)>0)return false;if(STORY()&&agri.r.unlocked&&botAt(x,y))return false;/* V0.41.1: a finger on a robot never starts a field swipe, so the tap reaches the robot */const q=hit(x,y);if(!q)return false;swipe={id:e.pointerId,x0:x,y0:y,lx:x,ly:y,ids:[q.id],moved:false,first:q};try{cv.setPointerCapture(e.pointerId)}catch(_){}return true}
  function swipeTo(x,y){const w=swipe;if(!w.moved&&Math.hypot(x-w.x0,y-w.y0)<4)return;if(!w.moved){w.moved=true;closeCellPop()}const n=Math.max(1,Math.ceil(Math.hypot(x-w.lx,y-w.ly)/2));for(let i=1;i<=n;i++){const q=cells.find(c=>{const px=w.lx+(x-w.lx)*i/n,py=w.ly+(y-w.ly)*i/n;return px>=c.left-1&&px<c.left+c.w+1&&py>=c.top-1&&py<c.top+c.h+1});if(q&&!w.ids.includes(q.id))w.ids.push(q.id)}w.lx=x;w.ly=y;refresh(true)}
  function finishSwipe(e){const w=swipe;swipe=null;try{cv.releasePointerCapture(e.pointerId)}catch(_){}if(!w.moved){openCellPop(w.first);return}openBatchPop(w.ids)}
  function harvestAll(){if(batch||swipe)return false;const js=jobs(cells.filter(q=>M.action(s.tiles[q.id],now)==="harvest").map(q=>q.id));if(!js.length)return false;closePopup();enqueue(js,js.length>1);return true}
@@ -485,7 +485,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // Robot popover (tap a robot on the map) and plot-assignment mode (tap fields, then 确定).
  const rpop=document.createElement("div");rpop.id="robot-pop";rpop.hidden=true;stage?.append?.(rpop);let rpopBot=null;
  const abar=document.createElement("div");abar.id="assign-bar";abar.hidden=true;stage?.append?.(abar);let assign=null;
- function botAt(x,y){for(const h of allBots()){if(h.r.inside)continue;const a=h.actor;if(Math.hypot(a.x-x,a.y-6-y)<10)return h}return null}
+ function botAt(x,y){for(const h of allBots()){if(h.r.inside)continue;const a=h.actor;if(Math.hypot(a.x-x,a.y-6-y)<12)return h}return null}
  function openRobotPop(h){rpopBot=h;renderRobotPop()}
  function renderRobotPop(){const h=rpopBot;if(!h||!h.r.unlocked){rpop.hidden=true;rpopBot=null;return}const i=allBots().indexOf(h)+1,r=h.r,lv=r.level|0,abil=["","只负责浇水","浇水 · 播种","浇水 · 播种 · 收获"][lv]||"";rpop.textContent="";
   const head=document.createElement("div");head.className="farm-cell-text";head.textContent="农业机器人 #"+i+" · Lv."+lv+"（"+abil+"）";const sub=document.createElement("div");sub.className="robot-pop-sub";sub.textContent="负责农田："+(robotPlotsOf(h).length?robotPlotsOf(h).map(k=>k+1).join("、"):"无")+"（最多 4 块）";rpop.append(head,sub);
