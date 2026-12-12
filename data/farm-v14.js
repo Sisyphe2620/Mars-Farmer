@@ -27,6 +27,8 @@ window.MarsFarmConfig={
   "mapBubbles": {"robotStation": {"x": 182, "y": 236}},
   "saveKey": "mars-farm-v014",
   "cells": 256,
+  "twoWaterings": true,
+  "secondWaterAt": 0.5,
   "cellsPerPlot": 4,
   "initialPreparedPlots": 2,
   "bobEncounter": {"enter": 15, "exit": 30, "replyDelay": 0.65, "firstEnd": 2.1, "duration": 2.9}

@@ -1,7 +1,7 @@
 /* node tests/farm-v142.js — dialogue and greeting simulation */
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
-const w={};for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/bob-encounter.js"])new Function("window",read(p))(w);
+const w={};for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/bob-encounter.js"])new Function("window",read(p))(w);w.MarsFarmConfig.twoWaterings=false;/* V0.43: legacy one-watering flow; two waterings in tests/water-v430.js */
 w.MarsFarmConfig.growthMs=[12000,16000,20000,24000];w.MarsFarmConfig.tutorialGrowthMs=0; // V0.30.0: logic tests keep the V0.14 timing fixture
 let n=0;function check(v,m){assert.ok(v,m);n++}
 const C=w.MarsFarmConfig,M=w.MarsFarmModel,g=w.createMarsBobEncounter(C.bobEncounter),p={x:125,y:280},r={x:137,y:280};
@@ -15,4 +15,4 @@ g.update(0,p,r);check(g.visible(0).join()==="astronaut","first speaker");check(g
 r.x=180;g.update(10,p,r);r.x=137;g.update(11,p,r);check(!g.visible(11).length,"robot moving alone doesn't rearm");p.y=300;g.update(12,p,r);p.y=280;g.update(13,p,r);check(!g.visible(13).length,"small movement doesn't rearm");p.y=320;g.update(14,p,r);p.y=280;g.update(15,p,r);check(g.visible(15).join()==="astronaut","leave and return rearm");check(g.visible(15.7).length===2,"second reply");
 let words=[];const ctx={save(){},restore(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},fillText(v,x,y){words.push({v,x,y})}};
 g.draw(ctx,15.7,p,r,240);check(words.length===2&&words.every(v=>v.v==="Hi, Bob"),"exact two greetings");check(Math.abs(words[0].x-words[1].x)>=43||Math.abs(words[0].y-words[1].y)>=13,"bubbles don't overlap");g.reset();check(!g.visible(16).length,"reset clears bubbles");
-const html=read("index.html");check(html.includes("SOPHIE / CRT-01"),"terminal identity");check(html.includes("bobEncounter.update(t,player,initialRobot())")&&html.includes("bobEncounter.draw(c,t,player,initialRobot(),W)"),"same position used");check(html.includes("V0.42.7"),"version");console.log("Sophie/Bob assertions:",n);
+const html=read("index.html");check(html.includes("SOPHIE / CRT-01"),"terminal identity");check(html.includes("bobEncounter.update(t,player,initialRobot())")&&html.includes("bobEncounter.draw(c,t,player,initialRobot(),W)"),"same position used");check(html.includes("V0.43.0"),"version");console.log("Sophie/Bob assertions:",n);

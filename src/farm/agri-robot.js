@@ -81,7 +81,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
     const candidates=cells.filter(q=>!globalThis.MarsPlotOn||globalThis.MarsPlotOn(Math.floor(q.id/4))).map(q=>jobFor(q.id,cursor)).filter(Boolean).sort((a,b)=>(a.op==="water"?0:a.op==="harvest"?1:2)-(b.op==="water"?0:b.op==="harvest"?1:2)||Math.hypot(cells[a.id].x-actor.x,cells[a.id].y-actor.y)-Math.hypot(cells[b.id].x-actor.x,cells[b.id].y-actor.y)||a.id-b.id);
     for(const j of candidates){const p=service(cells[j.id]);if(nav.go(actor,p.x,p.y)){r.task={...j,phase:"walk",elapsed:0};r.idleMs=0;r.returning=false;r.inside=false;changed=true;break}}
     if(!r.task){
-     const wake=r.harvestOn?Math.min(Infinity,...cells.filter(q=>covered(q.id)&&!reserved(q.id)&&s.tiles[q.id].phase==="growing").map(q=>s.tiles[q.id].wateredAt+(M.growMs?M.growMs(s.tiles[q.id]):C.growthMs[s.tiles[q.id].crop])-cursor).filter(ms=>ms>0)):Infinity;
+     const wake=r.harvestOn?Math.min(Infinity,...cells.filter(q=>covered(q.id)&&!reserved(q.id)&&s.tiles[q.id].phase==="growing").map(q=>(M.readyAt?M.readyAt(s.tiles[q.id]):s.tiles[q.id].wateredAt+(M.growMs?M.growMs(s.tiles[q.id]):C.growthMs[s.tiles[q.id].crop]))-cursor).filter(ms=>ms>0)):Infinity;
      // V0.39.0 story: robots wait beside their own fields, or outside the workstation when they have none (never hide inside).
      const park=globalThis.MarsAgriPark?.(r);
      if(park){r.inside=false;r.returning=false;r.idleMs=0;const pt=nav.nearest(park.x,park.y)||park;

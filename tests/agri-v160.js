@@ -7,7 +7,7 @@ class El{constructor(){this.children=[];this.style={};this.dataset={};this.attri
 const extract=name=>JSON.parse(html.match(new RegExp("const "+name+"=(\\[[^\\n]+\\]);"))[1].replace(/([a-z]+):/g,'"$1":'));
 const roads=extract("roads"),plots=extract("plots"),saved={};
 const storage={getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v},key="mars-farm-v014";
-for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/road-nav.js","src/base/terminal.js","src/base/offline.js","src/farm/agri-robot.js"])new Function("window",read(p))(w);
+for(const p of ["data/farm-v14.js","src/farm/model.js","src/farm/road-nav.js","src/base/terminal.js","src/base/offline.js","src/farm/agri-robot.js"])new Function("window",read(p))(w);w.MarsFarmConfig.twoWaterings=false;/* V0.43: legacy one-watering flow; two waterings in tests/water-v430.js */
 w.MarsFarmConfig.growthMs=[12000,16000,20000,24000];w.MarsFarmConfig.tutorialGrowthMs=0; // V0.30.0: logic tests keep the V0.14 timing fixture
 const C=w.MarsFarmConfig,M=w.MarsFarmModel;
 function boot(){
