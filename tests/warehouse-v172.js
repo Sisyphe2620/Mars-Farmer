@@ -23,6 +23,6 @@ check(img&&img[3]===sprite.y+q.y+Math.round(q.h*d.openness())&&img[5]<q.h,"origi
 calls.length=0;d.update(.3,[near]);d.draw(ctx,atlas,sprite,191,326,2);check(!calls.some(a=>a[0]==="image")&&calls.length===2,"full open dark cavity no slats");
 const html=read("index.html"),ui=read("src/farm/ui.js");
 check(html.includes("warehouseDoor.update(dt,farm?.warehouseVisitors()||[])")&&ui.includes('delivering:active?.phase==="deliver"'),"live delivery drives animation");
-check(html.includes("if(o.id==='B07_01')warehouseDoor.draw")&&html.indexOf("objects.sort")<html.indexOf("warehouseDoor.draw"),"door in building depth order");
+check(html.includes("if(o.id==='B07_01'&&Math.abs(o.x-window.MarsFarmConfig.warehouseDoor.x)<.5")&&html.indexOf("objects.sort")<html.indexOf("warehouseDoor.draw"),"door in building depth order");
 check(ui.includes('delivering:agri.r.task?.phase==="deliver"'),"future robot delivery uses same input");
 console.log("Warehouse shutter assertions:",n);
