@@ -277,24 +277,39 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const popSeedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell-seed";b.onclick=()=>{seed.value=String(i);if(cellPop)act(cellPop)};popSeeds.append(b);return b});
  popAct.onclick=()=>{if(cellPop)act(cellPop)};
  function act(q){closeCellPop();chooseCell(q)}
- function openCellPop(q){cellPop=q;if(s.tiles[q.id]&&M.action(s.tiles[q.id],now)==="plant"&&!s.seeds[currentCrop()]){const k=s.seeds.findIndex(n=>n>0);if(k>=0)seed.value=String(k)}refresh(true)}
+ function openCellPop(q){cellPop=q;openSec=null;planRow.dataset.sig="";if(s.tiles[q.id]&&M.action(s.tiles[q.id],now)==="plant"&&!s.seeds[currentCrop()]){const k=s.seeds.findIndex(n=>n>0);if(k>=0)seed.value=String(k)}refresh(true)}
  // V0.36.0: in the story, each field carries its own planting plan that robots (Lv.2+) follow.
- const planRow=document.createElement("div");planRow.className="farm-plan-row";try{pop.insertBefore(planRow,popAct)}catch(_){pop.append?.(planRow)}
- function renderPlanRow(q){const k=Math.floor(q.id/4),o=STORY()&&agri.r.unlocked?ownerOf(k):null;if(!o){planRow.hidden=true;return}planRow.hidden=false;planRow.textContent="";
-  const n=allBots().indexOf(o)+1,lv=o.r.level|0,cur=planOf(k),head=document.createElement("div");head.className="farm-plan-head";const lab=document.createElement("span");lab.textContent="该农田已被农业机器人 #"+n+" 托管";
-  const off=document.createElement("button");off.type="button";off.textContent="取消托管";off.onclick=()=>{o.r.plots=robotPlotsOf(o).filter(x=>x!==k);advanceAll(Date.now());for(const h of allBots())syncStory(h);save();setMessage((k+1)+" 号田已取消托管，回到你亲手照料。");renderPlanRow(q)};head.append(lab,off);planRow.append(head);
-  const row=document.createElement("div");row.className="farm-plan-pick";const l2=document.createElement("span");l2.textContent="种植：";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
-  const opts=[...C.names.map((nm,i)=>[i,nm+(s.seeds[i]>0?"":"（无种子）")]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0||cur===i),[-1,"不种"]];const ac=autoCrop();
+ const planRow=document.createElement("div");planRow.className="farm-plan-row";
+ // V0.39.1: story popup = two folding sections「我来种」(astronaut) and「机器人托管」; only one open at a time, both closed when the popup opens.
+ const secMine=document.createElement("button"),secBot=document.createElement("button"),mineBody=document.createElement("div");let openSec=null;
+ secMine.type=secBot.type="button";secMine.className=secBot.className="farm-sec";mineBody.className="farm-sec-body";
+ secMine.onclick=()=>{openSec=openSec==="mine"?null:"mine";renderCellPop()};secBot.onclick=()=>{openSec=openSec==="bot"?null:"bot";renderCellPop()};
+ try{pop.insertBefore(secMine,popSeeds);pop.insertBefore(mineBody,popSeeds);mineBody.append(popSeeds,popAct);pop.append(secBot,planRow)}catch(_){pop.append?.(planRow)}
+ const robotMode=()=>STORY()&&agri.r.unlocked;
+ function giveToRobot(k){const free=allBots().filter(h=>!h.r.upg&&robotPlotsOf(h).length<4).sort((a,b)=>robotPlotsOf(a).length-robotPlotsOf(b).length);const h=free[0];if(!h){setMessage("机器人都已管满 4 块田，先在工作站再造一台，或给某台机器人腾出位置。");return}h.r.plots=[...robotPlotsOf(h),k];advanceAll(Date.now());for(const o of allBots())syncStory(o);save();setMessage((k+1)+" 号田交给农业机器人 #"+(allBots().indexOf(h)+1)+" 托管。")}
+ function renderPlanRow(q){const k=Math.floor(q.id/4),o=robotMode()?ownerOf(k):null,lv=o?o.r.level|0:0,cur=planOf(k),ac=autoCrop(),n=o?allBots().indexOf(o)+1:0;
+  const sig=[k,n,lv,cur,ac,s.seeds.map(x=>x>0?1:0).join(""),s.harvestMask].join("|");if(planRow.dataset.sig===sig)return;planRow.dataset.sig=sig;planRow.textContent="";
+  const btn=(txt,fn,cls)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;return b},line=txt=>{const d=document.createElement("div");d.className="farm-plan-note";d.textContent=txt;return d};
+  const redo=()=>{for(const h of allBots())syncStory(h);save();planRow.dataset.sig="";renderPlanRow(q);renderCellPop()};
+  if(!o){planRow.append(line("这块田还没有机器人托管。"),btn("交给机器人",()=>{giveToRobot(k);planRow.dataset.sig="";renderCellPop()},"farm-wide"));return}
+  planRow.append(line("#"+n+" · Lv."+lv+" · "+(["","只负责浇水","浇水、播种","浇水、播种、收获"][lv]||"")));
+  const row=document.createElement("div");row.className="farm-plan-pick";const l2=document.createElement("span");l2.textContent="种植";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
+  const opts=[...C.names.map((nm,i)=>[i,nm+(s.seeds[i]>0?"":"（无种子）")]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0||cur===i),[-1,"不种"]];
   for(const [i,nm] of opts){const op=document.createElement("option");op.value=String(i);op.textContent=nm;sel.append(op)}
-  const autoOn=cur===-2;sel.value=String(autoOn?(ac>=0?ac:-1):cur);sel.disabled=lv<2||autoOn;sel.onchange=()=>{s.plotPlan[k]=Number(sel.value);for(const h of allBots())syncStory(h);save();renderPlanRow(q)};
-  const au=document.createElement("button");au.type="button";au.textContent="系统自动分配";au.setAttribute("aria-pressed",String(autoOn));au.disabled=lv<2;au.onclick=()=>{s.plotPlan[k]=autoOn?(ac>=0?ac:-1):-2;for(const h of allBots())syncStory(h);save();renderPlanRow(q)};
-  row.append(l2,sel,au);planRow.append(row);const note=document.createElement("div");note.className="robot-pop-sub";note.textContent=lv<2?"Lv.1 只负责浇水，升到 Lv.2 才能播种。":autoOn?"自动：种库存最少的作物"+(ac>=0?"（现在是"+C.names[ac]+"）":"")+"。":"";if(note.textContent)planRow.append(note)}
+  const autoOn=cur===-2;sel.value=String(autoOn?(ac>=0?ac:-1):cur);sel.disabled=lv<2||autoOn;sel.onchange=()=>{s.plotPlan[k]=Number(sel.value);redo()};
+  const au=btn("自动分配",()=>{s.plotPlan[k]=autoOn?(ac>=0?ac:-1):-2;redo()});au.setAttribute("aria-pressed",String(autoOn));au.disabled=lv<2;row.append(l2,sel,au);planRow.append(row);
+  planRow.append(line(lv<2?"Lv.1 只负责浇水，升到 Lv.2 才能播种。":autoOn?"自动分配：种库存最少的作物"+(ac>=0?"（现在是"+C.names[ac]+"）":"")+"。":"机器人会按上面的作物播种。"));
+  planRow.append(btn("取消托管",()=>{o.r.plots=robotPlotsOf(o).filter(x=>x!==k);advanceAll(Date.now());setMessage((k+1)+" 号田已取消托管，回到你亲手照料。");redo()},"farm-wide"))}
  function closeCellPop(){if(batchIds){batchIds=null;bpop.hidden=true}if(!cellPop)return;cellPop=null;pop.hidden=true}
  function renderCellPop(busy){
   if(!cellPop||batch||(active?.id===cellPop.id)||queue.some(j=>j.id===cellPop.id)){pop.hidden=true;cellPop=null;return}
   const q=cellPop,t=s.tiles[q.id],op=M.action(t,now);pop.hidden=false;popSeeds.hidden=op!=="plant";
   popText.textContent=op?"农田 "+(q.id+1):t.phase==="growing"?"生长中 · 约 "+dur(t.wateredAt+M.growMs(t)-now):"暂无作业";
-  renderPlanRow(q);  popAct.hidden=!op;popAct.textContent=op==="plant"?"播种 "+C.names[currentCrop()]+" ×"+s.seeds[currentCrop()]:op?labels[op]:"";popAct.disabled=!!op&&!M.can(s,q.id,op,currentCrop(),now);popAct.dataset.op=op||"";
+  renderPlanRow(q);
+  const rm=robotMode(),o=rm?ownerOf(Math.floor(q.id/4)):null;secMine.hidden=!rm||!op;secBot.hidden=!rm;if(rm&&!op&&openSec==="mine")openSec=null;
+  secMine.textContent="我来种 "+(openSec==="mine"?"▾":"▸");secBot.textContent="机器人托管 · "+(o?"#"+(allBots().indexOf(o)+1):"未托管")+" "+(openSec==="bot"?"▾":"▸");
+  secMine.setAttribute("aria-expanded",String(openSec==="mine"));secBot.setAttribute("aria-expanded",String(openSec==="bot"));mineBody.hidden=rm&&openSec!=="mine";planRow.hidden=!rm||openSec!=="bot";
+  popAct.hidden=!op;popAct.textContent=op==="plant"?"播种 "+C.names[currentCrop()]+" ×"+s.seeds[currentCrop()]:op?labels[op]:"";popAct.disabled=!!op&&!M.can(s,q.id,op,currentCrop(),now);popAct.dataset.op=op||"";
   for(let i=0;i<popSeedButtons.length;i++){const b=popSeedButtons[i];b.textContent=C.names[i]+" ×"+s.seeds[i];b.disabled=!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()))}
   try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H;const half=(pop.offsetWidth||110)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);pop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";pop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}
  }
@@ -424,7 +439,11 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function openStock(){if(batch)return false;setPopup("stock");refresh(true);return true} // V0.29.10: stock can be viewed while the astronaut works
  // Held tools and carried produce stay above the actor, separate from ground markers.
  // V0.39.0: a robot without fields asks to be tapped.
- function taskBubbles(){if(!STORY()||!robotActor())return;for(const h of allBots()){if(h.r.inside||h.r.upg||robotPlotsOf(h).some(k=>plotOn(k*4)))continue;const a=h.actor,txt="点我分配任务",bob=Math.floor(now/500)%2;c.save();c.font="6px sans-serif";const w=Math.ceil(c.measureText(txt).width)+6,x=Math.round(a.x-w/2),y=Math.round(a.y-24-bob);
+ // V0.39.1: a small triangular flag on the bottom-right corner of every robot-managed field; 4 dots on each robot (green = fields it manages).
+ function robotMarks(){if(!STORY()||!agri.r.unlocked)return;for(const h of allBots())for(const k of robotPlotsOf(h)){const p=plots[k];if(!p||!plotOn(k*4))continue;const x=Math.round(p.x+38),y=Math.round(p.y+16);
+   pixelRect(x,y-1,1,10,"#2a2427",false);pixelRect(x-5,y,5,1,"#b6ff8a",false);pixelRect(x-4,y+1,4,1,"#b6ff8a",false);pixelRect(x-3,y+2,3,1,"#7fc45c",false);pixelRect(x-2,y+3,2,1,"#7fc45c",false);pixelRect(x-6,y,1,1,"#2a2427",false);pixelRect(x-5,y+1,1,1,"#2a2427",false);pixelRect(x-4,y+2,1,1,"#2a2427",false);pixelRect(x-3,y+3,1,1,"#2a2427",false);pixelRect(x-2,y+4,2,1,"#2a2427",false)}
+  if(!robotActor())return;for(const h of allBots()){if(h.r.inside)continue;const a=h.actor,m=robotPlotsOf(h).filter(k=>plotOn(k*4)).length,x=Math.round(a.x+2),y=Math.round(a.y-17);pixelRect(x-1,y-1,9,3,"#1b2425",false);for(let i=0;i<4;i++)pixelRect(x+i*2,y,1,1,i<m?"#7dff6a":"#8a8580",false)}}
+ function taskBubbles(){robotMarks();if(!STORY()||!robotActor())return;for(const h of allBots()){if(h.r.inside||h.r.upg||robotPlotsOf(h).some(k=>plotOn(k*4)))continue;const a=h.actor,txt="点我分配任务",bob=Math.floor(now/500)%2;c.save();c.font="6px sans-serif";const w=Math.ceil(c.measureText(txt).width)+6,x=Math.round(a.x-w/2),y=Math.round(a.y-24-bob);
   c.fillStyle="#3e2b27";c.fillRect(x-1,y-1,w+2,11);c.fillStyle="#efe1c4";c.fillRect(x,y,w,9);c.fillStyle="#3e2b27";c.fillRect(Math.round(a.x)-1,y+10,3,2);c.fillStyle="#3e2b27";c.textBaseline="middle";c.fillText(txt,x+3,y+5);c.restore()}}
  function overlay(){robotBubble();taskBubbles();if(!s.opened)return;drawAssign();robotEffect();if(robotActor())for(const h of helpers)robotEffect(h);if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
