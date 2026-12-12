@@ -147,7 +147,9 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // Legacy: stand on the nearest farm road row. V0.26 story (free farmland): stand just below the cell.
  function service(q){if(A.freeService?.())return {x:q.x,y:q.top+q.h+2};const ys=[173,207,240];const y=ys.reduce((a,b)=>Math.abs(b-q.y)<Math.abs(a-q.y)?b:a);return {x:q.x,y}}
  // Farmland can be relocated: recompute every cell from its (mutated) plot.
- function relayout(){for(const q of cells){const i=q.id%4,p=q.p;q.x=p.x+11+(i%2)*18;q.y=p.y+12+Math.floor(i/2)*10;q.left=p.x+2+(i%2)*18;q.top=p.y+2+Math.floor(i/2)*11}refresh(true)}
+ // V0.38.2: in the story Bob already ploughs each farmland plot, so a built plot never keeps "raw" (invisible) cells.
+ function tillBuilt(){if(!STORY()||!window.MarsPlotOn)return false;let ch=false;for(const q of cells)if(window.MarsPlotOn(Math.floor(q.id/4))&&s.tiles[q.id]?.phase==="raw"){s.tiles[q.id].phase="tilled";ch=true}if(ch)save();return ch}
+ function relayout(){for(const q of cells){const i=q.id%4,p=q.p;q.x=p.x+11+(i%2)*18;q.y=p.y+12+Math.floor(i/2)*10;q.left=p.x+2+(i%2)*18;q.top=p.y+2+Math.floor(i/2)*11}tillBuilt();refresh(true)}
 
  // Farm state and pending work are committed in a single localStorage record.
  const save=()=>{if(replaying)return;
@@ -455,5 +457,6 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function addHelper(at){if(!agri.r.unlocked)return false;s.helpers.push(null);helpers.push(makeHelper(s.helpers.length-1,at));save();return true}
  storyMigrate();
  restoreWork();if(agri.r.unlocked){pauseAll(false,agri.r.held?now:agri.r.at);advanceAll(now);save()}refresh(true);
+ tillBuilt();
  return {field,plotReady,soilRegions,waterPose,groundOverlay,overlay,tick,pointerUp,cancelJobs,resume,setPaused,checkpoint:save,summary:()=>({opened:!!s.opened,harvested:s.harvested|0,robotReady:agri.ready(),lesson:!!(robotTeaching()||levelTeaching()),ready:readyCount(),empty:cells.filter(q=>plotOn(q.id)&&s.tiles[q.id].phase==="tilled").length,cells:cells.filter(q=>plotOn(q.id)).length,robot:!!agri.r.unlocked,robotHarvest:!!agri.r.harvestOn,full:storeFull(),mask:s.harvestMask|0,robots:1+helpers.length}),addHelper,chooseBatch,robotInfo,activateStory,openRobotPop:i=>{const h=allBots()[i];if(h)openRobotPop(h)},batchOpen:()=>!!batchIds,canAddHelper:()=>!!agri.r.unlocked,helperActors:()=>robotActor()?helpers.filter(h=>h.r.unlocked&&!h.r.inside).map(h=>h.actor):[],stock:()=>s.stock.slice(),takeStock:items=>{/* V0.31.0 orders */if(!items.every(q=>s.stock[q.crop]>=q.qty))return false;for(const q of items)s.stock[q.crop]-=q.qty;save();refresh(true);return true},addSeeds:(crop,n)=>{s.seeds[crop]+=n;save();refresh(true)},stockTotal,rehome:()=>agri.rehome(),relayout,hasWork:()=>!!active||queue.length>0,isBatchMode:()=>batch||!!swipe,pointerDown,openRobot,openStock,harvestAll,closePopups:closePopup,robotActor,warehouseVisitors};
 };

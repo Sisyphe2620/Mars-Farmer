@@ -86,7 +86,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   if(id==="robotStation"){const it=byKey.robot,c=it.cost?.ore||0,ch=chapter();
    if(ch<it.chapter){const miss=(C.chapters[ch-1]?.need||[]).filter(k=>!has(k)).map(k=>byKey[k].name);return "农业机器人已经准备好了，但它需要一座纳米机器人工作站。\n工作站属于第"+it.chapter+"章，先完成第"+ch+"章："+(miss.length?"还差 "+miss.join("、"):"把第一批作物收进库存")+"。"}
    const base="农业机器人已经准备好了，但它需要一个家。点击底部「建造」，建一座纳米机器人工作站（矿石 "+c+"）。";
-   return s.ore<c?base+"\n矿石还差 "+(c-s.ore)+" 块——"+(has("mining")?"点击采掘站进入矿石拓荒，Bob 会去挖。":"先建一座采掘站。"):base}
+   return s.ore<c?base+"\n矿石还差 "+(c-s.ore)+" 块——"+(has("mining")?"点击采掘站进入矿石拓荒，派纳米挖矿机器人去挖。":"先建一座采掘站。"):base}
   if(id==="farmland"&&byKey.farmland.needWater&&waterCap()<=count("farmland"))return "水资源提取站还没完工，农田需要它供水。等 Bob 建好水站再开垦。";
   const msg=C.steps.find(q=>q.id===id)?.msg||null;
   if(msg&&id!=="seeds"){const c=byKey[id].cost?.ore||0;if(s.ore<c)return msg+"\n（需要矿石 "+c+"，当前 "+s.ore+"。"+(has("mining")?"点击采掘站进入矿石拓荒补充。":"")+"）"}
