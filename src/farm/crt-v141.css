@@ -426,3 +426,9 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 /* V0.40.1 wider popup, smaller level buttons */
 #farm-cell-pop{max-width:min(86%,260px);min-width:190px}
 #farm-cell-pop .farm-plan-row .farm-lv-btn{min-height:28px;padding:0 8px;font-size:11px;flex:0 0 auto;max-width:48%}
+
+/* V0.40.3 inventory overview: coins / ore rows styled like the table header; crop list scrolls */
+#farm-panel .farm-stock-sum{display:flex;flex-direction:column;gap:2px;margin:0 0 2px}#farm-panel .farm-stock-sum[hidden]{display:none}
+#farm-panel .stock-sum-row{display:flex;justify-content:space-between;padding:3px 6px;background:#302c30;color:#d6c2a1;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}#farm-panel .stock-sum-row b{color:#b4ed91;font-weight:600}
+#farm-panel .farm-stock-scroll{max-height:min(40vh,220px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#farm-panel .farm-stock-table thead th{position:sticky;top:0;background:#302c30;z-index:1}
