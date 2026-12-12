@@ -1,7 +1,7 @@
-# 项目交接 · V0.40.9（2026-12-12）
+# 项目交接 · V0.40.10（2026-12-12）
 
-## 最新接手须知（V0.40.9，优先于下面所有历史记录）
-- 仓库 Sisyphe2620/Mars-Farmer，分支 main，最新提交 V0.40.9；唯一测试网址 https://sisyphe2620.github.io/Mars-Farmer/ （GitHub Pages 自动部署，用 `gh run list -R Sisyphe2620/Mars-Farmer -L 1` 看结果）。
+## 最新接手须知（V0.40.10，优先于下面所有历史记录）
+- 仓库 Sisyphe2620/Mars-Farmer，分支 main，最新提交 V0.40.10；唯一测试网址 https://sisyphe2620.github.io/Mars-Farmer/ （GitHub Pages 自动部署，用 `gh run list -R Sisyphe2620/Mars-Farmer -L 1` 看结果）。
 - 用户偏好：中文回复；一批意见发完说“好了”再统一改；只改要求的部分；进度汇报简短；新玩法先给方案再做。每次改动：跑全部测试 → 升版本 → 一版一提交推送 → 更新 PROGRESS/HANDOFF/GAME_DESIGN → 查 Pages 部署 → 说明测了什么（Node / 本地 Chrome / 手机未测）。小改动（文字、小修复）不做本地浏览器测试，只跑 Node；等有大改动做浏览器测试时一并补测（用户2026-12-11）。
 - 升版本只用 `python3 tools/bump-version.py 旧 新`（不要全局替换版本号，曾误改代码注释）。测试：`for t in tests/*.js; do node $t; done`（18 组）。
 - 本地浏览器测试：仓库根目录 `python3 -m http.server 8765`，Playwright + /usr/bin/google-chrome，视口 390×844。注入存档要用 `add_init_script` 在页面脚本前写 localStorage（页面运行中会定时覆盖存档）。地图坐标换算：`box.x+2+(x-camera.x)*(box.w-4)/240`，y 同理用 368。
@@ -19,7 +19,7 @@
 - 作物生长：2/2.5/3/4 分钟，首批 30 秒教学（data/farm-v14.js）；老逻辑测试用 V0.14 时长夹具。
 
 ### 待办 / 未定
-- 所有 V0.34–V0.40.9 功能都未在手机实机验收。
+- 所有 V0.34–V0.40.10 功能都未在手机实机验收。
 - 未定：火星币（采矿）是否与基地金币合并（建议分开）；“无尽矿区”程序生成关卡（已向用户提议，未确认）；第二章以后的章节过场与日志文字未写。
 - 生图提示词不入库；新素材先定清单与规格。
 

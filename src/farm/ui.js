@@ -295,7 +295,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   // V0.39.3: one row per level; the next level carries「升级」(player must tap it; if not allowed a bubble lists what is missing). Crop choice appears only from Lv.2.
   const names=["","浇水","播种","收获"];
   for(let L=1;L<=3;L++){const row=document.createElement("div");row.className="farm-lv-row"+(L<=lv?"":" farm-lv-off");const t=document.createElement("span");t.textContent="Lv."+L+" · "+names[L];row.append(t);
-   if(L===lv+1){if(o.r.upg)row.append(btn("升级中…",()=>{},"farm-lv-btn"));else{const b=btn("升级",()=>{const qi=A.robotUpgradeInfo?.(L);if(qi?.ok){if(upgradeBot(o,Date.now()))redo();return}
+   if(L===lv+1){if(o.r.upg)row.append(btn("升级中…",()=>{},"farm-lv-btn"));else{const b=btn("升级",()=>{const qi=A.robotUpgradeInfo?.(L);if(qi?.ok){if(upgradeBot(o,Date.now())){redo();closeCellPop()}return}/* V0.40.10: close the popup after a successful upgrade so the player sees the robot drive home */
      row.querySelector(".farm-tip")?.remove();const tip=document.createElement("div");tip.className="farm-tip";tip.textContent=!qi?"现在还不能升级。":/工作站/.test(qi.text)?qi.text+"。":"材料不够："+qi.text;row.append(tip);setTimeout(()=>tip.remove(),3000)},"farm-lv-btn");row.append(b)}}
    planRow.append(row);
    if(L===2&&lv>=2){const pick=document.createElement("div");pick.className="farm-plan-pick";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
@@ -491,7 +491,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const head=document.createElement("div");head.className="farm-cell-text";head.textContent="农业机器人 #"+i+" · Lv."+lv+"（"+abil+"）";const sub=document.createElement("div");sub.className="robot-pop-sub";sub.textContent="负责农田："+(robotPlotsOf(h).length?robotPlotsOf(h).map(k=>k+1).join("、"):"无")+"（最多 4 块）";rpop.append(head,sub);
   const btn=(txt,fn,dis)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;b.disabled=!!dis;b.onclick=fn;rpop.append(b);return b};
   btn("接管农田",()=>{rpop.hidden=true;startAssign(h)});
-  if(r.upg)btn("升级中 → Lv."+r.upg.to+"（还剩 "+dur(r.upg.until-now)+"）",()=>{},true);else if(lv<3){const q=A.robotUpgradeInfo?.(lv+1);btn(q?.text||"升级",()=>{if(upgradeBot(h,Date.now()))renderRobotPop()},!q?.ok)}
+  if(r.upg)btn("升级中 → Lv."+r.upg.to+"（还剩 "+dur(r.upg.until-now)+"）",()=>{},true);else if(lv<3){const q=A.robotUpgradeInfo?.(lv+1);btn(q?.text||"升级",()=>{if(upgradeBot(h,Date.now())){rpop.hidden=true;rpopBot=null}},!q?.ok)}
   btn("关闭",()=>{rpop.hidden=true;rpopBot=null});rpop.hidden=false;
   try{const a=h.actor,cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(a.x-(A.cameraX?.()||0))/W,sy=(a.y-14)/H,half=(rpop.offsetWidth||160)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);rpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";rpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
  function startAssign(h){assign={h,set:new Set(robotPlotsOf(h))};renderAssign()}
