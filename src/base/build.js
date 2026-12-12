@@ -21,7 +21,7 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   return fresh(legacy?"test":"story");
  }
  let s=load();
- if(s.mode==="story"&&s.wipe){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.saveKey&&k!==C.backupKey)keys.push(k)}}catch(_){}for(const k of keys)try{storage.removeItem(k)}catch(_){}delete s.wipe}
+ if(s.mode==="story"&&s.wipe){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.saveKey&&k!==C.backupKey&&!k.startsWith("mars-slot-"))keys.push(k)}}catch(_){}for(const k of keys)try{storage.removeItem(k)}catch(_){}delete s.wipe}
  const save=()=>{try{storage.setItem(C.saveKey,JSON.stringify(s))}catch(_){}};save();
  const story=()=>s.mode==="story";
  const has=key=>!story()||!!byKey[key]?.start||!!s.built[key];
@@ -134,13 +134,13 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const sol=now=>Math.max(1,Math.floor((now-s.startAt)/86400000)+1);
  function finishIntro(){s.introDone=true;save()}
  // Starting the story backs up every Mars save so the full test layout can be restored later.
- function newStory(){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
+ function newStory(o){const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey&&!k.startsWith("mars-slot-"))keys.push(k)}}catch(_){}
   const backup={};for(const k of keys)backup[k]=storage.getItem(k);
-  try{if(!story()||!storage.getItem(C.backupKey))storage.setItem(C.backupKey,JSON.stringify(backup))}catch(_){}
+  try{if(!o?.noBackup&&(!story()||!storage.getItem(C.backupKey)))storage.setItem(C.backupKey,JSON.stringify(backup))}catch(_){}
   for(const k of keys)try{storage.removeItem(k)}catch(_){}
   s=fresh("story");s.wipe=true;save()}
  function restoreTest(){let backup=null;try{backup=JSON.parse(storage.getItem(C.backupKey))}catch(_){}
-  const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey)keys.push(k)}}catch(_){}
+  const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey&&!k.startsWith("mars-slot-"))keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
  return {get state(){return s},stationLevel,stationNext,upgradeStation,robotUpInfo,payRobotUp,setStationLevel,waterCap,goal,count,powerSupply,powerUse,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
