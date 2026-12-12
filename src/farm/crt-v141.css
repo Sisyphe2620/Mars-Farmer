@@ -394,7 +394,7 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #assign-bar{position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:min(92%,340px);padding:6px 8px;background:rgba(20,30,28,.92);border:2px solid #b6ff8a;border-radius:6px;color:#d7f2c4;font:700 12px system-ui}
 #assign-bar span{flex:1}#assign-bar button{min-height:32px;padding:0 10px;font:700 12px system-ui;background:#d8c9ad;color:#2f2925;border:2px solid #4c4540}
 #farm-cell-pop .farm-plan-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font:500 11px system-ui;color:#d7f2c4}#farm-cell-pop .farm-plan-row[hidden]{display:none}
-#farm-cell-pop .farm-plan-row span{width:100%}#farm-cell-pop .farm-plan-row button{min-height:28px;padding:0 6px;font-size:11px}
+#farm-cell-pop .farm-plan-head,#farm-cell-pop .farm-plan-pick{display:flex;gap:4px;align-items:center;width:100%;flex-wrap:wrap}#farm-cell-pop .farm-plan-head span{flex:1 1 auto}#farm-cell-pop .farm-plan-pick select{min-height:28px;font-size:12px;flex:1 1 70px}#farm-cell-pop .farm-plan-row .robot-pop-sub{width:100%;opacity:.85}#farm-cell-pop .farm-plan-row button[aria-pressed=true]{outline:2px solid #b6ff8a}#farm-cell-pop .farm-plan-row button{min-height:28px;padding:0 6px;font-size:11px}
 #station-panel .farm-stock-head strong{flex:1}#station-panel .farm-stock-head button{flex:none;min-width:56px}
 #station-panel .build-res{margin:5px 2px 4px;font:600 11px ui-monospace,monospace;color:#efe1c4}
 #station-panel .build-list{display:flex;flex-direction:column;gap:5px;max-height:min(46vh,330px);overflow:auto}

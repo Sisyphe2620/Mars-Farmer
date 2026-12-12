@@ -77,6 +77,13 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
     for(const j of candidates){const p=service(cells[j.id]);if(nav.go(actor,p.x,p.y)){r.task={...j,phase:"walk",elapsed:0};r.idleMs=0;r.returning=false;r.inside=false;changed=true;break}}
     if(!r.task){
      const wake=r.harvestOn?Math.min(Infinity,...cells.filter(q=>covered(q.id)&&!reserved(q.id)&&s.tiles[q.id].phase==="growing").map(q=>s.tiles[q.id].wateredAt+(M.growMs?M.growMs(s.tiles[q.id]):C.growthMs[s.tiles[q.id].crop])-cursor).filter(ms=>ms>0)):Infinity;
+     // V0.39.0 story: robots wait beside their own fields, or outside the workstation when they have none (never hide inside).
+     const park=globalThis.MarsAgriPark?.(r);
+     if(park){r.inside=false;r.returning=false;r.idleMs=0;const pt=nav.nearest(park.x,park.y)||park;
+      if(Math.hypot(actor.x-pt.x,actor.y-pt.y)<.5){nav.stop(actor);return wake<=budget?wake:null}
+      const end=actor.route.at(-1);if(!end||Math.hypot(end.x-pt.x,end.y-pt.y)>.5){if(!nav.go(actor,pt.x,pt.y)){nav.stop(actor);return wake<=budget?wake:null}changed=true}
+      const ms=distance()/conf.speed*1000,used=Math.min(ms,budget,wake);nav.step(actor,used/1000,conf.speed);changed=true;
+      if(used+1e-6<ms)return used+1e-6<budget?used:null;actor.x=pt.x;actor.y=pt.y;nav.stop(actor);return used}
      if(r.inside)return wake<=budget?wake:null;
      if(!r.returning){
       const remaining=Math.max(0,conf.idleReturnMs-r.idleMs),wait=Math.min(remaining,budget,wake);

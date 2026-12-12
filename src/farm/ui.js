@@ -280,8 +280,15 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function openCellPop(q){cellPop=q;if(s.tiles[q.id]&&M.action(s.tiles[q.id],now)==="plant"&&!s.seeds[currentCrop()]){const k=s.seeds.findIndex(n=>n>0);if(k>=0)seed.value=String(k)}refresh(true)}
  // V0.36.0: in the story, each field carries its own planting plan that robots (Lv.2+) follow.
  const planRow=document.createElement("div");planRow.className="farm-plan-row";try{pop.insertBefore(planRow,popAct)}catch(_){pop.append?.(planRow)}
- function renderPlanRow(q){if(!STORY()||!agri.r.unlocked){planRow.hidden=true;return}const k=Math.floor(q.id/4),cur=s.plotPlan[k];planRow.hidden=false;planRow.textContent="";const lab=document.createElement("span");lab.textContent="机器人在这块田种：";planRow.append(lab);
-  const opts=[...C.names.map((n,i)=>[i,n]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0),[-1,"不种"]];for(const [i,n] of opts){const b=document.createElement("button");b.type="button";b.textContent=n;b.setAttribute("aria-pressed",String(i===-1?!(Number.isInteger(cur)&&cur>=0):cur===i));b.onclick=()=>{s.plotPlan[k]=i;for(const h of allBots())syncStory(h);save();renderPlanRow(q)};planRow.append(b)}}
+ function renderPlanRow(q){const k=Math.floor(q.id/4),o=STORY()&&agri.r.unlocked?ownerOf(k):null;if(!o){planRow.hidden=true;return}planRow.hidden=false;planRow.textContent="";
+  const n=allBots().indexOf(o)+1,lv=o.r.level|0,cur=planOf(k),head=document.createElement("div");head.className="farm-plan-head";const lab=document.createElement("span");lab.textContent="该农田已被农业机器人 #"+n+" 托管";
+  const off=document.createElement("button");off.type="button";off.textContent="取消托管";off.onclick=()=>{o.r.plots=robotPlotsOf(o).filter(x=>x!==k);advanceAll(Date.now());for(const h of allBots())syncStory(h);save();setMessage((k+1)+" 号田已取消托管，回到你亲手照料。");renderPlanRow(q)};head.append(lab,off);planRow.append(head);
+  const row=document.createElement("div");row.className="farm-plan-pick";const l2=document.createElement("span");l2.textContent="种植：";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
+  const opts=[...C.names.map((nm,i)=>[i,nm+(s.seeds[i]>0?"":"（无种子）")]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0||cur===i),[-1,"不种"]];const ac=autoCrop();
+  for(const [i,nm] of opts){const op=document.createElement("option");op.value=String(i);op.textContent=nm;sel.append(op)}
+  const autoOn=cur===-2;sel.value=String(autoOn?(ac>=0?ac:-1):cur);sel.disabled=lv<2||autoOn;sel.onchange=()=>{s.plotPlan[k]=Number(sel.value);for(const h of allBots())syncStory(h);save();renderPlanRow(q)};
+  const au=document.createElement("button");au.type="button";au.textContent="系统自动分配";au.setAttribute("aria-pressed",String(autoOn));au.disabled=lv<2;au.onclick=()=>{s.plotPlan[k]=autoOn?(ac>=0?ac:-1):-2;for(const h of allBots())syncStory(h);save();renderPlanRow(q)};
+  row.append(l2,sel,au);planRow.append(row);const note=document.createElement("div");note.className="robot-pop-sub";note.textContent=lv<2?"Lv.1 只负责浇水，升到 Lv.2 才能播种。":autoOn?"自动：种库存最少的作物"+(ac>=0?"（现在是"+C.names[ac]+"）":"")+"。":"";if(note.textContent)planRow.append(note)}
  function closeCellPop(){if(batchIds){batchIds=null;bpop.hidden=true}if(!cellPop)return;cellPop=null;pop.hidden=true}
  function renderCellPop(busy){
   if(!cellPop||batch||(active?.id===cellPop.id)||queue.some(j=>j.id===cellPop.id)){pop.hidden=true;cellPop=null;return}
@@ -416,13 +423,16 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  function openRobot(){if(!agri.ready()){setMessage("机器人工作站：累计收获入库 "+C.agri.unlockHarvests+" 格并完成一次批量作业后解锁。");return false}if(active||queue.length||batch){setMessage("作业进行中，完成后再打开机器人工作站。");return false}botBtn.onclick();return popup==="robot"}
  function openStock(){if(batch)return false;setPopup("stock");refresh(true);return true} // V0.29.10: stock can be viewed while the astronaut works
  // Held tools and carried produce stay above the actor, separate from ground markers.
- function overlay(){robotBubble();if(!s.opened)return;drawAssign();robotEffect();if(robotActor())for(const h of helpers)robotEffect(h);if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
+ // V0.39.0: a robot without fields asks to be tapped.
+ function taskBubbles(){if(!STORY()||!robotActor())return;for(const h of allBots()){if(h.r.inside||h.r.upg||robotPlotsOf(h).some(k=>plotOn(k*4)))continue;const a=h.actor,txt="点我分配任务",bob=Math.floor(now/500)%2;c.save();c.font="6px sans-serif";const w=Math.ceil(c.measureText(txt).width)+6,x=Math.round(a.x-w/2),y=Math.round(a.y-24-bob);
+  c.fillStyle="#3e2b27";c.fillRect(x-1,y-1,w+2,11);c.fillStyle="#efe1c4";c.fillRect(x,y,w,9);c.fillStyle="#3e2b27";c.fillRect(Math.round(a.x)-1,y+10,3,2);c.fillStyle="#3e2b27";c.textBaseline="middle";c.fillText(txt,x+3,y+5);c.restore()}}
+ function overlay(){robotBubble();taskBubbles();if(!s.opened)return;drawAssign();robotEffect();if(robotActor())for(const h of helpers)robotEffect(h);if(!active)return;watering();if(active.phase==="deliver")draw("D05_"+String(active.carry).padStart(2,"0"),player.x+6,player.y-6);
  }
  // V0.32.0 extra agri robots: each has its own runtime state in s.helpers[i] (via a proxy), copies the first robot's settings and skips cells another worker has claimed.
  s.helpers=Array.isArray(s.helpers)?s.helpers.slice(0,8):[];
  function helperProxy(i){return new Proxy(s,{get:(o,k)=>k==="agri"?o.helpers[i]:o[k],set:(o,k,v)=>{if(k==="agri")o.helpers[i]=v;else o[k]=v;return true},deleteProperty:(o,k)=>{if(k==="agri")o.helpers[i]=null;else delete o[k];return true}})}
  function syncHelper(h){const r=agri.r,q=h.r;if(!q.unlocked)return;for(const k of ["enabled","held","level","waterOn","plantOn","harvestOn","mask"])q[k]=r[k];q.plan=r.plan.slice();if(r.scope){q.scope=r.scope;q.managed=(r.managed||[]).slice();q.excluded=(r.excluded||[]).slice();q.cellPlan=r.cellPlan||{}}else{delete q.scope;delete q.managed;delete q.excluded;delete q.cellPlan}}
- function makeHelper(i,at){let h=null;h=window.createMarsAgri(helperProxy(i),C,MC,A.robotNav||roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id)||agri.r.task?.id===id||helpers.some(o=>o!==h&&o.r.task?.id===id),at);if(!h.r.unlocked&&agri.r.unlocked){h.activate(at,true);h.r.at=at;if(STORY()){h.r.level=1;h.r.plots=[];claimFree(h)}}syncBot(h);return h}
+ function makeHelper(i,at){let h=null;h=window.createMarsAgri(helperProxy(i),C,MC,A.robotNav||roadNav,cells,service,id=>active?.id===id||queue.some(j=>j.id===id)||agri.r.task?.id===id||helpers.some(o=>o!==h&&o.r.task?.id===id),at);if(!h.r.unlocked&&agri.r.unlocked){h.activate(at,true);h.r.at=at;if(STORY()){h.r.level=1;h.r.plots=[]}}syncBot(h);return h}
  for(let i=0;i<s.helpers.length;i++)helpers.push(makeHelper(i,now));
  // V0.36.0 story robots: every robot owns up to 4 plots, its own level (≤ workstation level) and upgrades; crops are planned per plot (s.plotPlan).
  s.plotPlan=Array.isArray(s.plotPlan)?s.plotPlan:[];
@@ -430,29 +440,39 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const builtPlots=()=>plots.map((p,k)=>k).filter(k=>plotOn(k*4));
  function robotPlotsOf(h){if(!Array.isArray(h.r.plots))h.r.plots=[];return h.r.plots}
  function claimFree(h){const taken=new Set(allBots().filter(o=>o!==h).flatMap(robotPlotsOf)),mine=robotPlotsOf(h);for(const k of builtPlots())if(mine.length<4&&!taken.has(k)&&!mine.includes(k))mine.push(k)}
- function syncStory(h){const r=h.r;if(!r.unlocked)return;const ps=robotPlotsOf(h).filter(k=>plotOn(k*4));r.scope="custom";r.managed=ps.flatMap(k=>[0,1,2,3].map(i=>k*4+i));r.excluded=[];r.plan=[-1,-1,-1,-1];const cp={};for(const id of r.managed){const v=s.plotPlan[Math.floor(id/4)];if(Number.isInteger(v)&&v>=0&&v<C.names.length)cp[id]=v}r.cellPlan=cp;r.waterOn=true;r.plantOn=r.level>=2;r.harvestOn=r.level>=3;if(!r.upg)r.enabled=true;else r.enabled=false}
+ function syncStory(h){const r=h.r;if(!r.unlocked)return;const ps=robotPlotsOf(h).filter(k=>plotOn(k*4));r.scope="custom";r.managed=ps.flatMap(k=>[0,1,2,3].map(i=>k*4+i));r.excluded=[];r.plan=[-1,-1,-1,-1];const cp={},auto=autoCrop();for(const id of r.managed){const v=planOf(Math.floor(id/4)),c=v===-2?auto:v;if(Number.isInteger(c)&&c>=0&&c<C.names.length)cp[id]=c}r.cellPlan=cp;r.waterOn=true;r.plantOn=r.level>=2;r.harvestOn=r.level>=3;if(!r.upg)r.enabled=true;else r.enabled=false}
+ // V0.39.0: a plot's plan is a crop, -1 (不种) or -2 (系统自动分配, the default): the crop with the least stock among those with seeds.
+ function planOf(k){const v=s.plotPlan[k];return Number.isInteger(v)&&v>=-2&&v<C.names.length?v:-2}
+ function autoCrop(){let best=-1;for(let i=0;i<C.names.length;i++)if(s.seeds[i]>0&&(best<0||s.stock[i]<s.stock[best]))best=i;return best}
+ const ownerOf=k=>allBots().find(h=>robotPlotsOf(h).includes(k))||null;
+ // V0.39.0: idle story robots wait beside their first field, or outside the workstation (side by side) when they have none.
+ globalThis.MarsAgriPark=r=>{if(!STORY()||r.upg)return null;const bots=allBots(),i=bots.findIndex(h=>h.r===r);if(i<0)return null;const ks=robotPlotsOf(bots[i]).filter(k=>plotOn(k*4));
+  if(ks.length){const p=plots[ks[0]],n=bots.filter((h,j)=>j<i&&robotPlotsOf(h).filter(k=>plotOn(k*4))[0]===ks[0]).length;return {x:p.x+8+n*12,y:p.y+31}}
+  const hm=C.agri.home,n=bots.filter((h,j)=>j<i&&!robotPlotsOf(h).some(k=>plotOn(k*4))).length;return {x:hm.x-16+n*11,y:hm.y+8}};
  function storyMigrate(){if(!STORY())return;for(const h of allBots()){if(Array.isArray(h.r.plots))continue;h.r.plots=h.r.scope==="custom"?[...new Set((h.r.managed||[]).map(id=>Math.floor(id/4)))].filter(k=>plotOn(k*4)).slice(0,4):[];if(!h.r.plots.length)claimFree(h)}if(agri.r.unlocked){s.robotGuide="done";s.robot2Guide=s.robot2Guide||"done"}}
  function botUpgradeTick(at){for(const h of allBots()){const u=h.r.upg;if(u&&at>=u.until){h.r.level=u.to;delete h.r.upg;h.r.enabled=true;setMessage("农业机器人 #"+(allBots().indexOf(h)+1)+" 升级到 Lv."+u.to+(u.to>=3?"：可以自动收获入库了。":u.to>=2?"：可以按田里的种植计划自动播种了。":"。"));save()}}}
  function robotInfo(){return allBots().map((h,i)=>({n:i+1,level:h.r.level|0,plots:robotPlotsOf(h).map(k=>k+1),upg:h.r.upg?{to:h.r.upg.to,left:Math.max(0,h.r.upg.until-now)}:null,busy:!!h.r.task}))}
- function activateStory(at){if(agri.r.unlocked||!agri.ready())return false;agri.activate(at,true);agri.r.level=1;agri.r.plots=[];claimFree(agri);s.robotGuide="done";s.robot2Guide="done";syncStory(agri);save();refresh(true);return true}
+ function activateStory(at){if(agri.r.unlocked||!agri.ready())return false;agri.activate(at,true);agri.r.level=1;agri.r.plots=[];s.robotGuide="done";s.robot2Guide="done";syncStory(agri);save();refresh(true);return true}
  function upgradeBot(h,at){const to=(h.r.level|0)+1;if(h.r.upg||to>3)return false;const ok=A.robotUpgrade?.(to);if(!ok)return false;advanceAll(at);h.r.upg={to,until:at+ok.ms};h.r.enabled=false;save();setMessage("农业机器人 #"+(allBots().indexOf(h)+1)+" 回工作站升级，约 "+Math.round(ok.ms/60000)+" 分钟。");return true}
  // Robot popover (tap a robot on the map) and plot-assignment mode (tap fields, then 确定).
  const rpop=document.createElement("div");rpop.id="robot-pop";rpop.hidden=true;stage?.append?.(rpop);let rpopBot=null;
  const abar=document.createElement("div");abar.id="assign-bar";abar.hidden=true;stage?.append?.(abar);let assign=null;
  function botAt(x,y){for(const h of allBots()){if(h.r.inside)continue;const a=h.actor;if(Math.hypot(a.x-x,a.y-6-y)<10)return h}return null}
  function openRobotPop(h){rpopBot=h;renderRobotPop()}
- function renderRobotPop(){const h=rpopBot;if(!h||!h.r.unlocked){rpop.hidden=true;rpopBot=null;return}const i=allBots().indexOf(h)+1,r=h.r,lv=r.level|0,abil=["","浇水","浇水 · 播种","浇水 · 播种 · 收获"][lv]||"";rpop.textContent="";
+ function renderRobotPop(){const h=rpopBot;if(!h||!h.r.unlocked){rpop.hidden=true;rpopBot=null;return}const i=allBots().indexOf(h)+1,r=h.r,lv=r.level|0,abil=["","只负责浇水","浇水 · 播种","浇水 · 播种 · 收获"][lv]||"";rpop.textContent="";
   const head=document.createElement("div");head.className="farm-cell-text";head.textContent="农业机器人 #"+i+" · Lv."+lv+"（"+abil+"）";const sub=document.createElement("div");sub.className="robot-pop-sub";sub.textContent="负责农田："+(robotPlotsOf(h).length?robotPlotsOf(h).map(k=>k+1).join("、"):"无")+"（最多 4 块）";rpop.append(head,sub);
   const btn=(txt,fn,dis)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;b.disabled=!!dis;b.onclick=fn;rpop.append(b);return b};
-  btn("分配田地",()=>{rpop.hidden=true;startAssign(h)});
+  btn("接管农田",()=>{rpop.hidden=true;startAssign(h)});
   if(r.upg)btn("升级中 → Lv."+r.upg.to+"（还剩 "+dur(r.upg.until-now)+"）",()=>{},true);else if(lv<3){const q=A.robotUpgradeInfo?.(lv+1);btn(q?.text||"升级",()=>{if(upgradeBot(h,Date.now()))renderRobotPop()},!q?.ok)}
   btn("关闭",()=>{rpop.hidden=true;rpopBot=null});rpop.hidden=false;
   try{const a=h.actor,cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(a.x-(A.cameraX?.()||0))/W,sy=(a.y-14)/H,half=(rpop.offsetWidth||160)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);rpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";rpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
  function startAssign(h){assign={h,set:new Set(robotPlotsOf(h))};renderAssign()}
- function renderAssign(){if(!assign){abar.hidden=true;return}abar.textContent="";const tx=document.createElement("span");tx.textContent="点选农业机器人 #"+(allBots().indexOf(assign.h)+1)+" 负责的农田："+assign.set.size+"/4";
-  const ok=document.createElement("button");ok.type="button";ok.textContent="确定";ok.onclick=()=>{const ks=[...assign.set];for(const o of allBots())if(o!==assign.h)o.r.plots=robotPlotsOf(o).filter(k=>!ks.includes(k));assign.h.r.plots=ks;advanceAll(Date.now());for(const o of allBots())syncStory(o);save();setMessage("农业机器人 #"+(allBots().indexOf(assign.h)+1)+" 现在负责 "+(ks.length?ks.map(k=>k+1).join("、")+" 号田":"0 块田")+"。");assign=null;renderAssign()};
+ function renderAssign(){if(!assign){abar.hidden=true;return}abar.textContent="";const tx=document.createElement("span");
+  if(assign.ask!=null){const k=assign.ask,o=ownerOf(k);tx.textContent=(k+1)+" 号田归农业机器人 #"+(allBots().indexOf(o)+1)+" 管，要转过来吗？";const yes=document.createElement("button");yes.type="button";yes.textContent="转过来";yes.onclick=()=>{assign.set.add(k);assign.ask=null;renderAssign()};const nob=document.createElement("button");nob.type="button";nob.textContent="不用";nob.onclick=()=>{assign.ask=null;renderAssign()};abar.append(tx,yes,nob);abar.hidden=false;return}
+  tx.textContent="请在地图上点选农田（农业机器人 #"+(allBots().indexOf(assign.h)+1)+"）："+assign.set.size+"/4";
+  const ok=document.createElement("button");ok.type="button";ok.textContent="确定";ok.onclick=()=>{const ks=[...assign.set];for(const o of allBots())if(o!==assign.h)o.r.plots=robotPlotsOf(o).filter(k=>!ks.includes(k));assign.h.r.plots=ks;advanceAll(Date.now());for(const o of allBots())syncStory(o);save();setMessage("农业机器人 #"+(allBots().indexOf(assign.h)+1)+" 现在负责 "+(ks.length?ks.map(k=>k+1).join("、")+" 号田，正赶过去。":"0 块田，回工作站外待命。"));assign=null;renderAssign()};
   const no=document.createElement("button");no.type="button";no.textContent="取消";no.onclick=()=>{assign=null;renderAssign()};abar.append(tx,ok,no);abar.hidden=false}
- function assignTap(x,y){const q=hit(x,y);if(!q)return;const k=Math.floor(q.id/4);if(assign.set.has(k))assign.set.delete(k);else if(assign.set.size>=4){setMessage("一台机器人最多负责 4 块田。");return}else assign.set.add(k);renderAssign()}
+ function assignTap(x,y){const q=hit(x,y);if(!q||assign.ask!=null)return;const k=Math.floor(q.id/4);if(assign.set.has(k))assign.set.delete(k);else if(assign.set.size>=4){setMessage("一台机器人最多负责 4 块田。");return}else{const o=ownerOf(k);if(o&&o!==assign.h){assign.ask=k;renderAssign();return}assign.set.add(k)}renderAssign()}
  function drawAssign(){const sel=assign?assign.set:null;if(!STORY()||!agri.r.unlocked)return;if(!sel&&!rpopBot)return;const focus=assign?assign.h:rpopBot;allBots().forEach((h,i)=>{for(const k of (h===focus&&sel)?[...sel]:robotPlotsOf(h)){const p=plots[k];if(!p||!plotOn(k*4))continue;const mine=h===focus;c.strokeStyle=mine?"#b6ff8a":"rgba(239,225,196,.55)";c.lineWidth=mine?1:.5;c.strokeRect(p.x-2.5,p.y-2.5,45,30);c.fillStyle=mine?"#b6ff8a":"rgba(239,225,196,.8)";c.fillRect(p.x-2,p.y-6,7,4);c.fillStyle="#1b2425";c.font="4px monospace";c.fillText("#"+(i+1),p.x-1.5,p.y-2.8)}})}
  function addHelper(at){if(!agri.r.unlocked)return false;s.helpers.push(null);helpers.push(makeHelper(s.helpers.length-1,at));save();return true}
  storyMigrate();
