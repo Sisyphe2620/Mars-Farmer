@@ -435,6 +435,18 @@
       "note": "supply crates beside the landing pad (story mode)"
     },
     {
+      "id": "E08",
+      "path": "buildings/E08_minecart.png",
+      "implementation": "sprite_pending",
+      "count": 3,
+      "size": [
+        72,
+        24
+      ],
+      "status": "planned_v0.40.0_procedural_placeholder",
+      "note": "auto-mining cart beside the mining station; 3 frames 24x24 left to right: empty, half, full; until delivered the game draws a procedural cart (index.html drawCarts)"
+    },
+    {
       "id": "K01",
       "path": "cutscenes/K01_habitat_window.png",
       "implementation": "sprite",

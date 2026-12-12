@@ -36,7 +36,7 @@ check(w.MarsFarmModel.restore(JSON.stringify(state())).tiles.slice(12,16).every(
 const frameCode=html.slice(html.indexOf("function render(){"),html.indexOf("function loop(ts)"));check(frameCode.indexOf("farm.groundOverlay()")>frameCode.indexOf("plots.forEach(fieldCrops)")&&frameCode.indexOf("farm.groundOverlay()")<frameCode.indexOf("objects.sort"),"field frames drawn after crops before actor sprites");check(html.includes("render();if(farm)farm.overlay();bobEncounter.draw"),"held effects and speech above scene");
 check(html.includes("farm.soilRegions(p)")&&html.includes("farm?.waterPose()"),"render uses soil regions and pose");
 check(html.includes("y:280"),"robot road");for(let t=0;t<15;t+=.05)check(nav.onRoad(137+Math.abs((t*15)%70-35),280),"robot road points");
-check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.39.3"),"version");
+check(read("src/farm/crt-v141.css").includes("min-height:48px"),"seed size");check(html.includes("V0.40.0"),"version");
 for(const x of [28,46,75,93])for(const y of [173,207,240]){const actor={x:125,y:180};for(const [a,b] of [[x,y],[191,335],[125,180]]){check(nav.go(actor,a,b),"path exists");for(let i=0;actor.route.length&&i<2000;i++){nav.step(actor,.025);check(nav.onRoad(actor.x,actor.y),"off road")}check(!actor.route.length&&Math.hypot(actor.x-a,actor.y-b)<1.01,"arrival")}}
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new Function(m[1]);
 console.log("Farm road/CRT regression assertions:",checks);

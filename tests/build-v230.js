@@ -32,7 +32,7 @@ check(b.chapter()===1,"chapter 1 needs a harvest");fin(b,clock,{opened:true,harv
 check(b.chapter()===2&&b.message(clock+1,{opened:true}).includes("第1章「你好，火星」完成")&&b.message(clock+C.announceMs+1,{opened:true})===null,"chapter 1 complete announcement");
 check(b.view().find(v=>v.key==="robot").status!=="locked"&&b.view().find(v=>v.key==="trade").status==="locked","chapter 2 unlocked only");
 // Chapters 2-3 ore only; chapter 4 needs coins.
-check(b.view().find(v=>v.key==="robot").status==="gated"&&!b.start("robot",clock),"workstation waits for the harvest milestone");b.setFlag("robotReady",true);for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock)}clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
+check(b.view().find(v=>v.key==="robot").status==="gated"&&!b.start("robot",clock),"workstation waits for the harvest milestone");b.setFlag("robotReady",true);for(const k of ["warehouse","robot","pig"]){b.state.ore+=100;b.start(k,clock,{warehouse:{x:191,y:326},robot:{x:182,y:268}}[k])}/* V0.40.0: warehouse & workstation are multi */clock+=60000;fin(b,clock,{harvested:1});check(b.chapter()===3,"chapter 2 done");check(b.cap("ore")===300&&b.cap("produce")===200,"warehouse expands storage");
 check(b.view().filter(v=>v.chapter<=3).every(v=>!v.cost.coins),"chapters 1-3 ore only (no coin deadlock)");
 // V0.35.0 chapter 3「自己种的饭」: methane station + 6 plots + 60 harvests.
 check(b.chapter()===3&&!b.ordersOn(),"chapter 3 before trade");b.state.ore+=300;check(b.start("methane",clock),"methane station (needs the pig pen)");clock+=60000;fin(b,clock,{harvested:1});check(b.powerSupply()===19,"methane adds 8 power");for(const [x,y] of [[100,230],[130,230]])check(b.start("water",clock,{x,y}),"more water stations once powered");clock+=60000;fin(b,clock,{harvested:1});for(let k=0;k<5;k++)b.start("farmland",clock,{x:-200+k*45,y:300});clock+=60000;fin(b,clock,{harvested:30});check(b.chapter()===3&&b.goal({harvested:30}).text.includes("30/60"),"needs 60 harvests");fin(b,clock+1,{harvested:60});check(b.chapter()===4&&b.ordersOn(),"chapter 3 done, orders open");
@@ -55,14 +55,14 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");fin(q,999999,{});
  check(q.roads().some(r=>r.x===90&&r.h===52)&&q.roads().some(r=>r.x===200)&&q.view().find(v=>v.key==="road").status==="ok","paved and repeatable");
  q.state.multi.water=[{x:183,y:197},{x:200,y:197}]; check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland").length===1&&q.areaOf("farmland")[0].w===40,"one plot per farmland build");
- for(const x of [20,70,170]){q.state.ore+=20;check(q.start("farmland",0,{x,y:300}),"plot "+x)}q.state.ore+=20;check(!q.start("farmland",0,{x:10,y:200})&&q.view().find(v=>v.key==="farmland").status==="built","at most 4 plots");
+ for(const x of [20,70,170]){q.state.ore+=20;check(q.start("farmland",0,{x,y:300}),"plot "+x)}q.state.ore+=20;check(!q.start("farmland",0,{x:10,y:200})&&q.view().find(v=>v.key==="farmland").status==="water","V0.40: no plot cap, the 5th plot needs more water");
  fin(q,999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
  check(legacy.areaOf("farmland").length===4,"test layout keeps all four plots")}
 {const h=read("index.html"),u=read("src/farm/ui.js");check(h.includes("function applyFarmland()")&&h.includes("farm?.relayout?.()")&&h.includes("function draftRects(")&&u.includes("function relayout()")&&u.includes("A.freeService?.()"),"free road + farmland wiring")}
 // V0.27 guidance: robot ready but no workstation -> Sophie points to the build menu / mining.
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();for(const k of ["mining","water"]){q.state.ore+=30;q.start(k,0,{x:183,y:197})}fin(q,0,{});q.state.ore+=30;q.start("solar",0,{x:95,y:110});q.state.ore+=30;check(q.start("farmland",0,{x:17,y:179}),"farmland after water");fin(q,9e9,{opened:true,harvested:8});
  q.state.ore=3;const f={opened:true,harvested:8,robotReady:true};check(q.step(f)==="robotStation"&&q.message(9e9+1e6,f).includes("纳米机器人工作站")&&q.message(9e9+1e6,f).includes("采掘站"),"robot ready, no station, low ore -> build + mine hint");
- q.setFlag("robotReady",true);q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6);fin(q,9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
+ q.setFlag("robotReady",true);q.state.ore=40;check(!q.message(9e9+1e6,f).includes("还差"),"enough ore -> just build");q.start("robot",9e9+1e6,{x:182,y:268});fin(q,9e9+1e8,f);check(q.step(f)===null,"station built -> farm guide resumes");
  const q2=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q2.finishIntro();check(q2.step({opened:true,robotReady:true})==="mining","story steps still come first")}
 {const h=read("index.html");check(h.includes("window.MarsMiningStarter=()=>baseBuild.story()&&!baseBuild.has('robot')")&&read("src/terraforming/ui-v10.js").includes("function pickLevel()"),"one-robot starter vein before the workstation")}
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();q.start("mining",0);q.start("water",0,{x:183,y:197});check(q.arrive(5)&&!q.arrive(6)&&q.sites(6).filter(x=>!x.waiting).length===1,"Bob builds one site at a time");q["tick"](5+q.item("mining").buildMs,{});check(q.has("mining")&&q.sites(1e9)[0].waiting&&q.arrive(1e9),"next site starts when Bob arrives")}
@@ -71,7 +71,7 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  check(!Object.keys(q.item("farmland").cost).length&&fv()==="water"&&!q.start("farmland",0,{x:17,y:179}),"farmland free but needs a water station");
  q.start("water",0,{x:183,y:197});check(fv()==="water","a water site under construction does not supply yet");fin(q,0,{});check(q.waterCap()===2&&fv()==="ok","one station supplies 2 plots");
  const ore=q.state.ore;check(q.start("farmland",0,{x:17,y:179})&&q.start("farmland",0,{x:64,y:179})&&q.state.ore===ore&&fv()==="water","2 free plots, then water-limited");
- check(q.start("water",0,{x:150,y:230}),"second water station");fin(q,0,{});check(q.waterCap()===4&&fv()==="ok"&&q.view().find(v=>v.key==="water").status==="built","max 2 stations, 4 plots supplied");
+ check(q.start("water",0,{x:150,y:230}),"second water station");fin(q,0,{});check(q.waterCap()===4&&fv()==="ok"&&q.view().find(v=>v.key==="water").status==="ok"&&q.view().find(v=>v.key==="water").cost.ore===36,"V0.40: water stations unlimited, each one 1.5× dearer (16→24→36)");
  const st=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{water:true},pos:{water:{x:120,y:200}}})}),o=w.createMarsBaseBuild(C,st,"x");check(o.state.multi.water.length===1&&o.state.multi.water[0].x===120&&o.has("water")&&o.waterCap()===2,"old single water save keeps its station")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===5,"progress persists");
@@ -113,14 +113,14 @@ console.log("V0.29 cutscene assertions ok");
  const r2=w.createMarsBaseBuild(C,{getItem:k=>k==="mars-base-v023"?JSON.stringify(q.state):null,setItem(){},removeItem(){},get length(){return 0},key(){return null}},"x");check(r2.state.orders.offers.length===2&&r2.state.orders.shipped===1,"orders persist")}
 console.log("V0.31 order assertions ok");
 // V0.32.0 extra agri robots (purchase) and chapter-3 caps.
-{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();const v=()=>q.view().find(x=>x.key==="robotPlus");check(v().status==="locked"&&q.maxOf(q.item("farmland"))===4&&q.maxOf(q.item("water"))===2,"before chapter 3: no extra robots, 4 plots, 2 water");
- q.state.chapters=[1,2];check(v().status==="needs"&&q.maxOf(q.item("farmland"))===8&&q.maxOf(q.item("water"))===4,"chapter 3: caps 8 plots / 4 water; robot needs a workstation");
+{const q=w.createMarsBaseBuild(C,store(),"x");q.finishIntro();const v=()=>q.view().find(x=>x.key==="robotPlus");check(v().status==="locked"&&q.maxOf(q.item("farmland"))===64&&!q.maxOf(q.item("water")),"before chapter 3: no extra robots; V0.40 no plot/water caps (64 technical)");
+ q.state.chapters=[1,2];check(v().status==="needs","chapter 3: robot needs a workstation");
  q.state.built.robot=true;q.state.ore=40;check(v().status==="ok"&&v().cost.ore===40&&q.buy("robotPlus")&&q.state.ore===0&&q.state.bought.robotPlus===1,"second robot costs 40 ore");
  check(v().cost.coins===120&&v().status==="poor"&&!q.buy("robotPlus"),"third robot costs 120 coins");q.state.coins=320;check(q.buy("robotPlus")&&q.buy("robotPlus")&&v().status==="built"&&q.state.coins===0,"max 3 extra robots");
  const s2=store({"mars-base-v023":JSON.stringify(q.state)});check(w.createMarsBaseBuild(C,s2,"x").state.bought.robotPlus===3,"purchases persist")}
 // V0.32.0 farm model: 32 cells; older 16-cell saves are padded.
 {const r={};for(const p of ["data/farm-v14.js","src/farm/model.js"])new Function("window",read(p))(r);const FM=r.MarsFarmModel,old=FM.fresh();old.tiles=old.tiles.slice(0,16);old.harvested=5;old.tiles[0]={phase:"growing",crop:0,wateredAt:1};
- const s=FM.restore(JSON.stringify(old));check(s.tiles.length===32&&s.harvested===5&&s.tiles[0].phase==="growing"&&s.tiles[31].phase==="raw","16-cell save migrates to 32 cells")}
+ const s=FM.restore(JSON.stringify(old));check(s.tiles.length===256&&s.harvested===5&&s.tiles[0].phase==="growing"&&s.tiles[255].phase==="raw","16-cell save migrates to 256 cells (V0.40: 64 plots)")}
 console.log("V0.32 assertions ok");
 // V0.33.0 diary entries.
 {const st=store(),q=w.createMarsBaseBuild(C,st,"x");q.finishIntro();q.addDiary("测试","note",q.state.startAt+86400000*2);check(q.state.diary.length===1&&q.state.diary[0].sol===3,"diary entry with Mars day");
