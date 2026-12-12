@@ -422,3 +422,7 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #farm-cell-pop .farm-plan-row .farm-lv-btn{min-height:30px;padding:0 12px}
 #farm-cell-pop .farm-plan-pick{display:grid;grid-template-columns:1fr 1fr;gap:4px}#farm-cell-pop .farm-plan-pick select,#farm-cell-pop .farm-plan-pick button{height:34px;min-height:34px;width:100%;box-sizing:border-box}
 #farm-cell-pop .farm-tip{position:absolute;right:0;bottom:calc(100% + 2px);z-index:2;max-width:200px;padding:4px 6px;background:#efe1c4;color:#3e2b27;border:2px solid #3e2b27;font:600 11px/1.3 ui-monospace,monospace;white-space:normal}
+
+/* V0.40.1 wider popup, smaller level buttons */
+#farm-cell-pop{max-width:min(86%,260px);min-width:190px}
+#farm-cell-pop .farm-plan-row .farm-lv-btn{min-height:28px;padding:0 8px;font-size:11px;flex:0 0 auto;max-width:48%}

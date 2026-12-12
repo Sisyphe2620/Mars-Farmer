@@ -66,6 +66,11 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
   if(!r.unlocked||at<r.at)return false;
   // V0.24.1: in the story the robot needs its workstation (and farmland) built first; time passes without work.
   const baseOk=!globalThis.MarsBaseHas||(globalThis.MarsBaseHas("robot")&&globalThis.MarsBaseHas("farmland"));
+  // V0.40.1 story upgrade: the robot drives back into its workstation and stays inside until the upgrade finishes (then the park hook sends it back to its fields).
+  if(r.upg&&baseOk&&!r.held){if(r.task)stop();let ch=false;if(!r.inside){const dt=Math.max(0,at-r.at)/1000;r.returning=false;
+    if(Math.hypot(actor.x-home.x,actor.y-home.y)<.5){actor.x=home.x;actor.y=home.y;nav.stop(actor);r.inside=true}
+    else{const end=actor.route.at(-1);if(!end||Math.hypot(end.x-home.x,end.y-home.y)>.5)nav.go(actor,home.x,home.y);if(distance()<=dt*conf.speed||!actor.route.length){actor.x=home.x;actor.y=home.y;nav.stop(actor);r.inside=true}else nav.step(actor,dt,conf.speed)}ch=true}
+   r.at=at;return ch}
   if(!r.enabled||r.held||!baseOk){r.at=at;return false}
   let changed=false;
   let events=0;
