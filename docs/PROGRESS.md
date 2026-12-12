@@ -814,3 +814,4 @@
 - 测试：Node 全部通过（build-v230 供水相关 4 处断言按新数值更新）；小改动，未做浏览器测试。
 - 流程（用户2026-12-12）：小改动只记 PROGRESS 一行；推送后不等部署，下一版再确认。
 - V0.42.3 甲烷能源站烟囱冒烟动效：载入时去掉贴图上画死的烟，改程序画 5 团烟上升、飘移、淡出（data/base-build.js sprites.B11_00.smoke，index.html drawSmoke）。Node 通过；本地 Chrome 截图确认位置。
+- V0.42.4 采掘站换用户新图（去白底缩到 156×99，B09_mining_station.png），按 1:1 绘制，不再 1.5 倍缩放，像素清楚；去掉 spriteScale；manifest/测试尺寸同步。Node 通过，未做浏览器测试。

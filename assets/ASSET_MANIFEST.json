@@ -328,12 +328,12 @@
       "implementation": "sprite",
       "count": 1,
       "size": [
-        104,
-        66
+        156,
+        99
       ],
       "anchor": [
-        52,
-        66
+        78,
+        99
       ],
       "status": "placed_v0.22.0",
       "note": "runtime sprite, native pixels (1 px = 0.5 logical), magenta keyed from user-approved AI candidate 2026-12-10; replaces procedural drill rig, procedural kept as load fallback"

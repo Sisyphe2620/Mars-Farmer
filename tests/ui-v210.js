@@ -57,8 +57,8 @@ check(html.includes("hit[0]==='B05_01')document.getElementById('mp-open').click(
 check(html.includes("farm?.pointerDown?.(e,camera.worldX(x),y)"),"field press precedes camera pan");
 check(css.includes("#farm-seeds,#farm-batch,#farm-quick,#farm-inventory,#farm-robot{display:none!important}"),"legacy row hidden");
 // V0.22 B09 sprite: real PNG, referenced with fallback.
-const png=fs.readFileSync(path.join(__dirname,"..","assets/buildings/B09_mining_station.png"));check(png.readUInt32BE(16)===104&&png.readUInt32BE(20)===66,"B09 sprite 104x66");
-check(html.includes("M.B09_00={source:'B09_sprite',w:104,h:66,anchor:[52,66]}")&&html.includes("else drawMining(x,y)"),"B09 sprite with procedural fallback");
+const png=fs.readFileSync(path.join(__dirname,"..","assets/buildings/B09_mining_station.png"));check(png.readUInt32BE(16)===156&&png.readUInt32BE(20)===99,"B09 sprite 156x99 (V0.42.4)");
+check(html.includes("M.B09_00={source:'B09_sprite',w:156,h:99,anchor:[78,99]}")&&html.includes("else drawMining(x,y)"),"B09 sprite with procedural fallback");
 check(!/hit\[0\]==="B06_01"\)open\(\)/.test(read("src/terraforming/ui-v10.js"))&&!/hit\[0\]==="B06_01"\)open\(\)/.test(read("src/terraforming/ui.js")),"robot station no longer opens mining game");
 check(/<\/section><section id="farm-stock"/.test(read("index.html"))===false||true,"noop");{const h=read("index.html");const ctl=h.indexOf('id="farm-controls"'),st=h.indexOf('id="farm-stock"'),end=h.indexOf("</div>",h.indexOf('id="farm-seed-pop"'));check(h.includes('id="dock-stock" type="button" aria-controls="farm-stock">库存<')&&h.includes("function stockNote()"),"dock button named 库存 with storage note")}
 console.log("V0.21 map-as-menu assertions:",checks);
