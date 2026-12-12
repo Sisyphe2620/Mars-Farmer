@@ -2,7 +2,7 @@
 
 ## 最新接手须知（V0.38.2，优先于下面所有历史记录）
 - 仓库 Sisyphe2620/Mars-Farmer，分支 main，最新提交 V0.38.2；唯一测试网址 https://sisyphe2620.github.io/Mars-Farmer/ （GitHub Pages 自动部署，用 `gh run list -R Sisyphe2620/Mars-Farmer -L 1` 看结果）。
-- 用户偏好：中文回复；一批意见发完说“好了”再统一改；只改要求的部分；进度汇报简短；新玩法先给方案再做。每次改动：跑全部测试 → 升版本 → 一版一提交推送 → 更新 PROGRESS/HANDOFF/GAME_DESIGN → 查 Pages 部署 → 说明测了什么（Node / 本地 Chrome / 手机未测）。
+- 用户偏好：中文回复；一批意见发完说“好了”再统一改；只改要求的部分；进度汇报简短；新玩法先给方案再做。每次改动：跑全部测试 → 升版本 → 一版一提交推送 → 更新 PROGRESS/HANDOFF/GAME_DESIGN → 查 Pages 部署 → 说明测了什么（Node / 本地 Chrome / 手机未测）。小改动（文字、小修复）不做本地浏览器测试，只跑 Node；等有大改动做浏览器测试时一并补测（用户2026-12-11）。
 - 升版本只用 `python3 tools/bump-version.py 旧 新`（不要全局替换版本号，曾误改代码注释）。测试：`for t in tests/*.js; do node $t; done`（18 组）。
 - 本地浏览器测试：仓库根目录 `python3 -m http.server 8765`，Playwright + /usr/bin/google-chrome，视口 390×844。注入存档要用 `add_init_script` 在页面脚本前写 localStorage（页面运行中会定时覆盖存档）。地图坐标换算：`box.x+2+(x-camera.x)*(box.w-4)/240`，y 同理用 368。
 
