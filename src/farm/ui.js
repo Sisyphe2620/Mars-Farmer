@@ -288,17 +288,21 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  const robotMode=()=>STORY()&&agri.r.unlocked;
  function giveToRobot(k){const free=allBots().filter(h=>!h.r.upg&&robotPlotsOf(h).length<4).sort((a,b)=>robotPlotsOf(a).length-robotPlotsOf(b).length);const h=free[0];if(!h){setMessage("机器人都已管满 4 块田，先在工作站再造一台，或给某台机器人腾出位置。");return}h.r.plots=[...robotPlotsOf(h),k];advanceAll(Date.now());for(const o of allBots())syncStory(o);save();setMessage((k+1)+" 号田交给农业机器人 #"+(allBots().indexOf(h)+1)+" 托管。")}
  function renderPlanRow(q){const k=Math.floor(q.id/4),o=robotMode()?ownerOf(k):null,lv=o?o.r.level|0:0,cur=planOf(k),ac=autoCrop(),n=o?allBots().indexOf(o)+1:0;
-  const sig=[k,n,lv,cur,ac,s.seeds.map(x=>x>0?1:0).join(""),s.harvestMask].join("|");if(planRow.dataset.sig===sig)return;planRow.dataset.sig=sig;planRow.textContent="";
+  const sig=[k,n,lv,o?.r.upg?1:0,cur,ac,s.seeds.map(x=>x>0?1:0).join(""),s.harvestMask].join("|");if(planRow.dataset.sig===sig)return;planRow.dataset.sig=sig;planRow.textContent="";
   const btn=(txt,fn,cls)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;return b},line=txt=>{const d=document.createElement("div");d.className="farm-plan-note";d.textContent=txt;return d};
   const redo=()=>{for(const h of allBots())syncStory(h);save();planRow.dataset.sig="";renderPlanRow(q);renderCellPop()};
   if(!o){planRow.append(line("这块田还没有机器人托管。"),btn("交给机器人",()=>{giveToRobot(k);planRow.dataset.sig="";renderCellPop()},"farm-wide"));return}
-  planRow.append(line("#"+n+" · Lv."+lv+" · "+(["","只负责浇水","浇水、播种","浇水、播种、收获"][lv]||"")));
-  const row=document.createElement("div");row.className="farm-plan-pick";const l2=document.createElement("span");l2.textContent="种植";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
-  const opts=[...C.names.map((nm,i)=>[i,nm+(s.seeds[i]>0?"":"（无种子）")]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0||cur===i),[-1,"不种"]];
-  for(const [i,nm] of opts){const op=document.createElement("option");op.value=String(i);op.textContent=nm;sel.append(op)}
-  const autoOn=cur===-2;sel.value=String(autoOn?(ac>=0?ac:-1):cur);sel.disabled=lv<2||autoOn;sel.onchange=()=>{s.plotPlan[k]=Number(sel.value);redo()};
-  const au=btn("自动分配",()=>{s.plotPlan[k]=autoOn?(ac>=0?ac:-1):-2;redo()});au.setAttribute("aria-pressed",String(autoOn));au.disabled=lv<2;row.append(l2,sel,au);planRow.append(row);
-  planRow.append(line(lv<2?"Lv.1 只负责浇水，升到 Lv.2 才能播种。":autoOn?"自动分配：种库存最少的作物"+(ac>=0?"（现在是"+C.names[ac]+"）":"")+"。":"机器人会按上面的作物播种。"));
+  // V0.39.3: one row per level; the next level carries「升级」(player must tap it; if not allowed a bubble lists what is missing). Crop choice appears only from Lv.2.
+  const names=["","浇水","播种","收获"];
+  for(let L=1;L<=3;L++){const row=document.createElement("div");row.className="farm-lv-row"+(L<=lv?"":" farm-lv-off");const t=document.createElement("span");t.textContent="Lv."+L+" · "+names[L];row.append(t);
+   if(L===lv+1){if(o.r.upg)row.append(btn("升级中…",()=>{},"farm-lv-btn"));else{const b=btn("升级",()=>{const qi=A.robotUpgradeInfo?.(L);if(qi?.ok){if(upgradeBot(o,Date.now()))redo();return}
+     row.querySelector(".farm-tip")?.remove();const tip=document.createElement("div");tip.className="farm-tip";tip.textContent=!qi?"现在还不能升级。":/工作站/.test(qi.text)?qi.text+"。":"材料不够："+qi.text;row.append(tip);setTimeout(()=>tip.remove(),3000)},"farm-lv-btn");row.append(b)}}
+   planRow.append(row);
+   if(L===2&&lv>=2){const pick=document.createElement("div");pick.className="farm-plan-pick";const sel=document.createElement("select");sel.setAttribute("aria-label","机器人在这块田种什么");
+    const opts=[...C.names.map((nm,i)=>[i,nm+(s.seeds[i]>0?"":"（无种子）")]).filter(([i])=>(s.harvestMask&(1<<i))||s.seeds[i]>0||cur===i),[-1,"不种"]];
+    for(const [i,nm] of opts){const op=document.createElement("option");op.value=String(i);op.textContent=nm;sel.append(op)}
+    const autoOn=cur===-2;sel.value=String(autoOn?(ac>=0?ac:-1):cur);sel.disabled=autoOn;sel.onchange=()=>{s.plotPlan[k]=Number(sel.value);redo()};
+    const au=btn("自动分配",()=>{s.plotPlan[k]=autoOn?(ac>=0?ac:-1):-2;redo()});au.setAttribute("aria-pressed",String(autoOn));pick.append(sel,au);planRow.append(pick)}}
   planRow.append(btn("取消托管",()=>{o.r.plots=robotPlotsOf(o).filter(x=>x!==k);advanceAll(Date.now());setMessage((k+1)+" 号田已取消托管，回到你亲手照料。");redo()},"farm-wide"))}
  function closeCellPop(){if(batchIds){batchIds=null;bpop.hidden=true}if(!cellPop)return;cellPop=null;pop.hidden=true}
  function renderCellPop(busy){
@@ -307,11 +311,11 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   popText.textContent=op?"农田 "+(q.id+1):t.phase==="growing"?"生长中 · 约 "+dur(t.wateredAt+M.growMs(t)-now):"暂无作业";
   renderPlanRow(q);
   const rm=robotMode(),o=rm?ownerOf(Math.floor(q.id/4)):null;secMine.hidden=!rm||!op;secBot.hidden=!rm;if(rm&&!op&&openSec==="mine")openSec=null;
-  secMine.textContent="我来种 "+(openSec==="mine"?"▾":"▸");secBot.textContent="机器人托管 · "+(o?"#"+(allBots().indexOf(o)+1):"未托管")+" "+(openSec==="bot"?"▾":"▸");
+  secMine.textContent="宇航员 "+(openSec==="mine"?"▾":"▸");secBot.textContent="机器人 "+(o?"#"+(allBots().indexOf(o)+1):"（未托管）")+" "+(openSec==="bot"?"▾":"▸");if(rm&&op)popText.textContent="农田 "+(q.id+1)+" 种植情况";
   secMine.setAttribute("aria-expanded",String(openSec==="mine"));secBot.setAttribute("aria-expanded",String(openSec==="bot"));mineBody.hidden=rm&&openSec!=="mine";planRow.hidden=!rm||openSec!=="bot";
   popAct.hidden=!op;popAct.textContent=op==="plant"?"播种 "+C.names[currentCrop()]+" ×"+s.seeds[currentCrop()]:op?labels[op]:"";popAct.disabled=!!op&&!M.can(s,q.id,op,currentCrop(),now);popAct.dataset.op=op||"";
   for(let i=0;i<popSeedButtons.length;i++){const b=popSeedButtons[i];b.textContent=C.names[i]+" ×"+s.seeds[i];b.disabled=!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()))}
-  try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H;const half=(pop.offsetWidth||110)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);pop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";pop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}
+  try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H;const half=(pop.offsetWidth||110)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);pop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";pop.style.top=Math.round(Math.max((pop.offsetHeight||0)+8,cr.top-sr.top+2+sy*(cr.height-4)))+"px"}catch(_){}
  }
  cv.addEventListener("pointercancel",e=>{if(drag&&drag.id===e.pointerId){drag=null;selected=[];refresh(true)}if(swipe&&swipe.id===e.pointerId){swipe=null;refresh(true)}});
  cv.addEventListener("pointerdown",()=>{if(cellPop&&!swipe)closeCellPop()});
