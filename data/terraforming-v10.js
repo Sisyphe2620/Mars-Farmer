@@ -26,55 +26,6 @@ globalThis.MarsTerraformingV10Config = {
   ],
   "levels": [
     {
-      "id": "sector-01",
-      "name": "火箭像素矿区",
-      "rows": [
-        ".........rrr.........",
-        "........rrrrr........",
-        ".......rrrrrrr.......",
-        "......bbbbbbbbb......",
-        "......bbbgggbbb......",
-        "......bbgggggbb......",
-        "......bbgggggbb......",
-        "......bbbgggbbb......",
-        "......bbbbbbbbb......",
-        "......bbbbbbbbb......",
-        ".....rrbbbbbbbrr.....",
-        "...rrrrbbbbbbbrrrr...",
-        ".rrrrrrbbbbbbbrrrrrr.",
-        "rrrrrrrrrrrrrrrrrrrrr",
-        ".......rgggggr......."
-      ],
-      "queues": [
-        [
-          "b7",
-          "r7",
-          "b10",
-          "b6",
-          "g9",
-          "r6",
-          "b9"
-        ],
-        [
-          "r6",
-          "b7",
-          "b9",
-          "r9",
-          "r7",
-          "g6",
-          "b6"
-        ],
-        [
-          "g6",
-          "r9",
-          "r8",
-          "b8",
-          "b6",
-          "r10"
-        ]
-      ]
-    },
-    {
       "id": "sector-tomato",
       "name": "番茄温室",
       "rows": [
@@ -184,51 +135,6 @@ globalThis.MarsTerraformingV10Config = {
       ]
     },
     {
-      "id": "sector-solar",
-      "name": "太阳能阵列",
-      "rows": [
-        "ggggggggggggg",
-        "gbbbgbbbgbbbg",
-        "gbbbgbbbgbbbg",
-        "ggggggggggggg",
-        "gbbbgbbbgbbbg",
-        "gbbbgbbbgbbbg",
-        "ggggggggggggg",
-        "......r......",
-        "......r......",
-        "....rrrrr...."
-      ],
-      "queues": [
-        [
-          "g4",
-          "g4",
-          "r3",
-          "g4",
-          "b6",
-          "b6",
-          "g2"
-        ],
-        [
-          "g4",
-          "g9",
-          "r3",
-          "b8",
-          "g4",
-          "g4",
-          "r1"
-        ],
-        [
-          "g4",
-          "g3",
-          "b5",
-          "g9",
-          "b9",
-          "g4",
-          "b2"
-        ]
-      ]
-    },
-    {
       "id": "sector-pig",
       "name": "火星猪牧场",
       "rows": [
@@ -270,6 +176,51 @@ globalThis.MarsTerraformingV10Config = {
           "r9",
           "r9",
           "r8"
+        ]
+      ]
+    },
+    {
+      "id": "sector-solar",
+      "name": "太阳能阵列",
+      "rows": [
+        "ggggggggggggg",
+        "gbbbgbbbgbbbg",
+        "gbbbgbbbgbbbg",
+        "ggggggggggggg",
+        "gbbbgbbbgbbbg",
+        "gbbbgbbbgbbbg",
+        "ggggggggggggg",
+        "......r......",
+        "......r......",
+        "....rrrrr...."
+      ],
+      "queues": [
+        [
+          "g4",
+          "g4",
+          "r3",
+          "g4",
+          "b6",
+          "b6",
+          "g2"
+        ],
+        [
+          "g4",
+          "g9",
+          "r3",
+          "b8",
+          "g4",
+          "g4",
+          "r1"
+        ],
+        [
+          "g4",
+          "g3",
+          "b5",
+          "g9",
+          "b9",
+          "g4",
+          "b2"
         ]
       ]
     },
@@ -321,6 +272,55 @@ globalThis.MarsTerraformingV10Config = {
           "g9",
           "b9",
           "g1"
+        ]
+      ]
+    },
+    {
+      "id": "sector-01",
+      "name": "火箭像素矿区",
+      "rows": [
+        ".........rrr.........",
+        "........rrrrr........",
+        ".......rrrrrrr.......",
+        "......bbbbbbbbb......",
+        "......bbbgggbbb......",
+        "......bbgggggbb......",
+        "......bbgggggbb......",
+        "......bbbgggbbb......",
+        "......bbbbbbbbb......",
+        "......bbbbbbbbb......",
+        ".....rrbbbbbbbrr.....",
+        "...rrrrbbbbbbbrrrr...",
+        ".rrrrrrbbbbbbbrrrrrr.",
+        "rrrrrrrrrrrrrrrrrrrrr",
+        ".......rgggggr......."
+      ],
+      "queues": [
+        [
+          "b7",
+          "r7",
+          "b10",
+          "b6",
+          "g9",
+          "r6",
+          "b9"
+        ],
+        [
+          "r6",
+          "b7",
+          "b9",
+          "r9",
+          "r7",
+          "g6",
+          "b6"
+        ],
+        [
+          "g6",
+          "r9",
+          "r8",
+          "b8",
+          "b6",
+          "r10"
         ]
       ]
     },

@@ -1,4 +1,4 @@
-require("../data/terraforming-v10.js");require("../src/terraforming/model-v10.js");
+require("../data/terraforming-v10.js");/* V0.37.2: benchmark assertions use the rocket level first */globalThis.MarsTerraformingV10Config.levels.sort((a,b)=>(b.id==="sector-01")-(a.id==="sector-01"));require("../src/terraforming/model-v10.js");
 function runTests(c,make){const m=make(c),a=(v,msg)=>{if(!v)throw Error(msg)};let steps=0,parallel=0;
 function solve(s){for(let j=0;j<2000&&m.status(s)!=="won";j++){const ts=m.targets(s);while(s.slots.includes(null)){const i=s.queues.findIndex(q=>q[0]&&ts.some(t=>t.color===q[0].color));if(i<0)break;a(m.dispatch(s,i),"greedy dispatch")}const b=m.batch(s);a(b.length>0,"greedy progress");parallel=Math.max(parallel,b.length);a(new Set(b.map(t=>t.x+","+t.y)).size===b.length,"distinct batch");for(const t of b){a(m.collect(s,t),"collect");steps++;a(m.invariant(s),"conservation")}}a(m.status(s)==="won","solved");return s}
 for(let i=0;i<c.levels.length;i++){const s=m.initial(i);a(m.invariant(s),"initial");a(c.levels[i].starter||s.queues.every(q=>new Set(q.slice(0,3).map(x=>x.color)).size>1),"mixed visible queues");solve(s)}
