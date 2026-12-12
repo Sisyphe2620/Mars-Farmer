@@ -458,12 +458,12 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  // V0.36.0 story robots: every robot owns up to 4 plots, its own level (≤ workstation level) and upgrades; crops are planned per plot (s.plotPlan).
  s.plotPlan=Array.isArray(s.plotPlan)?s.plotPlan:[];
  const allBots=()=>[agri,...helpers].filter(h=>h.r.unlocked);
- const builtPlots=()=>plots.map((p,k)=>k).filter(k=>plotOn(k*4));
+ function builtPlots(){return plots.map((p,k)=>k).filter(k=>plotOn(k*4))}
  function robotPlotsOf(h){if(!Array.isArray(h.r.plots))h.r.plots=[];return h.r.plots}
  function claimFree(h){const taken=new Set(allBots().filter(o=>o!==h).flatMap(robotPlotsOf)),mine=robotPlotsOf(h);for(const k of builtPlots())if(mine.length<4&&!taken.has(k)&&!mine.includes(k))mine.push(k)}
  // V0.42.0: no per-robot fields. Each plot is「我自己种」(self) or「交给机器人」(robot); all robots share every robot plot (reserved() keeps two robots off the same cell).
  function modeOf(k){const v=s.plotMode?.[k];return v==="self"||v==="robot"?v:(agri.r.unlocked?"robot":"self")}
- const poolPlots=()=>builtPlots().filter(k=>modeOf(k)==="robot");
+ function poolPlots(){return builtPlots().filter(k=>modeOf(k)==="robot")}/* hoisted: helpers are rebuilt (and synced) before this line runs */
  function syncStory(h){const r=h.r;if(!r.unlocked)return;const ps=poolPlots();r.scope="custom";r.managed=ps.flatMap(k=>[0,1,2,3].map(i=>k*4+i));r.excluded=[];r.plan=[-1,-1,-1,-1];const cp={},auto=autoCrop();for(const id of r.managed){const v=planOf(Math.floor(id/4)),c=v===-2?auto:v;if(Number.isInteger(c)&&c>=0&&c<C.names.length)cp[id]=c}r.cellPlan=cp;r.waterOn=true;r.plantOn=r.level>=2;r.harvestOn=r.level>=3;if(!r.upg)r.enabled=true;else r.enabled=false}
  // V0.39.0: a plot's plan is a crop, -1 (不种) or -2 (系统自动分配, the default): the crop with the least stock among those with seeds.
  function planOf(k){const v=s.plotPlan[k];return Number.isInteger(v)&&v>=-2&&v<C.names.length?v:-2}
