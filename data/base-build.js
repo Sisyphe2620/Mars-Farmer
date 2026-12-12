@@ -6,7 +6,7 @@ window.MarsBaseBuildConfig={
  announceMs:16000,
  sprites:{
   B10_00:{src:"assets/buildings/B10_trade_depot.png",w:112,h:78},
-  B11_00:{src:"assets/buildings/B11_methane_station.png",w:112,h:68},
+  B11_00:{src:"assets/buildings/B11_methane_station.png",w:112,h:68,smoke:{x:91,y:16,clear:[84,0,112,16],period:3.6,puffs:5,rise:14,drift:5}},
   B12_00:{src:"assets/buildings/B12_engineering_workshop.png",w:96,h:69},
   B13_00:{src:"assets/buildings/B13_comm_tower.png",w:50,h:102},
   B14_00:{src:"assets/buildings/B14_seed_lab.png",w:100,h:69},
