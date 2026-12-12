@@ -772,6 +772,6 @@ if(typeof window.setInterval==="function")window.setInterval(()=>{if(dialog.open
 skin.onload=()=>{if(dialog.open)paint()};skin.onerror=()=>{notice="控制台素材未加载，请刷新。";info()};
 if(atlas.addEventListener)atlas.addEventListener("load",()=>{if(dialog.open)paint()});
 $("mp-open").onclick=open;
-cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-2)*windowBaseW()/(r.width-4),y=(e.clientY-r.top-2)*windowBaseH()/(r.height-4),h=objectAt(x,y);if(h&&h[0]==="B05_01")open()});
+/* V0.40.6: the base map handles taps on the pig house (index.html pointerup → mp-open) only when the finger did not pan; the old raw pointerup here opened it even after a swipe. */
 function windowBaseW(){return 240}function windowBaseH(){return 368}
 })();
