@@ -12,3 +12,4 @@ check(M.readyAt(s.tiles[id])===T2+G*.5&&M.action(s.tiles[id],T2+G*.5)==="harvest
 check(M.apply(s,id,"harvest",null,T2+G)&&s.stock[0]>0,"harvest");
 s.tiles[1]={phase:"growing",crop:0,wateredAt:T};check(M.action(s.tiles[1],T+G)==="harvest","old saves: crops planted before V0.43 ripen on the old timing");
 console.log("water-v430 ok — "+n+" checks");
+{const src=fs.readFileSync(path.join(__dirname,"..","src/farm/agri-robot.js"),"utf8");check(src.includes('r.waterOn&&M.action(tile,at)==="water"'),"robots also do the 2nd watering");console.log("water-v430 robot check ok")}

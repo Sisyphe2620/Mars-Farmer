@@ -41,7 +41,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  function jobFor(id,at=r.at){if(!Number.isInteger(id)||id<0||id>=cells.length||!covered(id)||reserved(id))return null;
   const tile=s.tiles[id],crop=cropFor(id);
   if(r.harvestOn&&M.action(tile,at)==="harvest")return {id,op:"harvest",crop:tile.crop};
-  if(r.waterOn&&tile.phase==="dry")return {id,op:"water",crop:tile.crop};
+  if(r.waterOn&&M.action(tile,at)==="water")return {id,op:"water",crop:tile.crop};/* V0.43.2: also the 2nd watering (thirsty middle stage) */
   if(r.level>=2&&r.plantOn&&tile.phase==="tilled"&&crop>=0&&s.seeds[crop]>0)return {id,op:"plant",crop};
   return null}
  function eligible(j,at=r.at){const q=j&&jobFor(j.id,at);return !!q&&q.op===j.op&&q.crop===j.crop}
