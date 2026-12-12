@@ -437,14 +437,14 @@
     {
       "id": "E08",
       "path": "buildings/E08_minecart.png",
-      "implementation": "sprite_pending",
+      "implementation": "sprite",
       "count": 3,
       "size": [
         72,
         24
       ],
-      "status": "planned_v0.40.0_procedural_placeholder",
-      "note": "auto-mining cart beside the mining station; 3 frames 24x24 left to right: empty, half, full; until delivered the game draws a procedural cart (index.html drawCarts)"
+      "status": "placed_v0.40.7_story",
+      "note": "auto-mining cart beside the mining station; 3 frames 24x24 left to right: empty, half, full; procedural cart remains only as a load fallback (index.html drawCarts)"
     },
     {
       "id": "K01",
