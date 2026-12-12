@@ -54,7 +54,7 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
  const ore=q.state.ore;check(q.start("road",0,{rects})&&q.state.ore===ore-q.roadCost(rects)&&q.sites(1)[0].rects.length===2,"road site with rects");
  check(q.start("road",0,{rects:[{x:200,y:300,w:40,h:12}]})&&q.sites(1).length===2,"several roads can be queued");fin(q,999999,{});
  check(q.roads().some(r=>r.x===90&&r.h===52)&&q.roads().some(r=>r.x===200)&&q.view().find(v=>v.key==="road").status==="ok","paved and repeatable");
- q.state.multi.water=[{x:183,y:197},{x:200,y:197}]; check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland").length===1&&q.areaOf("farmland")[0].w===40,"one plot per farmland build");
+ q.state.multi.water=[{x:183,y:197}]; check(q.start("farmland",0,{x:120,y:260})&&q.areaOf("farmland").length===1&&q.areaOf("farmland")[0].w===40,"one plot per farmland build");
  for(const x of [20,70,170]){q.state.ore+=20;check(q.start("farmland",0,{x,y:300}),"plot "+x)}q.state.ore+=20;check(!q.start("farmland",0,{x:10,y:200})&&q.view().find(v=>v.key==="farmland").status==="water","V0.40: no plot cap, the 5th plot needs more water");
  fin(q,999999,{});check(q.placed().every(p=>p[0])&&q.state.multi.farmland.length===4&&q.state.multi.farmland[0].x===120,"plots in build order");
  check(legacy.areaOf("farmland").length===4,"test layout keeps all four plots")}
@@ -69,10 +69,10 @@ b.state.ore=999;check(b.view().find(v=>v.key==="tower").status==="poor"&&C.catal
 // V0.28.3: farmland is free but each water station supplies 2 plots; water stations are repeatable (max 2); old single water save migrates.
 {const q=w.createMarsBaseBuild(C,store(),"mars-farm-v014");q.finishIntro();q.state.ore=200;const fv=()=>q.view().find(v=>v.key==="farmland").status;
  check(!Object.keys(q.item("farmland").cost).length&&fv()==="water"&&!q.start("farmland",0,{x:17,y:179}),"farmland free but needs a water station");
- q.start("water",0,{x:183,y:197});check(fv()==="water","a water site under construction does not supply yet");fin(q,0,{});check(q.waterCap()===2&&fv()==="ok","one station supplies 2 plots");
- const ore=q.state.ore;check(q.start("farmland",0,{x:17,y:179})&&q.start("farmland",0,{x:64,y:179})&&q.state.ore===ore&&fv()==="water","2 free plots, then water-limited");
- check(q.start("water",0,{x:150,y:230}),"second water station");fin(q,0,{});check(q.waterCap()===4&&fv()==="ok"&&q.view().find(v=>v.key==="water").status==="ok"&&q.view().find(v=>v.key==="water").cost.ore===36,"V0.40: water stations unlimited, each one 1.5× dearer (16→24→36)");
- const st=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{water:true},pos:{water:{x:120,y:200}}})}),o=w.createMarsBaseBuild(C,st,"x");check(o.state.multi.water.length===1&&o.state.multi.water[0].x===120&&o.has("water")&&o.waterCap()===2,"old single water save keeps its station")}
+ q.start("water",0,{x:183,y:197});check(fv()==="water","a water site under construction does not supply yet");fin(q,0,{});check(q.waterCap()===4&&fv()==="ok","V0.42.2: one station supplies 4 plots");
+ const ore=q.state.ore;check(q.start("farmland",0,{x:17,y:179})&&q.start("farmland",0,{x:64,y:179})&&q.start("farmland",0,{x:17,y:212})&&q.start("farmland",0,{x:64,y:212})&&q.state.ore===ore&&fv()==="water","4 free plots, then water-limited");
+ check(q.start("water",0,{x:150,y:230}),"second water station");fin(q,0,{});check(q.waterCap()===8&&fv()==="ok"&&q.view().find(v=>v.key==="water").status==="ok"&&q.view().find(v=>v.key==="water").cost.ore===36,"V0.40: water stations unlimited, each one 1.5× dearer (16→24→36)");
+ const st=store({"mars-base-v023":JSON.stringify({version:1,mode:"story",introDone:true,built:{water:true},pos:{water:{x:120,y:200}}})}),o=w.createMarsBaseBuild(C,st,"x");check(o.state.multi.water.length===1&&o.state.multi.water[0].x===120&&o.has("water")&&o.waterCap()===4,"old single water save keeps its station")}
 // Persistence.
 const again=w.createMarsBaseBuild(C,st,"mars-farm-v014");check(again.story()&&again.has("trade")&&again.has("roadMain")&&again.chapter()===5,"progress persists");
 // New story backs up the test saves; restore brings them back.
