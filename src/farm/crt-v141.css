@@ -444,3 +444,6 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #build-panel .build-head .build-res{flex:1 1 auto;min-width:0;margin:0;font:600 10px/1.3 ui-monospace,monospace}
 #build-panel .build-head button{min-height:28px;min-width:48px;padding:0 8px;font-size:12px}
 #build-panel .build-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;margin-top:4px}
+
+/* V0.41.0 sound settings */
+.sound-row{display:flex;align-items:center;gap:8px}.sound-row button{flex:0 0 88px}.sound-row input[type=range]{flex:1 1 auto;min-width:0;accent-color:#cf7943}
