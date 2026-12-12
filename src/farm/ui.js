@@ -231,7 +231,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const js=jobs(selected),counts={};for(const j of js)counts[j.op]=(counts[j.op]||0)+1;
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
-  for(let i=0;i<stockRows.length;i++){stockRows[i].crop.textContent=String(s.stock[i]);stockRows[i].seedQty.textContent=String(s.seeds[i])}{const ph=$("stock-prod-h"),sh=$("stock-seed-h"),tot=s.stock.reduce((x,y)=>x+(y|0),0),cap=STORY()?A.storeCap?.():null;if(ph)ph.textContent=(Number.isFinite(cap)?tot+"/"+cap:tot)+" 农产品";if(sh)sh.textContent=s.seeds.reduce((x,y)=>x+(y|0),0)+" 种子"}
+  for(let i=0;i<stockRows.length;i++){stockRows[i].crop.textContent=String(s.stock[i]);stockRows[i].seedQty.textContent=String(s.seeds[i])}{const ph=$("stock-prod-h"),sh=$("stock-seed-h"),tot=s.stock.reduce((x,y)=>x+(y|0),0),cap=STORY()?A.storeCap?.():null;const lbl=(el,t,n)=>{if(!el)return;el.textContent="";const a=document.createElement("span"),b=document.createElement("b");a.textContent=t+" ";b.className="stock-num";b.textContent=String(n);el.append(a,b)};lbl(ph,"收获",Number.isFinite(cap)?tot+"/"+cap:tot);lbl(sh,"种子",s.seeds.reduce((x,y)=>x+(y|0),0))}
   notice.textContent=(busy?(active?labels[active.op]+(active.phase==="deliver"?" → 仓库":""):"准备作业")+" · 待处理 "+queue.length:batch?"已选 "+selected.length+" 格"+(js.length?" · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / "):""):"")+((busy||batch)&&message?" · ":"")+message+(storageOK?"":" · 本地存档不可用");
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);
  }

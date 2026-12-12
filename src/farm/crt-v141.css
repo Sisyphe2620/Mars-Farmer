@@ -432,3 +432,8 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #farm-panel .stock-sum-row{display:flex;justify-content:space-between;padding:3px 6px;background:#302c30;color:#d6c2a1;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}#farm-panel .stock-sum-row b{color:#b4ed91;font-weight:600}
 #farm-panel .farm-stock-scroll{max-height:min(40vh,220px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 #farm-panel .farm-stock-table thead th{position:sticky;top:0;background:#302c30;z-index:1}
+
+/* V0.40.4b inventory typography: labels beige, numbers green; 金币/矿石/农作物 bold, crop names regular */
+#farm-panel .stock-sum-row span,#farm-panel .farm-stock-table thead th{color:#e3d4bb;font-weight:700}
+#farm-panel .farm-stock-table thead th span{color:#e3d4bb}#farm-panel .farm-stock-table thead .stock-num,#farm-panel .stock-sum-row b{color:#b4ed91;font-weight:600}
+#farm-panel .farm-stock-table tbody th{color:#e3d4bb;font-weight:400}
