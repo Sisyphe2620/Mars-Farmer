@@ -464,10 +464,10 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #base-dock #farm-notice{bottom:calc(100% + 4px + var(--sophie-h,0px))}
 #base-dock #farm-actions:not([hidden]){bottom:calc(100% + 26px + var(--sophie-h,0px))}
 
-/* V0.45.0 packing table */
-#pack{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;background:rgba(20,16,20,.94);box-sizing:border-box;overflow:auto}
-#pack[hidden]{display:none}#pack .pack-head{width:100%;max-width:420px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;color:#e3d4bb;font:600 12px/1.4 ui-monospace,monospace}
-#pack .pack-head strong{font-size:14px}#pack .pack-head b{margin-left:auto;color:#b4ed91}
-#pack-cv{width:min(100%,420px);height:auto;image-rendering:pixelated;touch-action:none;border:2px solid #4c4540}
-#pack-note{min-height:2.6em;margin:0;width:100%;max-width:420px;color:#b6e99c;font:500 12px/1.4 ui-monospace,monospace}
-#pack .pack-foot{width:100%;max-width:420px;display:flex;justify-content:flex-end}#pack .pack-foot button{min-height:34px;padding:0 14px}
+/* V0.45.1 packing table: fits above Sophie; header holds the end button */
+#pack{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;background:rgba(20,16,20,.95);box-sizing:border-box;overflow:hidden}
+#pack[hidden]{display:none}#pack .pack-head{flex:none;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;color:#e3d4bb;font:600 12px/1.4 ui-monospace,monospace}
+#pack .pack-head strong{font-size:14px}#pack .pack-head b{margin-left:auto;color:#b4ed91}#pack .pack-head button{min-height:30px;padding:0 10px;font-size:12px}
+#pack .pack-box{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#pack-cv{display:block;image-rendering:pixelated;touch-action:none;border:2px solid #4c4540}
+#pack-note{flex:none;min-height:2.6em;margin:0;width:100%;color:#b6e99c;font:500 12px/1.4 ui-monospace,monospace}

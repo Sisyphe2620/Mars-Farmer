@@ -131,8 +131,10 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  function ship(id,now,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i];if(!take(q.items))return null;
   o.offers.splice(i,1);o.shipped++;s.coins+=q.coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);s.launchAt=now;save();return q}
  // V0.45.0 packing result: a won game ships the whole order (coins + seeds); a lost one trades only the packed boxes (coins pro rata, no seeds). `items` = units actually boxed.
- function shipPacked(id,now,items,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i],need=q.items.reduce((a,x)=>a+x.qty,0),got=items.reduce((a,x)=>a+x.qty,0),won=got>=need;
-  if(got&&!take(items))return null;o.offers.splice(i,1);if(got)o.shipped++;const coins=won?q.coins:Math.round(q.coins*got/Math.max(1,need));s.coins+=coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);if(got)s.launchAt=now;save();return {...q,items,coins,won,seeds:won?q.seeds:null}}
+ function shipPacked(id,now,items,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i],got={};for(const x of items)got[x.crop]=(got[x.crop]||0)+x.qty;
+  // V0.45.1: order crops count toward the order (pro rata if short); every extra box is sold at the plain Earth price.
+  let need=0,inOrder=0,extra=0;for(const x of q.items){need+=x.qty;const u=Math.min(x.qty,got[x.crop]||0);inOrder+=u;got[x.crop]=(got[x.crop]||0)-u}for(const [c,n] of Object.entries(got))if(n>0)extra+=n*(O.price[c]||1);
+  const won=inOrder>=need,total=items.reduce((a,x)=>a+x.qty,0);if(total&&!take(items))return null;o.offers.splice(i,1);if(total)o.shipped++;const coins=(won?q.coins:Math.round(q.coins*inOrder/Math.max(1,need)))+Math.round(extra);s.coins+=coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);if(total)s.launchAt=now;save();return {...q,items,coins,won,extra:Math.round(extra),seeds:won?q.seeds:null}}
  const addCoins=n=>{s.coins=Math.max(0,s.coins+(n|0));save()},setCoins=n=>{s.coins=Math.max(0,n|0);save()};
  // V0.30.0 goal card: the current chapter's next missing building (or its harvest requirement), with chapter progress.
  function goal(farm){if(!story()||!s.introDone)return null;const ch=chapter(),def=C.chapters[ch-1];if(!def)return null;

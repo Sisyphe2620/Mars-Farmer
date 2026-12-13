@@ -83,5 +83,5 @@ mineAuto:{everyMs:300000,perCart:20},
  ],
  introMaxMs:45000
 };
-// V0.45.0 trade-station packing match-3 (src/trade/pack-model.js): 6x6 board, 6 crops per box, moves = baseMoves + movesPerBox × boxes; 4+ in a row gives +1 move.
-window.MarsPackConfig={size:6,boxSize:6,kinds:4,baseMoves:2,movesPerBox:1.5,wantWeight:1};
+// V0.45.1 trade-station packing match-3 (src/trade/pack-model.js): 8x8 board, 6 crops per box, endless empty boxes; moves = baseMoves + movesPerBox × order boxes; 4+ in a row gives +1 move.
+window.MarsPackConfig={size:8,boxSize:6,kinds:4,baseMoves:3,movesPerBox:1,wantWeight:1.2};
