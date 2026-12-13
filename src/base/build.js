@@ -118,16 +118,22 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  const O=C.orders;const ordersOn=()=>!!O&&story()&&chapter()>=O.unlockChapter;
  const orderLevel=()=>has("trade")&&has("padRepair")?1:0;
  function rng(n){const v=Math.sin(n*12.9898+78.233)*43758.5453;return v-Math.floor(v)}
+ const BOX=6,box6=q=>Math.max(BOX,Math.round(q/BOX)*BOX);
  function genOrder(mask){const o=s.orders,lv=orderLevel(),crops=[0,1,2,3].filter(k=>mask&(1<<k));if(!crops.length)crops.push(0);o.seq++;const r=k=>rng(o.seq*7+k);
   const pick=[crops[Math.floor(r(1)*crops.length)]];if(crops.length>1&&r(2)>.5){const rest=crops.filter(k=>k!==pick[0]);pick.push(rest[Math.floor(r(3)*rest.length)])}
-  const [lo,hi]=O.qty[lv],items=pick.map((crop,i)=>({crop,qty:Math.round((lo+(hi-lo)*r(4+i))/(pick.length>1?1.6:1))}));
+  const [lo,hi]=O.qty[lv],items=pick.map((crop,i)=>({crop,qty:box6((lo+(hi-lo)*r(4+i))/(pick.length>1?1.6:1))}));/* V0.45.0: whole boxes of 6 */
   const coins=Math.round(items.reduce((a,q)=>a+q.qty*O.price[q.crop],0)*(has("trade")?O.tradeBonus:1)),seed=crops[Math.floor(r(9)*crops.length)];
   return {id:o.seq,items,coins,seeds:{crop:seed,n:O.seedBonus}}}
  function orderTick(now,mask){if(!ordersOn())return false;s.orders||={offers:[],next:0,seq:0,shipped:0};const o=s.orders,lv=orderLevel();let changed=false;
+  for(const q of o.offers)if(q.items.some(x=>x.qty%BOX)){const before=q.items.reduce((a,x)=>a+x.qty,0);for(const x of q.items)x.qty=box6(x.qty);q.coins=Math.round(q.coins*q.items.reduce((a,x)=>a+x.qty,0)/Math.max(1,before));changed=true}/* V0.45.0: old offers rounded to whole boxes */
   while(o.offers.length<O.maxOffers[lv]&&now>=o.next){o.offers.push(genOrder(mask|0));o.next=o.offers.length<O.maxOffers[lv]?now:now+O.cooldownMs[lv];changed=true}
   if(changed)save();return changed}
  function ship(id,now,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i];if(!take(q.items))return null;
   o.offers.splice(i,1);o.shipped++;s.coins+=q.coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);s.launchAt=now;save();return q}
+ // V0.45.0 packing result: a won game ships the whole order (coins + seeds); a lost one trades only the packed boxes (coins pro rata, no seeds). `items` = units actually boxed.
+ function shipPacked(id,now,items,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i],need=q.items.reduce((a,x)=>a+x.qty,0),got=items.reduce((a,x)=>a+x.qty,0),won=got>=need;
+  if(got&&!take(items))return null;o.offers.splice(i,1);if(got)o.shipped++;const coins=won?q.coins:Math.round(q.coins*got/Math.max(1,need));s.coins+=coins;o.next=Math.max(o.next,now+O.cooldownMs[orderLevel()]);if(got)s.launchAt=now;save();return {...q,items,coins,won,seeds:won?q.seeds:null}}
+ const addCoins=n=>{s.coins=Math.max(0,s.coins+(n|0));save()},setCoins=n=>{s.coins=Math.max(0,n|0);save()};
  // V0.30.0 goal card: the current chapter's next missing building (or its harvest requirement), with chapter progress.
  function goal(farm){if(!story()||!s.introDone)return null;const ch=chapter(),def=C.chapters[ch-1];if(!def)return null;
   const cnt=Object.entries(def.needCount||{}),cntMiss=cnt.filter(([k,v])=>nBuilt(k)<v),miss=def.need.filter(k=>!has(k)),total=def.need.length+cnt.length+(def.harvest?1:0),harvestDone=!def.harvest||(farm?.harvested|0)>=def.harvest,done=def.need.length-miss.length+cnt.length-cntMiss.length+(def.harvest&&harvestDone?1:0);
@@ -151,5 +157,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey&&!k.startsWith("mars-slot-"))keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},costOf,mineBox,collectMine,stationLevel,stationNext,upgradeStation,robotUpInfo,payRobotUp,setStationLevel,waterCap,goal,count,powerSupply,powerUse,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},shipPacked,addCoins,setCoins,costOf,mineBox,collectMine,stationLevel,stationNext,upgradeStation,robotUpInfo,payRobotUp,setStationLevel,waterCap,goal,count,powerSupply,powerUse,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };

@@ -45,7 +45,7 @@ mineAuto:{everyMs:300000,perCart:20},
   {key:"minecart",name:"矿车",chapter:1,buy:true,needKey:"mining",max:2,costs:[{ore:20},{ore:40}],cost:{ore:20},desc:"停在采掘站旁，每辆多存 20 块自动挖出的矿石（采掘站自带 1 辆，最多 3 辆）",place:[]},
   {key:"pig",name:"火星猪舍",chapter:2,cost:{ore:24},buildMs:25000,desc:"补给船送来的第一批火星猪",place:[["B05_01",63,278,"火星猪舍"]]},
   {key:"greenhouse",name:"玻璃圆顶温室",chapter:2,cost:{ore:30},buildMs:30000,desc:"更稳定的室内种植环境",place:[["B02_02",51,139,"玻璃圆顶温室"]]},
-  {key:"trade",name:"装箱贸易站",chapter:4,cost:{ore:36},buildMs:30000,desc:"农产品装箱，卖给地球换金币",place:[["B10_00",-62,262,"装箱贸易站"]]},
+  {key:"trade",name:"装箱贸易站",chapter:4,cost:{ore:36},buildMs:30000,desc:"农产品装箱，卖给地球换银河币",place:[["B10_00",-62,262,"装箱贸易站"]]},
   {key:"padRepair",name:"修复着陆台",chapter:4,cost:{ore:30},buildMs:25000,desc:"让货运火箭可以定期往返",repairs:"pad",place:[]},
   {key:"habitat2",name:"生活舱",chapter:5,cost:{ore:20,coins:60},buildMs:30000,desc:"更多居住空间",place:[["B01_00",201,119,"生活舱"]]},
   {key:"methane",name:"甲烷能源站",chapter:3,needs:"pig",cost:{ore:30},buildMs:35000,desc:"收集火星猪的甲烷发电，每座供电 8",place:[["B11_00",300,242,"甲烷能源站"]]},
@@ -63,7 +63,7 @@ mineAuto:{everyMs:300000,perCart:20},
   {n:1,name:"你好，火星",need:["mining","solar","water","farmland"],harvest:1,done:"第一批作物入库了。火星上，第一次有了我们自己种出来的食物。第二章「小小的家」：仓库、机器人工作站、猪舍和更多道路已加入建造列表。"},
   {n:2,name:"小小的家",need:["warehouse","robot","pig"],done:"工作站的灯亮了，猪舍里也有了动静。第三章「自己种的饭」：先把基地扩大——多开农田、把猪舍的甲烷收集起来发电，等产量稳定了再考虑和地球做生意。"},
   {n:3,name:"自己种的饭",need:["methane"],needCount:{farmland:6},harvest:60,done:"六块农田、甲烷电站，仓库里的作物吃不完了。基地第一次真正自给自足。第四章「遥远的邻居」：装箱贸易站和着陆台维修已加入建造列表。"},
-  {n:4,name:"遥远的邻居",need:["trade","padRepair"],done:"贸易站和着陆台都准备好了。贸易航线开通后，基地就能赚取金币。第五章「慢慢长大的家」的建筑需要金币。"},
+  {n:4,name:"遥远的邻居",need:["trade","padRepair"],done:"贸易站和着陆台都准备好了。贸易航线开通后，基地就能赚取银河币。第五章「慢慢长大的家」的建筑需要银河币。"},
   {n:5,name:"慢慢长大的家",need:["habitat2","workshop","lab","tower"],done:"通讯塔接通了地球。这里已经是一座真正的基地。"}
  ],
 
@@ -83,3 +83,5 @@ mineAuto:{everyMs:300000,perCart:20},
  ],
  introMaxMs:45000
 };
+// V0.45.0 trade-station packing match-3 (src/trade/pack-model.js): 6x6 board, 6 crops per box, moves = baseMoves + movesPerBox × boxes; 4+ in a row gives +1 move.
+window.MarsPackConfig={size:6,boxSize:6,kinds:4,baseMoves:2,movesPerBox:1.5,wantWeight:1};
