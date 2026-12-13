@@ -54,7 +54,7 @@ check(["dock-stock","dock-build","dock-diary","dock-more"].every(id=>dock.includ
 check(/id="tf-open" type="button" hidden/.test(dock)&&/id="mp-open" type="button" hidden/.test(dock),"mini-game text entries hidden");
 check(!html.includes('id="base-tools"')&&/id="more-panel"[^]*id="pause"[^]*id="grid"[^]*id="reset"/.test(html),"debug tools moved into 更多");
 check(html.includes("hit[0]==='B05_01')document.getElementById('mp-open').click()")&&html.includes("hit[0]==='B07_01')farm?.openStock()")&&html.includes("hit[0]==='B06_01'){if(baseBuild.story())openStation();else farm?.openRobot()}"),"buildings route to modules");
-check(html.includes("farm?.pointerDown?.(e,camera.worldX(x),y)"),"field press precedes camera pan");
+check(html.includes("farm?.pointerDown?.(e,camera.worldX(x),camera.worldY(y))"),"field press precedes camera pan");
 check(css.includes("#farm-seeds,#farm-batch,#farm-quick,#farm-inventory,#farm-robot{display:none!important}"),"legacy row hidden");
 // V0.22 B09 sprite: real PNG, referenced with fallback.
 const png=fs.readFileSync(path.join(__dirname,"..","assets/buildings/B09_mining_station.png"));check(png.readUInt32BE(16)===156&&png.readUInt32BE(20)===99,"B09 sprite 156x99 (V0.42.4)");

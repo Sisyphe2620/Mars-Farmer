@@ -41,7 +41,7 @@ main>header h1{font-size:15px;flex:1}
 #base-tools summary{cursor:pointer;color:#d6c2a1;padding:6px}
 #base-tools nav{position:absolute;right:0;top:100%;width:126px;padding:5px;display:grid;background:#483a3e;border:2px solid #786157;gap:4px}
 #base-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;display:grid;place-items:center;container-type:size;overflow:hidden;isolation:isolate}
-#base-stage #map{width:min(100%,calc((100dvh - 136px)*240/368));width:min(100%,calc(100cqh*240/368));height:auto;max-height:100%;max-width:100%;margin:0;aspect-ratio:240/368;box-sizing:border-box;touch-action:pan-y}
+#base-stage #map{width:min(100%,calc((100dvh - 136px)*240/368));width:min(100%,calc(100cqh*240/368));height:auto;max-height:100%;max-width:100%;margin:0;aspect-ratio:240/368;box-sizing:border-box;touch-action:none}
 #sophie-terminal{position:absolute;z-index:3;bottom:3px;top:auto;left:50%;transform:translateX(-50%);width:min(96%,390px);pointer-events:none}
 #sophie-terminal[data-dock="upper"]{top:var(--sophie-upper,3px);bottom:auto}
 #sophie-terminal .farm-bezel{pointer-events:auto;padding:4px;background:#41393e;border:2px solid #29262c;border-radius:5px;box-shadow:inset 0 2px #84766f,0 2px #1a1519}
@@ -459,3 +459,7 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #sophie-terminal.compact .farm-terminal-title button{min-height:24px;padding:0 8px;font-size:11px}
 #sophie-terminal.compact #farm-ready{order:1;flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sophie-terminal.compact #farm-ready[data-action=harvest]{margin:0;padding:2px 6px}
+
+/* V0.44.0 job notice and cancel sit above the Sophie terminal */
+#base-dock #farm-notice{bottom:calc(100% + 4px + var(--sophie-h,0px))}
+#base-dock #farm-actions:not([hidden]){bottom:calc(100% + 26px + var(--sophie-h,0px))}

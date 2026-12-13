@@ -232,6 +232,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   confirm.hidden=!batch;confirm.disabled=!js.length||busy;confirm.textContent=js.length?"执行 "+js.length+" 格":"先框选农田";cancel.hidden=!batch&&!busy;
   seedToggle.textContent=C.names[currentCrop()]+" ×"+s.seeds[currentCrop()];
   for(let i=0;i<stockRows.length;i++){stockRows[i].crop.textContent=String(s.stock[i]);stockRows[i].seedQty.textContent=String(s.seeds[i])}{const ph=$("stock-prod-h"),sh=$("stock-seed-h"),tot=s.stock.reduce((x,y)=>x+(y|0),0),cap=STORY()?A.storeCap?.():null;const lbl=(el,t,n)=>{if(!el)return;el.textContent="";const a=document.createElement("span"),b=document.createElement("b");a.textContent=t+" ";b.className="stock-num";b.textContent=String(n);el.append(a,b)};lbl(ph,"收获",Number.isFinite(cap)?tot+"/"+cap:tot);lbl(sh,"种子",s.seeds.reduce((x,y)=>x+(y|0),0))}
+  {const dk=document.getElementById?.("base-dock"),sr=sophieRoot;if(dk&&sr?.getBoundingClientRect){const h=sr.hidden?0:Math.round(sr.getBoundingClientRect().height);dk.style?.setProperty?.("--sophie-h",h+"px")}}/* V0.44.0: job notice + 取消 float above Sophie, not over her */
   notice.textContent=(busy?(active?labels[active.op]+(active.phase==="deliver"?" → 仓库":""):"准备作业")+" · 待处理 "+queue.length:batch?"已选 "+selected.length+" 格"+(js.length?" · "+Object.entries(counts).map(([k,v])=>labels[k]+v).join(" / "):""):"")+((busy||batch)&&message?" · ":"")+message+(storageOK?"":" · 本地存档不可用");
   open.classList.toggle("farm-target",s.guide&&!s.opened);batchBtn.classList.toggle("farm-target",s.guide&&g.key==="batch"&&!batch&&!busy);
  }
@@ -244,7 +245,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
  confirm.onclick=()=>enqueue(jobs(selected),selected.length>1);
  function cancelJobs(){queue=[];active=null;leaveBatch();roadNav.stop(player);lastWork=now=Date.now();save();setMessage("已取消未完成作业；已完成的收获和播种保留。")}
  cancel.onclick=cancelJobs;
- function coords(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left-2)*W/(r.width-4)+(A.cameraX?.()||0),(e.clientY-r.top-2)*H/(r.height-4)]}
+ function coords(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left-2)*W/(r.width-4)+(A.cameraX?.()||0),(e.clientY-r.top-2)*H/(r.height-4)+(A.cameraY?.()||0)]}
  function selectRect(x,y){if(!drag)return;const l=Math.min(x,drag.x),r=Math.max(x,drag.x),top=Math.min(y,drag.y),bottom=Math.max(y,drag.y);selected=cells.filter(q=>q.left<r+.01&&q.left+q.w>l&&q.top<bottom+.01&&q.top+q.h>top).map(q=>q.id);refresh(true)}
  cv.addEventListener("pointerdown",e=>{if(!s.opened||!batch||drag||e.button>0||e.isPrimary===false)return;const [x,y]=coords(e);drag={x,y,id:e.pointerId};selected=[];try{cv.setPointerCapture(e.pointerId)}catch(_){}selectRect(x,y);e.preventDefault()});
  cv.addEventListener("pointermove",e=>{if(drag&&drag.id===e.pointerId){selectRect(...coords(e));e.preventDefault();return}if(swipe&&swipe.id===e.pointerId){swipeTo(...coords(e));e.preventDefault()}});
@@ -268,12 +269,12 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   if(by.water.length){any=true;btn("浇水（"+by.water.length+" 格）",()=>runBatch(by.water,"water"))}
   if(by.harvest.length){any=true;btn(storeFull()?"收获（储物已满）":"收获（"+by.harvest.length+" 格）",()=>runBatch(by.harvest,"harvest"),storeFull())}
   if(!any){head.textContent="这 "+batchIds.length+" 格农田暂时没有可做的作业"}btn("取消",()=>{batchIds=null;bpop.hidden=true});bpop.hidden=false;
-  try{const ids=batchIds,last=cells[ids[ids.length-1]],cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(last.x-(A.cameraX?.()||0))/W,sy=last.top/H,half=(bpop.offsetWidth||140)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);bpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";bpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
+  try{const ids=batchIds,last=cells[ids[ids.length-1]],cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(last.x-(A.cameraX?.()||0))/W,sy=(last.top-(A.cameraY?.()||0))/H,half=(bpop.offsetWidth||140)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);bpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";bpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
  function chooseBatch(op){if(!batchIds)return false;const by={};for(const id of batchIds){const o=M.action(s.tiles[id],now);if(o&&!(o==="harvest"&&storeFull()))(by[o]||=[]).push(id)}op=op||Object.keys(by)[0];if(!by[op])return false;runBatch(by[op],op);return true}
  function runBatch(ids,op){const js=jobs(ids).filter(j=>j.op===op);batchIds=null;bpop.hidden=true;if(js.length)enqueue(js,js.length>1);else setMessage(op==="harvest"&&storeFull()?fullMessage():"这些农田暂时不能"+labels[op]+"。")}
  // V0.29.9: short speech bubble over a tapped crop (e.g. storage full), so the reason is seen where the player tapped.
  const tip=document.createElement("div");tip.id="farm-cell-tip";tip.hidden=true;tip.setAttribute("role","status");stage?.append?.(tip);let tipTimer=0;
- function cellTip(q,text){tip.textContent=text;tip.hidden=false;try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H,half=Math.min(115,(tip.offsetWidth||180)/2),lx=cr.left-sr.left+2+sx*(cr.width-4);tip.style.left=Math.round(Math.max(half+4,Math.min(sr.width-half-4,lx)))+"px";tip.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},3200)}
+ function cellTip(q,text){tip.textContent=text;tip.hidden=false;try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=(q.top-(A.cameraY?.()||0))/H,half=Math.min(115,(tip.offsetWidth||180)/2),lx=cr.left-sr.left+2+sx*(cr.width-4);tip.style.left=Math.round(Math.max(half+4,Math.min(sr.width-half-4,lx)))+"px";tip.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true},3200)}
  const popSeedButtons=C.names.map((name,i)=>{const b=document.createElement("button");b.type="button";b.className="farm-cell-seed";b.onclick=()=>{seed.value=String(i);if(cellPop)act(cellPop)};popSeeds.append(b);return b});
  popAct.onclick=()=>{if(cellPop)act(cellPop)};
  function act(q){closeCellPop();chooseCell(q)}
@@ -308,7 +309,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
   const rm=robotMode();pop.classList.toggle("wide",rm);secMine.hidden=true;secBot.hidden=true;mineBody.hidden=!op;if(rm&&op)popText.textContent="农田 "+(q.id+1)+" 种植情况";else if(rm)popText.textContent="农田 "+(q.id+1)+" · "+popText.textContent;
   popAct.hidden=!op;popAct.textContent=op==="plant"?"播种 "+C.names[currentCrop()]+" ×"+s.seeds[currentCrop()]:op?labels[op]:"";popAct.disabled=!!op&&!M.can(s,q.id,op,currentCrop(),now);popAct.dataset.op=op||"";
   for(let i=0;i<popSeedButtons.length;i++){const b=popSeedButtons[i];b.textContent=C.names[i]+" ×"+s.seeds[i];b.disabled=!s.seeds[i];b.setAttribute("aria-pressed",String(i===currentCrop()))}
-  try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=q.top/H;const half=(pop.offsetWidth||110)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);pop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";pop.style.top=Math.round(Math.max((pop.offsetHeight||0)+8,cr.top-sr.top+2+sy*(cr.height-4)))+"px"}catch(_){}
+  try{const cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(q.x-(A.cameraX?.()||0))/W,sy=(q.top-(A.cameraY?.()||0))/H;const half=(pop.offsetWidth||110)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);pop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";pop.style.top=Math.round(Math.max((pop.offsetHeight||0)+8,cr.top-sr.top+2+sy*(cr.height-4)))+"px"}catch(_){}
  }
  cv.addEventListener("pointercancel",e=>{if(drag&&drag.id===e.pointerId){drag=null;selected=[];refresh(true)}if(swipe&&swipe.id===e.pointerId){swipe=null;refresh(true)}});
  cv.addEventListener("pointerdown",()=>{if(cellPop&&!swipe)closeCellPop()});
@@ -487,7 +488,7 @@ window.createMarsFarmUI=function farmUI(A,C,M){
 
   if(r.upg)btn("升级中 → Lv."+r.upg.to+"（还剩 "+dur(r.upg.until-now)+"）",()=>{},true);else if(lv<3){const q=A.robotUpgradeInfo?.(lv+1);btn(q?.text||"升级",()=>{if(upgradeBot(h,Date.now())){globalThis.MarsAudio?.play("upgrade");rpop.hidden=true;rpopBot=null}},!q?.ok)}
   btn("关闭",()=>{rpop.hidden=true;rpopBot=null});rpop.hidden=false;
-  try{const a=h.actor,cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(a.x-(A.cameraX?.()||0))/W,sy=(a.y-14)/H,half=(rpop.offsetWidth||160)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);rpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";rpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
+  try{const a=h.actor,cr=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),sx=(a.x-(A.cameraX?.()||0))/W,sy=(a.y-14-(A.cameraY?.()||0))/H,half=(rpop.offsetWidth||160)/2,lx=cr.left-sr.left+2+sx*(cr.width-4);rpop.style.left=Math.round(Math.max(half+2,Math.min(sr.width-half-2,lx)))+"px";rpop.style.top=Math.round(cr.top-sr.top+2+sy*(cr.height-4))+"px"}catch(_){}}
  function startAssign(h){assign={h,set:new Set(robotPlotsOf(h))};renderAssign()}
  function renderAssign(){if(!assign){abar.hidden=true;return}abar.textContent="";const tx=document.createElement("span");
   if(assign.ask!=null){const k=assign.ask,o=ownerOf(k);tx.textContent=(k+1)+" 号田归农业机器人 #"+(allBots().indexOf(o)+1)+" 管，要转过来吗？";const yes=document.createElement("button");yes.type="button";yes.textContent="转过来";yes.onclick=()=>{assign.set.add(k);assign.ask=null;renderAssign()};const nob=document.createElement("button");nob.type="button";nob.textContent="不用";nob.onclick=()=>{assign.ask=null;renderAssign()};abar.append(tx,yes,nob);abar.hidden=false;return}
