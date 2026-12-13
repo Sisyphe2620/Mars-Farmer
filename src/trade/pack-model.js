@@ -1,6 +1,6 @@
 /* V0.45.1 trade-station packing match-3 (pure logic, no DOM). 8×8 board; swap two neighbours; runs of 3+ clear.
    Every crop kind has an open box on the conveyor (6 each); a full box closes and a new empty one arrives — no box limit.
-   Real stock: a crop only goes into a box while the warehouse still has it. The order is fulfilled when its boxes are packed; packing goes on until the moves run out. */
+   Real stock: a crop only goes into a box while the warehouse still has it. The game ends when the order's boxes are packed (won) or the moves run out. */
 window.createMarsPack=function(cfg,order,stock,rand=Math.random){
  const N=cfg.size,B=cfg.boxSize,K=cfg.kinds||4,need=new Array(K).fill(0),full=new Array(K).fill(0),open=new Array(K).fill(0);
  for(const it of order.items)need[it.crop]+=Math.max(1,Math.round(it.qty/B));
@@ -16,7 +16,7 @@ window.createMarsPack=function(cfg,order,stock,rand=Math.random){
  function shuffle(){let g=0;do{fresh()}while((!hasMove()||runs().length)&&++g<50)}
  function addToBox(c,k){const closed=[];let left=Math.min(k,room(c));while(left>0){const add=Math.min(left,B-open[c]);open[c]+=add;left-=add;if(open[c]>=B){open[c]=0;full[c]++;closed.push(c)}}return closed}
  const won=()=>need.every((n,c)=>full[c]>=n);
- function status(){return moves<=0?"over":"play"}
+ function status(){return won()?"won":moves<=0?"over":"play"}/* V0.45.2: the game ends as soon as the order is packed */
  function swap(a,b){if(status()!=="play")return {ok:false};const ax=a%N,ay=Math.floor(a/N),bx=b%N,by=Math.floor(b/N);if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return {ok:false};
   [grid[a],grid[b]]=[grid[b],grid[a]];if(!runs().length){[grid[a],grid[b]]=[grid[b],grid[a]];return {ok:false,bad:true}}moves--;const steps=[];
   for(let g=0;g<30;g++){const rs=runs();if(!rs.length)break;const clear=new Set();let extra=0;
