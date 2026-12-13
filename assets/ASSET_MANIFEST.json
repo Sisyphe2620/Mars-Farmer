@@ -435,6 +435,18 @@
       "note": "supply crates beside the landing pad (story mode)"
     },
     {
+      "id": "E09",
+      "path": "buildings/E09_pack_box.png",
+      "implementation": "sprite",
+      "count": 4,
+      "size": [
+        256,
+        48
+      ],
+      "status": "placed_v0.45.5_packing_table",
+      "note": "cardboard box for the trade-station packing game; 4 frames 64x48: open, closing, almost closed, closed with tape and blank label (crop icon drawn by the game)"
+    },
+    {
       "id": "E08",
       "path": "buildings/E08_minecart.png",
       "implementation": "sprite",
