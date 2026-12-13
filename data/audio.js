@@ -23,8 +23,8 @@ window.MarsAudioConfig={
  music:{
   day:{chords:[[53,57,60,64],[52,55,59,62],[50,53,57,60,64],[48,52,55,59]],bar:8,padLp:1500,arpEvery:[1.1,2.4],arpOct:24,gain:.13},
   night:{chords:[[45,48,52,55,59],[41,45,48,52],[38,41,45,48],[40,43,47,50]],bar:10,padLp:950,arpEvery:[1.8,3.6],arpOct:24,gain:.12},
-  // V0.45.3 busy packing-table tune: same synths, faster beat (kick/snare/hats, plucky bass, 16th arpeggio, chord stabs).
-  work:{bpm:126,prog:[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,53]],gain:.11,kick:.5,snare:.16,hat:.05,bass:.16,arp:.05,stab:.05},
+  // V0.45.4 packing-table tune: busy but easy-going — 104 BPM, soft kick/rim, light hats, bouncy bass, 8th-note arpeggio, soft chord taps.
+  work:{bpm:104,prog:[[48,52,55,59],[45,48,52,55],[41,45,48,52],[43,47,50,53]],gain:.1,kick:.32,snare:.06,hat:.025,bass:.12,arp:.035,stab:.035},
   nightHours:[19,6],wobble:{rate:.35,cents:7},hiss:.012,bass:.05
  }
 };
