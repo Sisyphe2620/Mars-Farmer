@@ -5,7 +5,7 @@ window.createMarsPackUI=function(A){
  root.innerHTML='<div class="pack-head"><strong>装箱台</strong><span id="pack-goal"></span><b id="pack-moves"></b><button type="button" id="pack-end">结束装箱</button></div><div class="pack-box"><canvas id="pack-cv"></canvas></div><p id="pack-note"></p>';
  A.stage.append(root);const cv=root.querySelector("#pack-cv"),c=cv.getContext("2d"),$=id=>root.querySelector("#"+id),wrap=root.querySelector(".pack-box");
  let game=null,order=null,shown=null,anim=null,sel=-1,down=null,shake=null,leaving=[],raf=0,ended=false,note="",party=null;
- const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.45.5";
+ const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.45.6";
  // V0.45.5 cardboard box sprite (E09): frame 0 open … frame 3 taped shut; drawn 64×48, falls back to the procedural box.
  function fit(){const so=document.getElementById("sophie-terminal"),sr=A.stage.getBoundingClientRect();if(so&&!so.hidden){const t=so.getBoundingClientRect().top;root.style.bottom=Math.max(0,Math.round(sr.bottom-t))+"px"}const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;const k=Math.min(r.width/BW,r.height/BH);cv.style.width=Math.floor(BW*k)+"px";cv.style.height=Math.floor(BH*k)+"px"}
  addEventListener("resize",()=>{if(!root.hidden)fit()});
@@ -43,6 +43,11 @@ window.createMarsPackUI=function(A){
    if(fr===0){A.icon(c,crop,x+22,y+12,20);c.fillStyle="#2a2427";c.font="bold 11px monospace";c.textBaseline="top";c.textAlign="center";c.fillText(n+"/"+game.B,x+29,y+32);c.textAlign="left"}
    else if(fr===3)A.icon(c,crop,x+22,y+29,12)}
   else{c.fillStyle="#2a2427";c.fillRect(x+3,y+11,58,38);c.fillStyle="#c8a070";c.fillRect(x+4,y+12,56,36);if(fr<3){A.icon(c,crop,x+22,y+14,20);c.fillStyle="#2a2427";c.font="bold 11px monospace";c.textBaseline="top";c.fillText(n+"/"+game.B,x+20,y+34)}else A.icon(c,crop,x+24,y+22,16)}c.globalAlpha=1}
+ // V0.45.6 belt in the box sprite's oblique view: top surface 15px deep, slats slanted like the box's side edge, front lip, legs.
+ function belt(F,now){const T=F-15;c.fillStyle="#2a2427";c.fillRect(0,T-2,BW,F-T+12);c.fillStyle="#4c4540";c.fillRect(0,T,BW,F-T);
+  c.save();c.beginPath();c.rect(0,T,BW,F-T);c.clip();c.fillStyle="#3a3433";const sh=Math.floor(now/40)%12;for(let x=-24+sh;x<BW+12;x+=12)for(let k=0;k<15;k++)c.fillRect(x+k,F-1-k,5,1);c.restore();
+  c.fillStyle="#82706d";c.fillRect(0,T,BW,1);c.fillStyle="#5d5350";c.fillRect(0,F,BW,1);c.fillStyle="#6b605c";c.fillRect(0,F+1,BW,6);c.fillStyle="#82706d";c.fillRect(0,F+1,BW,1);c.fillStyle="#2a2427";c.fillRect(0,F+7,BW,1);
+  c.fillStyle="#3a3433";for(let x=14;x<BW;x+=68){c.fillRect(x,F+8,4,7)}}
  function frame(now){raf=requestAnimationFrame(frame);if(root.hidden||!game)return;stepAnim(now);
   c.fillStyle="#1b2425";c.fillRect(0,0,BW,BH);c.fillStyle="#302c30";c.fillRect(PAD-2,PAD-2,N*CELL+4,N*CELL+4);
   const flash=anim&&anim.phase==="flash"?new Set(anim.steps[anim.i]?.cleared||[]):null,fall=anim&&anim.phase==="fall"?Math.max(0,1-(now-anim.t)/190):0;
@@ -50,7 +55,7 @@ window.createMarsPackUI=function(A){
    if(i===sel){c.fillStyle="#cf7943";c.fillRect(x,y,CELL,CELL);c.fillStyle="#433a3e";c.fillRect(x+3,y+3,CELL-6,CELL-6)}
    const v=shown[i];if(v<0)continue;let ox=0,oy=0;if(shake&&(i===shake.a||i===shake.b)){const k=(now-shake.t)/260;if(k<1)ox=Math.round(Math.sin(k*25)*3*(1-k));else shake=null}
    if(anim?.drop&&fall)oy=-Math.round(anim.drop[i]*CELL*fall*fall);if(flash?.has(i)&&Math.floor(now/60)%2){c.fillStyle="#efe1c4";c.fillRect(x+4,y+4,CELL-8,CELL-8)}A.icon(c,v,x+2+ox,y+2+oy,32)}
-  const by=PAD*2+N*CELL+6;c.fillStyle="#2a2427";c.fillRect(0,by+46,BW,18);const sh=Math.floor(now/40)%12;c.fillStyle="#4c4540";for(let x=-12+sh;x<BW;x+=12)c.fillRect(x,by+49,6,12);c.fillStyle="#82706d";c.fillRect(0,by+46,BW,2);c.fillRect(0,by+62,BW,2);
+  const by=PAD*2+N*CELL+6;belt(by+47,now);
   const op=game.open(),need=game.need(),gap=(BW-4*BX.w)/5,slot=k=>Math.round(gap+k*(BX.w+gap)),busy=new Set();leaving=leaving.filter(L=>now-L.t<1200);
   for(const L of leaving)if(now-L.t<380)busy.add(L.crop);for(let k=0;k<4;k++)if(!busy.has(k))box(slot(k),by,k,op[k],0,!need[k]&&game.room(k)<=0);
   for(const L of leaving){const e=now-L.t,x0=slot(L.crop);if(e<380)box(x0,by,L.crop,game.B,Math.min(3,Math.floor(e/95)),false);else{const k=(e-380)/820;box(Math.round(x0+k*k*(BW-x0+10)),by,L.crop,game.B,3,false)}}
