@@ -2,7 +2,9 @@
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");let n=0;const check=(v,m)=>{assert.ok(v,m);n++};
 const w={};for(const p of ["data/base-build.js","src/base/build.js","src/trade/pack-model.js"])new Function("window",read(p))(w);
 let seed=3;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-const P=w.createMarsPack(w.MarsPackConfig,{items:[{crop:0,qty:12},{crop:2,qty:6}]},[40,40,40,3],r);
+const P6=w.createMarsPack(w.MarsPackConfig,{items:[{crop:0,qty:18}]},[99,99,99,99],r);check(P6.N===6&&P6.moves===3+Math.round(1.5*3),"V0.46.0: 4 crop kinds → 6×6 board, 3 + 1.5 moves per box");
+check(w.createMarsPack({...w.MarsPackConfig,kinds:6},{items:[{crop:0,qty:6}]},[9,9,9,9,9,9],r).N===7&&w.createMarsPack({...w.MarsPackConfig,kinds:7},{items:[{crop:0,qty:6}]},[9,9,9,9,9,9,9],r).N===8,"5–6 kinds → 7×7, 7+ → 8×8");
+const P=w.createMarsPack({...w.MarsPackConfig,tiers:null},{items:[{crop:0,qty:12},{crop:2,qty:6}]},[40,40,40,3],r);
 check(P.total()===3&&P.N===8&&P.boxes()===0&&P.moves===3+3,"8x8, order of 3 boxes, moves = 3 + 1 per order box");
 const runs=()=>{const g=P.grid,N=8;for(let y=0;y<N;y++)for(let x=0;x<N-2;x++)if(g[y*N+x]===g[y*N+x+1]&&g[y*N+x]===g[y*N+x+2])return true;for(let x=0;x<N;x++)for(let y=0;y<N-2;y++)if(g[y*N+x]===g[(y+1)*N+x]&&g[y*N+x]===g[(y+2)*N+x])return true;return false};
 check(!runs()&&P.hasMove(),"board starts without runs and with a move");

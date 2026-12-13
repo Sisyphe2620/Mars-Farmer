@@ -2,9 +2,9 @@
    Every crop kind has an open box on the conveyor (6 each); a full box closes and a new empty one arrives — no box limit.
    Real stock: a crop only goes into a box while the warehouse still has it. The game ends when the order's boxes are packed (won) or the moves run out. */
 window.createMarsPack=function(cfg,order,stock,rand=Math.random){
- const N=cfg.size,B=cfg.boxSize,K=cfg.kinds||4,need=new Array(K).fill(0),full=new Array(K).fill(0),open=new Array(K).fill(0);
+ const K=cfg.kinds||4,T=(cfg.tiers||[]).find(t=>K<=t.maxKinds)||cfg,N=T.size||cfg.size,B=cfg.boxSize,need=new Array(K).fill(0),full=new Array(K).fill(0),open=new Array(K).fill(0);
  for(const it of order.items)need[it.crop]+=Math.max(1,Math.round(it.qty/B));
- const needBoxes=need.reduce((a,b)=>a+b,0);let moves=Math.round(cfg.baseMoves+needBoxes*cfg.movesPerBox),grid=new Array(N*N).fill(-1),bonus=0;
+ const needBoxes=need.reduce((a,b)=>a+b,0);let moves=Math.round((T.baseMoves??cfg.baseMoves)+needBoxes*(T.movesPerBox??cfg.movesPerBox)),grid=new Array(N*N).fill(-1),bonus=0;
  const room=c=>Math.max(0,(stock[c]|0)-full[c]*B-open[c]);
  const pick=()=>{let tot=0;const w=[];for(let k=0;k<K;k++){w[k]=need[k]?cfg.wantWeight:1;tot+=w[k]}let r=rand()*tot;for(let k=0;k<K;k++){r-=w[k];if(r<0)return k}return K-1};
  const at=(x,y)=>grid[y*N+x];

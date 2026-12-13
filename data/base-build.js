@@ -84,4 +84,5 @@ mineAuto:{everyMs:300000,perCart:20},
  introMaxMs:45000
 };
 // V0.45.1 trade-station packing match-3 (src/trade/pack-model.js): 8x8 board, 6 crops per box, endless empty boxes; moves = baseMoves + movesPerBox × order boxes; 4+ in a row gives +1 move.
-window.MarsPackConfig={size:8,boxSize:6,kinds:4,baseMoves:3,movesPerBox:1,wantWeight:1.2,box:{src:"assets/buildings/E09_pack_box.png",w:64,h:48,frames:4}};
+// V0.46.0 board grows with the number of crop varieties: ≤4 → 6×6, 5–6 → 7×7, 7+ → 8×8 (7×7 moves are a first guess; re-simulate when crop 5 arrives). Random-bot win rate ≈ 75% on 6×6 and 8×8.
+window.MarsPackConfig={size:8,tiers:[{maxKinds:4,size:6,baseMoves:3,movesPerBox:1.5},{maxKinds:6,size:7,baseMoves:3,movesPerBox:1.25},{maxKinds:99,size:8,baseMoves:3,movesPerBox:1}],boxSize:6,kinds:4,baseMoves:3,movesPerBox:1,wantWeight:1.2,box:{src:"assets/buildings/E09_pack_box.png",w:64,h:48,frames:4}};
