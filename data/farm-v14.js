@@ -4,21 +4,29 @@ window.MarsFarmConfig={
     "土豆",
     "小麦",
     "番茄",
-    "紫蘑菇"
+    "紫蘑菇",
+    "火星甜菜",
+    "太阳辣椒"
   ],
-  "growthMs": [120000, 150000, 180000, 240000],
+  "_newCrops": "V0.47.0: crops 4-5 come from the seed lab (no starting seeds). Beet needs one watering; chili grows slowly and sells high.",
+  "oneWater": [4],
+  "growthMs": [120000, 150000, 180000, 240000, 150000, 330000],
   "tutorialGrowthMs": 30000,
   "initialSeeds": [
     6,
     6,
     6,
-    6
+    6,
+    0,
+    0
   ],
   "yield": [
     2,
     2,
     3,
-    3
+    3,
+    3,
+    2
   ],
   "workSeconds": 0.38,
   "waterSeconds": 0.65,

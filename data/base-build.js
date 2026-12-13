@@ -58,7 +58,10 @@ mineAuto:{everyMs:300000,perCart:20},
  // V0.35.0 power: solar panels and the methane station supply it, buildings use it; not enough power blocks new construction only.
  power:{base:6,supply:{solar:5,methane:8},use:{mining:3,water:2,robot:3,greenhouse:3,warehouse:1,pig:1,trade:2,lab:3,workshop:3,tower:2,habitat2:1}},
  // V0.31.0 Earth supply orders (V0.35.0: open once chapter 3「自己种的饭」is done); the trade station + repaired pad make them bigger and more frequent.
- orders:{unlockChapter:4,price:[2,3,4,5],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
+ orders:{unlockChapter:4,price:[2,3,4,5,5,8],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
+ // V0.47.0 seed lab incubator (方案 C): best = [温度, 光照, 水分] on 1–5. Crop 4 火星甜菜 (one watering), crop 5 太阳辣椒 (slow, sells high).
+ lab:{trialMs:180000,trialCoins:20,firstSeeds:6,seedPack:{n:6,coins:30},orderChapter:5,newCropChance:.45,orderQty:[6,12],
+  crops:{4:{best:[2,2,4],hint:"火星甜菜喜欢凉快的地方，水要浇足。"},5:{best:[5,4,2],hint:"太阳辣椒喜欢热，越晒越辣，水别太多。"}}},
  chapters:[
   {n:1,name:"你好，火星",need:["mining","solar","water","farmland"],harvest:1,done:"第一批作物入库了。火星上，第一次有了我们自己种出来的食物。第二章「小小的家」：仓库、机器人工作站、猪舍和更多道路已加入建造列表。"},
   {n:2,name:"小小的家",need:["warehouse","robot","pig"],done:"工作站的灯亮了，猪舍里也有了动静。第三章「自己种的饭」：先把基地扩大——多开农田、把猪舍的甲烷收集起来发电，等产量稳定了再考虑和地球做生意。"},
@@ -85,4 +88,4 @@ mineAuto:{everyMs:300000,perCart:20},
 };
 // V0.45.1 trade-station packing match-3 (src/trade/pack-model.js): 8x8 board, 6 crops per box, endless empty boxes; moves = baseMoves + movesPerBox × order boxes; 4+ in a row gives +1 move.
 // V0.46.0 board grows with the number of crop varieties: ≤4 → 6×6, 5–6 → 7×7, 7+ → 8×8 (7×7 moves are a first guess; re-simulate when crop 5 arrives). Random-bot win rate ≈ 75% on 6×6 and 8×8.
-window.MarsPackConfig={size:8,tiers:[{maxKinds:4,size:6,baseMoves:3,movesPerBox:1.5},{maxKinds:6,size:7,baseMoves:3,movesPerBox:1.25},{maxKinds:99,size:8,baseMoves:3,movesPerBox:1}],boxSize:6,kinds:4,baseMoves:3,movesPerBox:1,wantWeight:1.2,box:{src:"assets/buildings/E09_pack_box.png",w:64,h:48,frames:4}};
+window.MarsPackConfig={size:8,maxBoard:5,tiers:[{maxKinds:4,size:6,baseMoves:3,movesPerBox:1.5},{maxKinds:6,size:7,baseMoves:3,movesPerBox:1.25},{maxKinds:99,size:8,baseMoves:3,movesPerBox:1}],boxSize:6,kinds:4,baseMoves:3,movesPerBox:1,wantWeight:1.2,box:{src:"assets/buildings/E09_pack_box.png",w:64,h:48,frames:4}};

@@ -435,6 +435,15 @@
       "note": "supply crates beside the landing pad (story mode)"
     },
     {
+      "id": "D06",
+      "path": "crops/D06_lab_crops.png",
+      "implementation": "sprite",
+      "count": 10,
+      "size": [160, 64],
+      "status": "placed_v0.47.0_atlas_Dgrowth_16-23_D05_04-05",
+      "note": "lab crops from user art: row 0 火星甜菜, row 1 太阳辣椒; 4 growth stages 32x32 + harvest icon; copied into the embedded atlas"
+    },
+    {
       "id": "E09",
       "path": "buildings/E09_pack_box.png",
       "implementation": "sprite",

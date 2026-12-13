@@ -1,12 +1,13 @@
 /* V0.45.1 trade-station packing match-3 (pure logic, no DOM). 8×8 board; swap two neighbours; runs of 3+ clear.
    Every crop kind has an open box on the conveyor (6 each); a full box closes and a new empty one arrives — no box limit.
    Real stock: a crop only goes into a box while the warehouse still has it. The game ends when the order's boxes are packed (won) or the moves run out. */
-window.createMarsPack=function(cfg,order,stock,rand=Math.random){
- const K=cfg.kinds||4,T=(cfg.tiers||[]).find(t=>K<=t.maxKinds)||cfg,N=T.size||cfg.size,B=cfg.boxSize,need=new Array(K).fill(0),full=new Array(K).fill(0),open=new Array(K).fill(0);
+/* V0.47.0 opts.allowed = crop ids on the board (≤ maxBoard); opts.varieties = crop varieties the player knows (picks the board size). */
+window.createMarsPack=function(cfg,order,stock,rand=Math.random,opts={}){
+ const K=Math.max(cfg.kinds||4,stock.length),V=opts.varieties||cfg.kinds||4,AL=opts.allowed||Array.from({length:cfg.kinds||4},(_,k)=>k),T=(cfg.tiers||[]).find(t=>V<=t.maxKinds)||cfg,N=T.size||cfg.size,B=cfg.boxSize,need=new Array(K).fill(0),full=new Array(K).fill(0),open=new Array(K).fill(0);
  for(const it of order.items)need[it.crop]+=Math.max(1,Math.round(it.qty/B));
  const needBoxes=need.reduce((a,b)=>a+b,0);let moves=Math.round((T.baseMoves??cfg.baseMoves)+needBoxes*(T.movesPerBox??cfg.movesPerBox)),grid=new Array(N*N).fill(-1),bonus=0;
  const room=c=>Math.max(0,(stock[c]|0)-full[c]*B-open[c]);
- const pick=()=>{let tot=0;const w=[];for(let k=0;k<K;k++){w[k]=need[k]?cfg.wantWeight:1;tot+=w[k]}let r=rand()*tot;for(let k=0;k<K;k++){r-=w[k];if(r<0)return k}return K-1};
+ const pick=()=>{let tot=0;const w=AL.map(k=>need[k]?cfg.wantWeight:1);for(const x of w)tot+=x;let r=rand()*tot;for(let i=0;i<AL.length;i++){r-=w[i];if(r<0)return AL[i]}return AL[AL.length-1]};
  const at=(x,y)=>grid[y*N+x];
  function makesRun(i,c){const x=i%N,y=Math.floor(i/N);return (x>=2&&at(x-1,y)===c&&at(x-2,y)===c)||(y>=2&&at(x,y-1)===c&&at(x,y-2)===c)}
  function fresh(){for(let i=0;i<N*N;i++){let c,g=0;do{c=pick()}while(makesRun(i,c)&&++g<30);grid[i]=c}}
@@ -29,5 +30,5 @@ window.createMarsPack=function(cfg,order,stock,rand=Math.random){
   return {ok:true,steps,shuffled,status:status()}}
  function packed(){const out={};for(let c=0;c<K;c++)if(full[c])out[c]=full[c]*B;return out}
  shuffle();
- return {N,B,K,swap,status,packed,won,hasMove,room,get grid(){return grid},get moves(){return moves},get bonus(){return bonus},open:()=>open.slice(),full:()=>full.slice(),need:()=>need.slice(),done:()=>need.reduce((a,n,c)=>a+Math.min(n,full[c]),0),total:()=>needBoxes,boxes:()=>full.reduce((a,b)=>a+b,0)};
+ return {N,B,K,allowed:AL.slice(),swap,status,packed,won,hasMove,room,get grid(){return grid},get moves(){return moves},get bonus(){return bonus},open:()=>open.slice(),full:()=>full.slice(),need:()=>need.slice(),done:()=>need.reduce((a,n,c)=>a+Math.min(n,full[c]),0),total:()=>needBoxes,boxes:()=>full.reduce((a,b)=>a+b,0)};
 };

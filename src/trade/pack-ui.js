@@ -1,16 +1,16 @@
-/* V0.45.1 packing table UI: 8×8 board + conveyor with one open cardboard box per crop (endless boxes). Needs createMarsPack (pack-model.js). */
+/* V0.45.1 packing table UI (V0.47.0: one box per crop on the board, canvas widens for 5 boxes): 8×8 board + conveyor with one open cardboard box per crop (endless boxes). Needs createMarsPack (pack-model.js). */
 window.createMarsPackUI=function(A){
- let CELL=36;const PAD=6,BELT=96,names=A.names;let N=8,BW=0,BH=0;
+ let CELL=36,OX=6,AL=[0,1,2,3];const PAD=6,BELT=96,names=A.names;let N=8,BW=0,BH=0;
  const root=document.createElement("section");root.id="pack";root.hidden=true;root.setAttribute("aria-label","装箱台");
  root.innerHTML='<div class="pack-head"><strong>装箱台</strong><span id="pack-goal"></span><b id="pack-moves"></b><button type="button" id="pack-end">结束装箱</button></div><div class="pack-box"><canvas id="pack-cv"></canvas></div><p id="pack-note"></p>';
  A.stage.append(root);const cv=root.querySelector("#pack-cv"),c=cv.getContext("2d"),$=id=>root.querySelector("#"+id),wrap=root.querySelector(".pack-box");
  let game=null,order=null,shown=null,anim=null,sel=-1,down=null,shake=null,leaving=[],raf=0,ended=false,note="",party=null;
- const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.46.0";
+ const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.47.0";
  // V0.45.5 cardboard box sprite (E09): frame 0 open … frame 3 taped shut; drawn 64×48, falls back to the procedural box.
  function fit(){const so=document.getElementById("sophie-terminal"),sr=A.stage.getBoundingClientRect();if(so&&!so.hidden){const t=so.getBoundingClientRect().top;root.style.bottom=Math.max(0,Math.round(sr.bottom-t))+"px"}const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;const k=Math.min(r.width/BW,r.height/BH);cv.style.width=Math.floor(BW*k)+"px";cv.style.height=Math.floor(BH*k)+"px"}
  addEventListener("resize",()=>{if(!root.hidden)fit()});
- function cellAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*BW/r.width-PAD,y=(e.clientY-r.top)*BH/r.height-PAD;if(x<0||y<0||x>=N*CELL||y>=N*CELL)return -1;return Math.floor(y/CELL)*N+Math.floor(x/CELL)}
- function open(o,stock,onEnd){order=o;game=window.createMarsPack(window.MarsPackConfig,o,stock);N=game.N;CELL=Math.floor(288/N);BW=N*CELL+PAD*2;BH=N*CELL+PAD*2+BELT;cv.width=BW;cv.height=BH;c.imageSmoothingEnabled=false;
+ function cellAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*BW/r.width-OX,y=(e.clientY-r.top)*BH/r.height-PAD;if(x<0||y<0||x>=N*CELL||y>=N*CELL)return -1;return Math.floor(y/CELL)*N+Math.floor(x/CELL)}
+ function open(o,stock,onEnd,opts){order=o;game=window.createMarsPack(window.MarsPackConfig,o,stock,Math.random,opts);AL=game.allowed;N=game.N;CELL=Math.floor(288/N);BW=Math.max(N*CELL+PAD*2,AL.length*BX.w+(AL.length+1)*6);OX=Math.floor((BW-N*CELL)/2);BH=N*CELL+PAD*2+BELT;cv.width=BW;cv.height=BH;c.imageSmoothingEnabled=false;
   shown=game.grid.slice();anim=null;sel=-1;leaving=[];ended=false;party=null;note="交换相邻两格，连成 3 个就消除。作物装进传送带上同种的纸箱，满 6 个合盖送走，空箱不限量。";root._onEnd=onEnd;root.hidden=false;globalThis.MarsAudio?.setScene?.("work");$("pack-end").textContent="结束装箱";hud();requestAnimationFrame(fit);if(!raf)raf=requestAnimationFrame(frame)}
  function hud(){const need=game.need(),full=game.full();$("pack-goal").textContent="订单 "+order.items.map(x=>names[x.crop]+" "+Math.min(full[x.crop],need[x.crop])+"/"+need[x.crop]+" 箱").join(" + ");$("pack-moves").textContent="剩余 "+game.moves+" 步";$("pack-note").textContent=note}
  function trySwap(a,b){if(anim||ended||a<0||b<0)return;const before=game.grid.slice(),wasWon=game.won(),res=game.swap(a,b);sel=-1;
@@ -49,16 +49,16 @@ window.createMarsPackUI=function(A){
   c.fillStyle="#82706d";c.fillRect(0,T,BW,1);c.fillStyle="#5d5350";c.fillRect(0,F,BW,1);c.fillStyle="#6b605c";c.fillRect(0,F+1,BW,6);c.fillStyle="#82706d";c.fillRect(0,F+1,BW,1);c.fillStyle="#2a2427";c.fillRect(0,F+7,BW,1);
   c.fillStyle="#3a3433";for(let x=14;x<BW;x+=68){c.fillRect(x,F+8,4,7)}}
  function frame(now){raf=requestAnimationFrame(frame);if(root.hidden||!game)return;stepAnim(now);
-  c.fillStyle="#1b2425";c.fillRect(0,0,BW,BH);c.fillStyle="#302c30";c.fillRect(PAD-2,PAD-2,N*CELL+4,N*CELL+4);
+  c.fillStyle="#1b2425";c.fillRect(0,0,BW,BH);c.fillStyle="#302c30";c.fillRect(OX-2,PAD-2,N*CELL+4,N*CELL+4);
   const flash=anim&&anim.phase==="flash"?new Set(anim.steps[anim.i]?.cleared||[]):null,fall=anim&&anim.phase==="fall"?Math.max(0,1-(now-anim.t)/190):0;
-  for(let i=0;i<N*N;i++){const x=PAD+(i%N)*CELL,y=PAD+Math.floor(i/N)*CELL;c.fillStyle=((i%N)+Math.floor(i/N))%2?"#3a3236":"#433a3e";c.fillRect(x,y,CELL,CELL);
+  for(let i=0;i<N*N;i++){const x=OX+(i%N)*CELL,y=PAD+Math.floor(i/N)*CELL;c.fillStyle=((i%N)+Math.floor(i/N))%2?"#3a3236":"#433a3e";c.fillRect(x,y,CELL,CELL);
    if(i===sel){c.fillStyle="#cf7943";c.fillRect(x,y,CELL,CELL);c.fillStyle="#433a3e";c.fillRect(x+3,y+3,CELL-6,CELL-6)}
    const v=shown[i];if(v<0)continue;let ox=0,oy=0;if(shake&&(i===shake.a||i===shake.b)){const k=(now-shake.t)/260;if(k<1)ox=Math.round(Math.sin(k*25)*3*(1-k));else shake=null}
    if(anim?.drop&&fall)oy=-Math.round(anim.drop[i]*CELL*fall*fall);if(flash?.has(i)&&Math.floor(now/60)%2){c.fillStyle="#efe1c4";c.fillRect(x+4,y+4,CELL-8,CELL-8)}A.icon(c,v,x+2+ox,y+2+oy,CELL-4)}
   const by=PAD*2+N*CELL+6;belt(by+47,now);
-  const op=game.open(),need=game.need(),gap=(BW-4*BX.w)/5,slot=k=>Math.round(gap+k*(BX.w+gap)),busy=new Set(),IN=260,clr=x0=>380+820*Math.sqrt(Math.min(1,(BX.w+gap)/(BW-x0+10)));leaving=leaving.filter(L=>now-L.t<Math.max(1200,clr(slot(L.crop))+IN));
+  const op=game.open(),need=game.need(),nb=AL.length,gap=(BW-nb*BX.w)/(nb+1),slot=k=>Math.round(gap+AL.indexOf(k)*(BX.w+gap)),busy=new Set(),IN=260,clr=x0=>380+820*Math.sqrt(Math.min(1,(BX.w+gap)/(BW-x0+10)));leaving=leaving.filter(L=>now-L.t<Math.max(1200,clr(slot(L.crop))+IN));
   // V0.45.7 the next empty box only slides in once the sealed one has cleared its slot.
-  for(const L of leaving)busy.add(L.crop);for(let k=0;k<4;k++)if(!busy.has(k))box(slot(k),by,k,op[k],0,!need[k]&&game.room(k)<=0);
+  for(const L of leaving)busy.add(L.crop);for(const k of AL)if(!busy.has(k))box(slot(k),by,k,op[k],0,!need[k]&&game.room(k)<=0);
   for(const L of leaving){const e=now-L.t,x0=slot(L.crop),tc=clr(x0);if(e>=tc&&!leaving.some(M=>M!==L&&M.crop===L.crop&&M.t>L.t)){const u=Math.min(1,(e-tc)/IN);box(Math.round(x0-28*(1-u)*(1-u)),by,L.crop,op[L.crop],0,u)}
    if(e<380)box(x0,by,L.crop,game.B,Math.min(3,Math.floor(e/95)),false);else if(e<1200){const k=(e-380)/820;box(Math.round(x0+k*k*(BW-x0+10)),by,L.crop,game.B,3,false)}}
   c.fillStyle="#b6e99c";c.font="bold 11px monospace";c.textBaseline="top";c.fillText("已装 "+game.boxes()+" 箱",PAD,by+70);if(party)drawParty(now)}

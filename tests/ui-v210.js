@@ -28,7 +28,7 @@ const state=()=>JSON.parse(saved[key]);
 let b=boot();b.$("farm-open").onclick();
 // Tap opens a context popup with exactly one action; nothing runs until it is pressed.
 check(b.tap(0)&&!b.pop.hidden&&!b.ui.hasWork(),"tap opens popup without acting");
-check(!b.seeds.hidden&&b.act.textContent.startsWith("播种")&&b.seeds.children.length===4,"empty field offers seeds");
+check(!b.seeds.hidden&&b.act.textContent.startsWith("播种")&&[...b.seeds.children].filter(x=>!x.hidden).length===4,"empty field offers seeds");
 b.seeds.children[2].onclick();check(b.pop.hidden&&b.ui.hasWork(),"seed chip plants immediately");b.settle();
 check(state().tiles[0].phase==="dry"&&state().tiles[0].crop===2,"planted chosen seed");
 b.tap(0);check(b.seeds.hidden&&b.act.textContent==="浇水","only the next action is offered");b.act.onclick();b.settle();check(state().tiles[0].phase==="growing","water via popup");

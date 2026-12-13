@@ -70,7 +70,7 @@ const plan=k=>b.$("farm-robot-plan-rows").children[k].children[1];for(const [k,c
 check(state().agri.plan.join()==="0,1,2,3"&&!b.$("farm-robot-confirm").disabled,"four independent plans");
 clock+=60000;b=boot();check(state().agri.sown===0&&state().agri.level===2&&state().robot2Guide==="plan","reload before confirmation no sowing");
 b.$("farm-robot").onclick();b.$("farm-robot-confirm").onclick();check(state().agri.enabled&&state().robot2Guide==="practice","confirm plan starts");
-clock+=120000;b=boot();s=state();check(s.agri.sown===6&&s.agri.count===14&&s.seeds.join()==="0,0,0,6","six sowings and six irrigations exactly once");
+clock+=120000;b=boot();s=state();check(s.agri.sown===6&&s.agri.count===14&&s.seeds.slice(0,4).join()==="0,0,0,6","six sowings and six irrigations exactly once");
 check(s.tiles.slice(0,4).filter(q=>q.crop===0&&q.phase==="growing").length===2&&s.tiles.slice(4,8).every(q=>q.crop===1&&q.phase==="growing"),"planned crops correct");
 check(s.tiles.slice(8,12).every(q=>q.phase==="tilled")&&s.tiles.slice(12).every(q=>q.phase==="raw"),"shortage and raw ground untouched");
 check(s.robot2Guide==="done"&&s.stock.every(n=>n===0),"real sowing completes lesson, no auto harvest");

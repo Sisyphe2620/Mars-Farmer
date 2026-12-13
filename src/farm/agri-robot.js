@@ -10,7 +10,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  if(!Number.isFinite(r.at)||r.at<0||r.at>now)r.at=now;
  if(!Number.isSafeInteger(r.count)||r.count<0)r.count=0;
  r.level=[2,3].includes(r.level)?r.level:1;
- r.plan=Array.from({length:4},(_,k)=>Number.isInteger(r.plan?.[k])&&r.plan[k]>=0&&r.plan[k]<4?r.plan[k]:-1);
+ r.plan=Array.from({length:4},(_,k)=>Number.isInteger(r.plan?.[k])&&r.plan[k]>=0&&r.plan[k]<C.names.length?r.plan[k]:-1);
  if(!Number.isSafeInteger(r.sown)||r.sown<0)r.sown=0;
  if(!Number.isSafeInteger(r.reaped)||r.reaped<0)r.reaped=0;
  r.harvestOn=r.level===3&&r.harvestOn!==false;
