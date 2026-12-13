@@ -10,7 +10,7 @@ window.createMarsPackUI=function(A){
  addEventListener("resize",()=>{if(!root.hidden)fit()});
  function cellAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*BW/r.width-PAD,y=(e.clientY-r.top)*BH/r.height-PAD;if(x<0||y<0||x>=N*CELL||y>=N*CELL)return -1;return Math.floor(y/CELL)*N+Math.floor(x/CELL)}
  function open(o,stock,onEnd){order=o;game=window.createMarsPack(window.MarsPackConfig,o,stock);N=game.N;BW=N*CELL+PAD*2;BH=N*CELL+PAD*2+BELT;cv.width=BW;cv.height=BH;c.imageSmoothingEnabled=false;
-  shown=game.grid.slice();anim=null;sel=-1;leaving=[];ended=false;party=null;note="交换相邻两格，连成 3 个就消除。作物装进传送带上同种的纸箱，满 6 个合盖送走，空箱不限量。";root._onEnd=onEnd;root.hidden=false;$("pack-end").textContent="结束装箱";hud();requestAnimationFrame(fit);if(!raf)raf=requestAnimationFrame(frame)}
+  shown=game.grid.slice();anim=null;sel=-1;leaving=[];ended=false;party=null;note="交换相邻两格，连成 3 个就消除。作物装进传送带上同种的纸箱，满 6 个合盖送走，空箱不限量。";root._onEnd=onEnd;root.hidden=false;globalThis.MarsAudio?.setScene?.("work");$("pack-end").textContent="结束装箱";hud();requestAnimationFrame(fit);if(!raf)raf=requestAnimationFrame(frame)}
  function hud(){const need=game.need(),full=game.full();$("pack-goal").textContent="订单 "+order.items.map(x=>names[x.crop]+" "+Math.min(full[x.crop],need[x.crop])+"/"+need[x.crop]+" 箱").join(" + ");$("pack-moves").textContent="剩余 "+game.moves+" 步";$("pack-note").textContent=note}
  function trySwap(a,b){if(anim||ended||a<0||b<0)return;const before=game.grid.slice(),wasWon=game.won(),res=game.swap(a,b);sel=-1;
   if(!res.ok){if(res.bad){shake={a,b,t:performance.now()};play("error")}return}
@@ -26,7 +26,7 @@ window.createMarsPackUI=function(A){
  function end(){if(ended)return;ended=true;const items=Object.entries(game.packed()).map(([crop,qty])=>({crop:+crop,qty})),won=game.won();const r=root._onEnd?.({won,items,done:game.done(),total:game.total(),boxes:game.boxes()});
   play(won?"buildDone":items.length?"collect":"error");party={t:performance.now(),won,coins:r?.coins||0,seeds:r?.seedsText||"",boxes:game.boxes(),extra:Math.max(0,game.boxes()-game.done()),done:game.done(),total:game.total(),bits:Array.from({length:won?70:0},()=>({x:Math.random()*BW,y:-Math.random()*BH*.6,vx:(Math.random()-.5)*40,vy:60+Math.random()*90,c:["#cf7943","#b6e99c","#efe1c4","#84c6de","#e3a06a"][Math.floor(Math.random()*5)]}))};
   note=won?"订单完成！":"步数用完了，按装好的箱子结算。";$("pack-end").textContent="回到基地";hud()}
- function closePack(){root.hidden=true;cancelAnimationFrame(raf);raf=0;party=null}
+ function closePack(){globalThis.MarsAudio?.setScene?.("base");root.hidden=true;cancelAnimationFrame(raf);raf=0;party=null}
  function drawParty(now){const p=party,el=(now-p.t)/1000;c.fillStyle="rgba(20,16,20,"+Math.min(.78,el*1.5)+")";c.fillRect(0,0,BW,BH);
   for(const b of p.bits){const x=Math.round(b.x+b.vx*el),y=Math.round(b.y+b.vy*el);if(y<BH){c.fillStyle=b.c;c.fillRect(x,y,3,3)}}
   const cx=BW/2,k=Math.min(1,el/.35),sc=k<1?.6+.4*k:1+Math.sin(el*5)*.03;c.save();c.translate(cx,BH*.3);c.scale(sc,sc);c.textAlign="center";c.textBaseline="middle";c.font="bold 26px monospace";c.fillStyle="#2a2427";c.fillText(p.won?"订单完成！":"装箱结束",2,2);c.fillStyle=p.won?"#e3a06a":"#e3d4bb";c.fillText(p.won?"订单完成！":"装箱结束",0,0);c.restore();
