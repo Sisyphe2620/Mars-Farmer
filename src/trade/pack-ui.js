@@ -5,7 +5,7 @@ window.createMarsPackUI=function(A){
  root.innerHTML='<div class="pack-head"><strong>装箱台</strong><span id="pack-goal"></span><b id="pack-moves"></b><button type="button" id="pack-end">结束装箱</button></div><div class="pack-box"><canvas id="pack-cv"></canvas></div><p id="pack-note"></p>';
  A.stage.append(root);const cv=root.querySelector("#pack-cv"),c=cv.getContext("2d"),$=id=>root.querySelector("#"+id),wrap=root.querySelector(".pack-box");
  let game=null,order=null,shown=null,anim=null,sel=-1,down=null,shake=null,leaving=[],raf=0,ended=false,note="",party=null;
- const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.48.1";
+ const play=n=>globalThis.MarsAudio?.play(n),BX=window.MarsPackConfig.box,boxImg=new Image();boxImg.src=BX.src+"?v=0.48.2";
  // V0.45.5 cardboard box sprite (E09): frame 0 open … frame 3 taped shut; drawn 64×48, falls back to the procedural box.
  function fit(){const so=document.getElementById("sophie-terminal"),sr=A.stage.getBoundingClientRect();if(so&&!so.hidden){const t=so.getBoundingClientRect().top;root.style.bottom=Math.max(0,Math.round(sr.bottom-t))+"px"}const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;const k=Math.min(r.width/BW,r.height/BH);cv.style.width=Math.floor(BW*k)+"px";cv.style.height=Math.floor(BH*k)+"px"}
  addEventListener("resize",()=>{if(!root.hidden)fit()});
