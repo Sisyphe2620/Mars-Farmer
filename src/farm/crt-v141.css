@@ -471,3 +471,7 @@ header #base-res{font-size:10px;letter-spacing:0;overflow:hidden;text-overflow:e
 #pack .pack-box{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 #pack-cv{display:block;image-rendering:pixelated;touch-action:none;border:2px solid #4c4540}
 #pack-note{flex:none;min-height:2.6em;margin:0;width:100%;color:#b6e99c;font:500 12px/1.4 ui-monospace,monospace}
+
+/* V0.48.0 demolish link on built cards */
+#build-panel .build-card .build-demolish{grid-column:1/3;justify-self:end;align-self:end;font:700 11px system-ui;color:#8c4a3c;border:1px solid #8c4a3c;border-radius:3px;padding:1px 6px;background:#e8dcc4;white-space:nowrap}
+#build-panel .build-card .build-demolish[data-armed]{background:#b0533f;color:#fff3e4}

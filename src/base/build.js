@@ -139,6 +139,21 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
  function labKnown(k){return !!s.lab?.known?.includes(k)}
  function labStart(crop,set,now){const L=LC(),l=labState();if(!has("lab")||!L.crops[crop]||labKnown(crop)||l.trial)return {ok:false,why:"busy"};if(!(Array.isArray(set)&&set.length===3&&set.every(n=>Number.isInteger(n)&&n>=1&&n<=5)))return {ok:false};if(s.coins<L.trialCoins)return {ok:false,why:"coins"};s.coins-=L.trialCoins;l.trial={crop,set:set.slice(),end:now+L.trialMs};save();return {ok:true}}
  function labCheck(now){const l=s.lab;if(!l?.trial||now<l.trial.end)return null;const t=l.trial,want=LC().crops[t.crop].best,res=t.set.map((v,i)=>Math.sign(v-want[i])),ok=res.every(x=>x===0);l.trial=null;l.tries[t.crop]=(l.tries[t.crop]|0)+1;l.last={crop:t.crop,set:t.set,res,ok};if(ok&&!l.known.includes(t.crop))l.known.push(t.crop);save();return {...l.last,seeds:ok?LC().firstSeeds:0}}
+ // V0.48.0 demolish: removes the latest copy, refunds C.demolish.refund of what that copy cost. ctx (from index): plotEmpty(k), produce (stored crops), robots (agri robots).
+ function demolishInfo(key,ctx={}){const i=byKey[key],D=C.demolish||{};if(!story()||!i||!(D.keys||[]).includes(key)||!has(key)||s.sites.some(q=>q.key===key))return {ok:false,why:"不能拆除"};
+  const n=nBuilt(key),cur=C.chapters.find(ch=>ch.n===chapter());if(cur&&!s.chapters.includes(cur.n)&&(cur.need||[]).includes(key)&&n-1<((cur.needCount||{})[key]||1))return {ok:false,why:"本章任务需要它"};
+  const after=k=>k===key?n-1:nBuilt(k),why=t=>({ok:false,why:t});
+  if((key==="water"||key==="warehouse"||key==="robot")&&n<=1)return why("至少要留一座");
+  if(key==="water"&&(s.multi.farmland||[]).length>(n-1)*(i.waterPer||2))return why("剩下的水站不够灌溉农田");
+  if(key==="farmland"&&ctx.plotEmpty&&!ctx.plotEmpty(n-1))return why("这块田里还有作物");
+  if(key==="warehouse"){const st=C.store||{},capA=kd=>(st.warehouse?.[kd]??Infinity)+(st.warehouseExtra?.[kd]||0)*Math.max(0,n-2);if(s.ore>capA("ore")||(ctx.produce||0)>capA("produce"))return why("拆了放不下现有库存")}
+  if(key==="robot"){const pi=byKey.robotPlus;if(pi&&(s.bought?.robotPlus|0)>pi.max+(pi.maxPerStation||0)*Math.max(0,n-2))return why("机器人太多，工作站不够")}
+  if(Object.values(byKey).some(j=>j.needs===key&&has(j.key)))return why("有建筑依赖它");if(key==="mining"&&(s.bought?.minecart|0)>0)return why("矿车还在用它");if(key==="lab"&&s.lab?.trial)return why("培育箱正在使用");
+  if((P.supply[key]||0)>0&&powerSupply()-P.supply[key]<powerUse())return why("拆了会断电");
+  let cost;if(i.multi){const L=s.multi[key];const last=L.pop();cost=costOf(i);L.push(last)}else cost=i.cost||{};
+  const r=D.refund??.5,refund={ore:Math.floor((cost.ore||0)*r),coins:Math.floor((cost.coins||0)*r)};return {ok:true,refund}}
+ function demolish(key,ctx){const q=demolishInfo(key,ctx);if(!q.ok)return q;const i=byKey[key];if(i.multi){const L=s.multi[key];L.pop();if(!L.length){delete s.multi[key];delete s.pos[key]}else if(i.place.length)s.pos[key]={...L[0]}}else delete s.pos[key];
+  if(!i.multi||!(s.multi[key]||[]).length)delete s.built[key];s.ore=Math.min(cap("ore"),s.ore+q.refund.ore);s.coins+=q.refund.coins;addDiary("拆除了一座"+i.name+"，回收"+[q.refund.ore?q.refund.ore+" 矿石":"",q.refund.coins?q.refund.coins+" 银河币":""].filter(Boolean).join("、")+"。","build",Date.now());save();return q}
  function labBuy(crop){const L=LC();if(!labKnown(crop)||s.coins<L.seedPack.coins)return false;s.coins-=L.seedPack.coins;save();return L.seedPack.n}
  function shipPacked(id,now,items,take){const o=s.orders;if(!o)return null;const i=o.offers.findIndex(q=>q.id===id);if(i<0)return null;const q=o.offers[i],got={};for(const x of items)got[x.crop]=(got[x.crop]||0)+x.qty;
   // V0.45.1: order crops count toward the order (pro rata if short); every extra box is sold at the plain Earth price.
@@ -168,5 +183,5 @@ window.createMarsBaseBuild=function createMarsBaseBuild(C,storage,farmLegacyKey)
   const keys=[];try{for(let i=0;i<storage.length;i++){const k=storage.key(i);if(k&&k.startsWith("mars")&&k!==C.backupKey&&!k.startsWith("mars-slot-"))keys.push(k)}}catch(_){}
   if(backup){for(const k of keys)try{storage.removeItem(k)}catch(_){}for(const [k,v] of Object.entries(backup))try{storage.setItem(k,v)}catch(_){}}
   s=load();if(s.mode!=="test"){s=fresh("test");}save()}
- return {get state(){return s},labState,labKnown,labStart,labCheck,labBuy,shipPacked,addCoins,setCoins,costOf,mineBox,collectMine,stationLevel,stationNext,upgradeStation,robotUpInfo,payRobotUp,setStationLevel,waterCap,goal,count,powerSupply,powerUse,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
+ return {get state(){return s},demolishInfo,demolish,labState,labKnown,labStart,labCheck,labBuy,shipPacked,addCoins,setCoins,costOf,mineBox,collectMine,stationLevel,stationNext,upgradeStation,robotUpInfo,payRobotUp,setStationLevel,waterCap,goal,count,powerSupply,powerUse,buy,maxOf,addDiary,setFlag,ordersOn,orderTick,ship,orderLevel,story,has,roads,cap,placeOf,areaOf,roadCost,arrive,chapter,placed,sites,view,start,tick,miningWin,step,message,finishIntro,pendingCutscene,markSeen,sol,newStory,restoreTest,item:k=>byKey[k],save};
 };

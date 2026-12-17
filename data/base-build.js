@@ -59,6 +59,10 @@ mineAuto:{everyMs:300000,perCart:20},
  power:{base:6,supply:{solar:5,methane:8},use:{mining:3,water:2,robot:3,greenhouse:3,warehouse:1,pig:1,trade:2,lab:3,workshop:3,tower:2,habitat2:1}},
  // V0.31.0 Earth supply orders (V0.35.0: open once chapter 3「自己种的饭」is done); the trade station + repaired pad make them bigger and more frequent.
  orders:{unlockChapter:4,price:[2,3,4,5,5,8],cooldownMs:[300000,120000],maxOffers:[1,2],qty:[[8,16],[14,30]],tradeBonus:1.25,seedBonus:3},
+ // V0.48.0 demolish from the build panel: latest copy, half its cost back.
+ demolish:{refund:.5,keys:["solar","water","farmland","warehouse","robot","mining","pig","greenhouse","trade","methane","workshop","lab","tower"]},
+ // V0.48.0 mining 2× speed price (story): by chapter, +10% per 10 shipped orders, at most ×2.
+ miningSpeed:{byChapter:[10,10,20,40,60],per:10,step:.1,maxMult:2},
  // V0.47.0 seed lab incubator (方案 C): best = [温度, 光照, 水分] on 1–5. Crop 4 火星甜菜 (one watering), crop 5 太阳辣椒 (slow, sells high).
  lab:{trialMs:180000,trialCoins:20,firstSeeds:6,seedPack:{n:6,coins:30},orderChapter:5,newCropChance:.45,orderQty:[6,12],
   crops:{4:{best:[2,2,4],hint:"火星甜菜喜欢凉快的地方，水要浇足。"},5:{best:[5,4,2],hint:"太阳辣椒喜欢热，越晒越辣，水别太多。"}}},

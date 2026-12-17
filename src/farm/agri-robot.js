@@ -48,7 +48,9 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
  function duration(j){return j.op==="harvest"?conf.harvestSeconds:j.op==="plant"?conf.plantSeconds:conf.waterSeconds}
  if(r.task&&!r.task.op){r.task.op="water";r.task.crop=s.tiles[r.task.id]?.crop}
  if(r.task&&(!eligible(r.task)||!["walk",r.task.op,...(r.task.op==="harvest"?["deliver"]:[])].includes(r.task.phase)||!Number.isFinite(r.task.elapsed)||r.task.elapsed<0||r.task.elapsed>duration(r.task))){r.task=null;nav.stop(actor)}
- if(r.task?.phase==="deliver"){const end=actor.route.at(-1);if(!depot||((!end||end.x!==depot.x||end.y!==depot.y)&&(actor.x!==depot.x||actor.y!==depot.y))){r.task=null;nav.stop(actor)}}
+ // V0.48.0 harvest goes to the nearest warehouse (by road-point distance from the robot), remembered on the task.
+ function nearestDepot(){const L=(conf.warehouses?.length?conf.warehouses:[conf.warehouse]).map(p=>nav.nearest(p.x,p.y)).filter(Boolean);let b=null,bd=Infinity;for(const p of L){const d=Math.hypot(p.x-actor.x,p.y-actor.y);if(d<bd){bd=d;b=p}}return b||depot}
+ if(r.task?.phase==="deliver"){const end=actor.route.at(-1),dp=Number.isFinite(r.task.dx)?{x:r.task.dx,y:r.task.dy}:depot;if(!dp||((!end||end.x!==dp.x||end.y!==dp.y)&&(actor.x!==dp.x||actor.y!==dp.y))){r.task=null;nav.stop(actor)}}
  if(r.unlocked)s.agri=r;else delete s.agri;
  function stop(){r.task=null;r.returning=false;nav.stop(actor)}
  function activate(at,startEnabled=true){if(!ready()||r.unlocked)return false;r.unlocked=true;r.enabled=!!startEnabled;if(!startEnabled)r.mask=0;r.at=at;r.held=false;s.agri=r;return true}
@@ -108,7 +110,7 @@ window.createMarsAgri=function(s,C,M,nav,cells,service,reserved,now){
    if(work)j.elapsed+=used/1000;else nav.step(actor,used/1000,conf.speed);
    if(used+1e-6<ms)return null;
    if(j.phase==="walk"){j.phase=j.op;j.elapsed=0;actor.dir=cells[j.id].y>=actor.y?0:3;nav.stop(actor)}
-   else if(j.phase==="harvest"){if(depot&&nav.go(actor,depot.x,depot.y)){j.phase="deliver";j.elapsed=0}else stop()}
+   else if(j.phase==="harvest"){const d=nearestDepot();if(d&&nav.go(actor,d.x,d.y)){j.phase="deliver";j.elapsed=0;j.dx=d.x;j.dy=d.y}else stop()}
    else {if(eligible(j,cursor+used)&&M.apply(s,j.id,j.op,j.crop,cursor+used)){if(j.op==="water")r.count++;else if(j.op==="plant")r.sown++;else r.reaped++}r.idleMs=0;stop()}
    changed=true;return used;
   });
